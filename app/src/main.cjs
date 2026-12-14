@@ -1,0 +1,264 @@
+const { app, BrowserWindow, ipcMain, dialog, Menu, shell, Notification } = require('electron');
+const fs = require('node:fs');
+const path = require('node:path');
+const Core = require('./ui/core.js');
+
+app.setName('Life Planner');
+
+const { migrate } = require('./migrate.cjs');
+const migrated = migrate(app.getPath('appData'));
+if (migrated.reason === 'error') console.error('Eski ma\u2019lumotni ko\u2018chirib bo\u2018lmadi:', migrated.error);
+app.setPath('userData', path.join(app.getPath('appData'), 'Life Planner'));
+
+if (!app.requestSingleInstanceLock()) {
+  app.quit();
+} else {
+
+let win;
+let root, file, backupDir;
+let broken = false;
+let lastBackup = '';
+let writeChain = Promise.resolve();
+
+// --- Ko'prik bilan birgalikda ishlash -------------------------------------
+// Telegram ko'prigi ham shu faylga yozadi. Ikkalasi bir vaqtda yozmasligi uchun
+// bitta lock fayli ishlatiladi, ilova esa fayl tashqaridan o'zgarsa qayta o'qiydi.
+const LOCK_STALE_MS = 30_000;
+let selfWriteAt = 0;
+let watcher = null;
+let watchTimer = null;
+
+function lockPath() { return file + '.lock'; }
+
+function acquireLock(waitMs = 5000) {
+  const lp = lockPath();
+  const deadline = Date.now() + waitMs;
+  for (;;) {
+    try {
+      const fd = fs.openSync(lp, 'wx', 0o600);
+      fs.writeFileSync(fd, JSON.stringify({ owner: 'app', pid: process.pid, at: Date.now() }));
+      fs.closeSync(fd);
+      return () => { try { fs.unlinkSync(lp); } catch {} };
+    } catch (e) {
+      if (e.code !== 'EEXIST') throw e;
+      let stale = false;
+      try { stale = Date.now() - fs.statSync(lp).mtimeMs > LOCK_STALE_MS; } catch { stale = true; }
+      if (stale) { try { fs.unlinkSync(lp); } catch {} continue; }
+      if (Date.now() > deadline) throw Error('Ma’lumot fayli band. Bir lahzadan so‘ng qayta urinib ko‘ring.');
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 120);
+    }
+  }
+}
+
+function startWatching() {
+  stopWatching();
+  try {
+    watcher = fs.watch(path.dirname(file), (event, name) => {
+      if (name && name !== path.basename(file)) return;
+      // O'zimiz yozgan o'zgarishni hisobga olmaymiz.
+      if (Date.now() - selfWriteAt < 1500) return;
+      clearTimeout(watchTimer);
+      watchTimer = setTimeout(() => {
+        if (!win || win.isDestroyed()) return;
+        win.webContents.send('data:external-change');
+      }, 400);
+    });
+  } catch { watcher = null; }
+}
+
+function stopWatching() {
+  if (watcher) { try { watcher.close(); } catch {} watcher = null; }
+  clearTimeout(watchTimer);
+}
+
+// --- O'qish / yozish -------------------------------------------------------
+const validate = (d) => {
+  if (JSON.stringify(d).length > 30 * 1024 * 1024) throw Error('Fayl 30 MB dan katta.');
+  return Core.validate(d);
+};
+
+function read() {
+  if (!fs.existsSync(file)) return Core.blank();
+  try {
+    return validate(JSON.parse(fs.readFileSync(file, 'utf8')));
+  } catch (e) {
+    broken = true;
+    throw Error('Saqlangan faylni o‘qib bo‘lmadi. Zaxiradan tiklang. ' + e.message);
+  }
+}
+
+function atomicWrite(d, restore = false) {
+  validate(d);
+  if (broken && !restore) throw Error('Avval zaxiradan tiklang.');
+  const release = acquireLock();
+  try {
+    if (fs.existsSync(file)) {
+      const hour = new Date().toISOString().slice(0, 13);
+      if (hour !== lastBackup || restore) {
+        fs.copyFileSync(file, path.join(backupDir, 'life-planner-' + new Date().toISOString().replace(/[:.]/g, '-') + '.json'));
+        lastBackup = hour;
+        const files = fs.readdirSync(backupDir).filter(n => n.endsWith('.json')).sort();
+        for (const n of files.slice(0, -60)) fs.unlinkSync(path.join(backupDir, n));
+      }
+    }
+    const tmp = file + '.tmp';
+    let fd;
+    try {
+      fd = fs.openSync(tmp, 'w', 0o600);
+      fs.writeFileSync(fd, JSON.stringify(d, null, 2));
+      fs.fsyncSync(fd);
+    } finally { if (fd !== undefined) fs.closeSync(fd); }
+    selfWriteAt = Date.now();
+    fs.renameSync(tmp, file);
+  } finally { release(); }
+  broken = false;
+  return { ok: true };
+}
+
+const safe = (fn) => async (e, ...args) => {
+  if (e.sender !== win?.webContents) throw Error('Ruxsat yo‘q');
+  return fn(...args);
+};
+
+app.whenReady().then(() => {
+  root = app.getPath('userData');
+  backupDir = path.join(root, 'Backups');
+  fs.mkdirSync(backupDir, { recursive: true, mode: 0o700 });
+  file = path.join(root, 'life-planner.json');
+
+  ipcMain.handle('db:load', safe(() => {
+    try { return { data: read() }; } catch (e) { return { error: e.message }; }
+  }));
+  ipcMain.handle('db:save', safe((data) => {
+    const task = writeChain.then(() => atomicWrite(data));
+    writeChain = task.catch(() => {});
+    return task;
+  }));
+  ipcMain.handle('backup:export', safe(async (data) => {
+    validate(data);
+    const result = await dialog.showSaveDialog(win, {
+      title: 'Zaxira nusxasini saqlash',
+      defaultPath: 'Life-Planner-' + Core.day() + '.json',
+      filters: [{ name: 'Life Planner backup', extensions: ['json'] }]
+    });
+    if (result.canceled) return false;
+    fs.writeFileSync(result.filePath, JSON.stringify(data, null, 2), { mode: 0o600 });
+    return true;
+  }));
+  ipcMain.handle('backup:import', safe(async () => {
+    const result = await dialog.showOpenDialog(win, {
+      title: 'Zaxira nusxasini tanlash',
+      properties: ['openFile'],
+      filters: [{ name: 'Life Planner backup', extensions: ['json'] }]
+    });
+    if (result.canceled) return null;
+    const p = result.filePaths[0];
+    if (fs.statSync(p).size > 30 * 1024 * 1024) throw Error('Fayl juda katta.');
+    return validate(JSON.parse(fs.readFileSync(p, 'utf8')));
+  }));
+  ipcMain.handle('backup:restore', safe(async (data) => {
+    await writeChain;
+    return atomicWrite(data, true);
+  }));
+  ipcMain.handle('backup:folder', safe(() => shell.openPath(backupDir)));
+  ipcMain.handle('notify', safe((title, body) => {
+    if (Notification.isSupported()) {
+      new Notification({ title: String(title).slice(0, 100), body: String(body).slice(0, 300) }).show();
+    }
+    return true;
+  }));
+  ipcMain.handle('window:fullscreen', safe(() => win.setFullScreen(!win.isFullScreen())));
+
+  // Telegram ko'prigi yozib qoldiradigan fayllar (ma'lumot faylidan alohida).
+  const readSide = (name, fallback) => {
+    try {
+      const p = path.join(root, name);
+      if (!fs.existsSync(p)) return fallback;
+      if (fs.statSync(p).size > 2 * 1024 * 1024) return fallback;
+      return JSON.parse(fs.readFileSync(p, 'utf8'));
+    } catch { return fallback; }
+  };
+  ipcMain.handle('bridge:status', safe(() => readSide('bridge-status.json', null)));
+  ipcMain.handle('bridge:activity', safe(() => readSide('bridge-activity.json', [])));
+
+  // --- Yangilanishni kuzatish ----------------------------------------------
+  // Tarmoqqa faqat shu yer chiqadi. Interfeys hamon oflayn (CSP connect-src 'none').
+  // Ilova hech narsani o'zi yuklab olmaydi va o'rnatmaydi — faqat xabar beradi.
+  const updater = require('./update.cjs');
+  const updateSettings = updater.loadSettings(__dirname);
+  const updateState = {};
+  let lastUpdate = null;
+
+  const runUpdateCheck = async () => {
+    try {
+      const r = await updater.check(updateSettings, app.getVersion(), updateState);
+      if (r.status === 'available') {
+        const isNew = !lastUpdate || lastUpdate.version !== r.version;
+        lastUpdate = r;
+        if (!win || win.isDestroyed()) return r;
+        win.webContents.send('update:available', r);
+        if (isNew && Notification.isSupported()) {
+          new Notification({
+            title: `Life Planner ${r.version} chiqdi`,
+            body: r.notes ? String(r.notes).slice(0, 180) : 'Yangilash uchun ilovani oching.'
+          }).show();
+        }
+      } else if (r.status === 'current') {
+        lastUpdate = null;
+      }
+      return r;
+    } catch (e) {
+      return { status: 'error', message: e.message };
+    }
+  };
+
+  ipcMain.handle('update:check', safe(() => runUpdateCheck()));
+  ipcMain.handle('update:state', safe(() => lastUpdate));
+  ipcMain.handle('update:open', safe(() => {
+    // Faqat tekshirilgan https havolasi ochiladi, boshqasi emas.
+    if (!lastUpdate?.url) throw Error('Yangilanish havolasi yo\u2018q.');
+    const u = new URL(lastUpdate.url);
+    if (u.protocol !== 'https:') throw Error('Havola xavfsiz emas.');
+    return shell.openExternal(u.href);
+  }));
+
+  if (updateSettings.enabled && updateSettings.feedUrl) {
+    setTimeout(runUpdateCheck, 4000);
+    const timer = setInterval(runUpdateCheck, updateSettings.intervalMs);
+    app.on('before-quit', () => clearInterval(timer));
+  }
+
+  const create = () => {
+    win = new BrowserWindow({
+      width: 1480, height: 960, minWidth: 1000, minHeight: 700,
+      title: 'Life Planner', backgroundColor: '#102532',
+      titleBarStyle: 'hiddenInset', trafficLightPosition: { x: 24, y: 24 },
+      webPreferences: {
+        preload: path.join(__dirname, 'preload.cjs'),
+        contextIsolation: true, nodeIntegration: false, sandbox: true, webSecurity: true
+      }
+    });
+    win.loadFile('ui/index.html');
+    win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+    win.webContents.on('will-navigate', (e) => e.preventDefault());
+    win.webContents.once('did-finish-load', () => {
+      startWatching();
+      if (migrated.migrated) win.webContents.send('data:migrated', 'Life Desk');
+    });
+    win.on('closed', () => { stopWatching(); win = null; });
+  };
+  create();
+  app.on('activate', () => { if (!win) create(); });
+  app.on('second-instance', () => { if (win) { win.restore(); win.focus(); } });
+
+  Menu.setApplicationMenu(Menu.buildFromTemplate([
+    { label: 'Life Planner', submenu: [{ role: 'about' }, { type: 'separator' }, { role: 'hide' }, { role: 'hideOthers' }, { role: 'unhide' }, { type: 'separator' }, { role: 'quit' }] },
+    { label: 'Tahrirlash', submenu: [{ role: 'undo' }, { role: 'redo' }, { type: 'separator' }, { role: 'cut' }, { role: 'copy' }, { role: 'paste' }, { role: 'selectAll' }] },
+    { label: 'Ko‘rinish', submenu: [{ role: 'resetZoom' }, { role: 'zoomIn' }, { role: 'zoomOut' }, { type: 'separator' }, { role: 'togglefullscreen' }] },
+    { label: 'Oyna', submenu: [{ role: 'minimize' }, { role: 'close' }] }
+  ]));
+});
+
+app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
+
+}

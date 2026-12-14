@@ -1,0 +1,30 @@
+const { contextBridge, ipcRenderer } = require('electron');
+
+contextBridge.exposeInMainWorld('desktop', {
+  load: () => ipcRenderer.invoke('db:load'),
+  save: (d) => ipcRenderer.invoke('db:save', d),
+  export: (d) => ipcRenderer.invoke('backup:export', d),
+  import: () => ipcRenderer.invoke('backup:import'),
+  restore: (d) => ipcRenderer.invoke('backup:restore', d),
+  backups: () => ipcRenderer.invoke('backup:folder'),
+  notify: (t, b) => ipcRenderer.invoke('notify', t, b),
+  fullscreen: () => ipcRenderer.invoke('window:fullscreen'),
+  // Telegram ko'prigi holati va oxirgi xabarlar
+  bridgeStatus: () => ipcRenderer.invoke('bridge:status'),
+  bridgeActivity: () => ipcRenderer.invoke('bridge:activity'),
+  // Fayl tashqaridan (Telegram ko'prigi tomonidan) o'zgarganda chaqiriladi.
+  onExternalChange: (cb) => {
+    ipcRenderer.on('data:external-change', () => cb());
+  },
+  // Eski "Life Desk" papkasidan ma'lumot ko'chirilgan bo'lsa xabar beradi
+  onMigrated: (cb) => {
+    ipcRenderer.on('data:migrated', (_e, from) => cb(from));
+  },
+  // Yangilanish
+  updateState: () => ipcRenderer.invoke('update:state'),
+  checkUpdate: () => ipcRenderer.invoke('update:check'),
+  openUpdate: () => ipcRenderer.invoke('update:open'),
+  onUpdateAvailable: (cb) => {
+    ipcRenderer.on('update:available', (_e, info) => cb(info));
+  }
+});

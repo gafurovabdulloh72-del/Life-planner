@@ -1,0 +1,13 @@
+{
+  "name": "life-planner-bridge",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Telegram ovozli xabar -> Life Planner ma'lumot bazasi ko'prigi",
+  "type": "module",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "test": "node --test"
+  },
+  "engines": { "node": ">=20" }
+}

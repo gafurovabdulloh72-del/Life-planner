@@ -1,0 +1,6 @@
+{
+  "_izoh": "Vercel'ga chiqargandan keyin feedUrl ni o'z manzilingizga almashtiring.",
+  "feedUrl": "https://life-planner-updates.vercel.app/updates/latest.json",
+  "intervalMs": 30000,
+  "enabled": true
+}

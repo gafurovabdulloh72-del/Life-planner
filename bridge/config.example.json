@@ -1,0 +1,17 @@
+{
+  "_izoh": "Shu faylni ~/.config/life-planner/bridge.json ga nusxalang va to'ldiring.",
+
+  "telegramToken": "BotFather bergan token",
+  "allowedChatIds": ["sizning Telegram chat ID raqamingiz"],
+
+  "transcribeProvider": "gemini",
+  "interpretProvider": "claude",
+
+  "geminiKey": "Gemini API kaliti (ovozni matnga o'girish uchun)",
+  "claudeKey": "Anthropic API kaliti (matnni tushunish uchun)",
+
+  "timezone": "Asia/Tashkent",
+  "dailyReportAt": "21:30",
+  "weeklyReportAt": "sun 20:00",
+  "maxVoiceSeconds": 300
+}

@@ -1,0 +1,13 @@
+{
+  "name": "life-planner-workspace",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Life Planner ilovasi va uning Telegram ko'prigi",
+  "workspaces": ["app", "bridge"],
+  "scripts": {
+    "test": "npm test --workspaces --if-present",
+    "bridge": "node bridge/src/index.js",
+    "app": "npm start --workspace app",
+    "build:pkg": "bash scripts/build-pkg.sh"
+  }
+}

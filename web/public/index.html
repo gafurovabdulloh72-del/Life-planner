@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Life Planner</title>
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:40px 20px;
+ font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#f0eee7;
+ background:radial-gradient(ellipse at 85% 8%,#244d5e80,transparent 48%),
+            radial-gradient(ellipse at 15% 95%,#a6445d20,transparent 45%),#102532}
+.card{max-width:520px;text-align:center}
+.mark{width:104px;height:104px;margin:0 auto 26px;display:grid;place-items:center;
+ background:linear-gradient(145deg,#2b4f5f,#15303f 70%,#333529);border-radius:26px;
+ box-shadow:inset 0 2px 0 #e7decd30,0 20px 60px #0007}
+h1{margin:0;font-size:38px;letter-spacing:-1.4px;font-weight:700}
+h1 span{font-weight:350}
+.tag{font-size:9px;letter-spacing:2.4px;color:#9fb5ba;margin-top:7px}
+p{color:#b7c9cf;font-size:15px;line-height:1.7;margin:24px 0 30px}
+.btn{display:inline-flex;align-items:center;gap:9px;padding:13px 24px;border-radius:24px;
+ text-decoration:none;color:#f1f2e9;font-size:14px;
+ background:linear-gradient(135deg,#82a7ad5c,#668c9550);border:1px solid #b9d4d083;
+ box-shadow:inset 0 1px 0 #cfe3de6e;transition:.18s}
+.btn:hover{background:linear-gradient(135deg,#82a7ad7a,#668c9568)}
+.meta{margin-top:20px;font-size:12px;color:#8ea8b2}
+code{background:#ffffff0d;border:1px solid #c3d4d322;border-radius:5px;padding:2px 6px;font-size:12px}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="mark">
+    <svg width="60" height="60" viewBox="0 0 24 24" fill="none" stroke="#e7decd"
+         stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="3.2" y="5" width="17.6" height="16" rx="3.4"/>
+      <path d="M3.2 10h17.6M8 3.2v3.6M16 3.2v3.6"/>
+      <path d="m8.4 15.2 2.6 2.6 4.6-5"/>
+    </svg>
+  </div>
+  <h1>life<span>planner</span></h1>
+  <div class="tag">YOUR LIFE. IN ORDER.</div>
+  <p>Shaxsiy hayot va ish rejalashtirgichi.<br>Telegram orqali ovozli xabar tashlang — yozuv kompyuterdagi dasturda paydo bo‘ladi.</p>
+  <a class="btn" id="dl" href="#">Yuklab olish</a>
+  <div class="meta">macOS, Apple Silicon · versiya <span id="ver">—</span></div>
+</div>
+<script>
+fetch('/updates/latest.json').then(r => r.json()).then(d => {
+  document.getElementById('ver').textContent = d.version;
+  document.getElementById('dl').href = d.url;
+}).catch(() => { document.getElementById('dl').textContent = 'Hozircha mavjud emas'; });
+</script>
+</body>
+</html>

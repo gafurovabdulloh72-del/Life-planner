@@ -1,0 +1,18 @@
+{
+  "name": "life-planner",
+  "productName": "Life Planner",
+  "version": "1.0.0",
+  "description": "Shaxsiy hayot va ish rejalashtirgichi",
+  "main": "src/main.cjs",
+  "author": "Abdulloh Gafurov",
+  "license": "UNLICENSED",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/*.test.cjs"
+  },
+  "devDependencies": {
+    "electron": "^34.0.0",
+    "@electron/packager": "^18.3.6",
+    "@electron/asar": "^3.2.13"
+  }
+}
