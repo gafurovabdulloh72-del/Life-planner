@@ -11,3 +11,9 @@ bridge/bridge.json
 
 # Vaqtinchalik arxiv
 life-planner-repo.tar.gz
+
+# Sayt ilovasining build natijasi — app/src/ui dan nusxalanadi
+# (scripts/web-build.mjs; Vercel build paytida qayta yaratiladi)
+web/app/core.js
+web/app/app.js
+web/app/style.css

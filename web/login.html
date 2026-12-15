@@ -202,6 +202,13 @@ function showMsg(text, ok) {
 }
 function hideMsg() { $('msg').className = 'msg'; }
 
+// Kirgandan keyin qayerga o'tish — faqat shu saytdagi yo'l (ochiq yo'naltirishdan himoya).
+function nextPath() {
+  const n = new URLSearchParams(location.search).get('next') || '/app/';
+  return /^\/[^/]/.test(n) ? n : '/app/';
+}
+function go() { location.replace(nextPath()); }
+
 $('auth').addEventListener('submit', async (e) => {
   e.preventDefault();
   hideMsg();
@@ -224,7 +231,7 @@ $('auth').addEventListener('submit', async (e) => {
     if (!res.ok) { showMsg(data.error || ('Xatolik (' + res.status + ')'), false); return; }
     localStorage.setItem('lp-token', data.token);
     localStorage.setItem('lp-user', JSON.stringify(data.user));
-    welcome(data.user);
+    go();
   } catch (err) {
     showMsg('Serverga ulanib bo‘lmadi. Keyinroq urinib ko‘ring.', false);
   } finally {
@@ -248,8 +255,7 @@ function escapeHtml(s) {
 }
 
 try {
-  const u = JSON.parse(localStorage.getItem('lp-user') || 'null');
-  if (u && localStorage.getItem('lp-token')) welcome(u);
+  if (localStorage.getItem('lp-token')) go();
 } catch {}
 </script>
 </body>

@@ -2,7 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "outputDirectory": "web",
   "installCommand": "echo no-install",
-  "buildCommand": "echo no-build",
+  "buildCommand": "node scripts/web-build.mjs",
   "framework": null,
   "cleanUrls": true,
   "headers": [

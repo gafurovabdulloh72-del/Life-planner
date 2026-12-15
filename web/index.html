@@ -24,6 +24,9 @@ p{color:#b7c9cf;font-size:15px;line-height:1.7;margin:24px 0 30px}
  background:linear-gradient(135deg,#82a7ad5c,#668c9550);border:1px solid #b9d4d083;
  box-shadow:inset 0 1px 0 #cfe3de6e;transition:.18s}
 .btn:hover{background:linear-gradient(135deg,#82a7ad7a,#668c9568)}
+.btn.primary{background:linear-gradient(135deg,#85CED1,#55a9ad);color:#0f2733;border-color:#bfe6e4;font-weight:600}
+.btn.primary:hover{background:linear-gradient(135deg,#93d7da,#5fb4b8)}
+.actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
 .meta{margin-top:20px;font-size:12px;color:#8ea8b2}
 code{background:#ffffff0d;border:1px solid #c3d4d322;border-radius:5px;padding:2px 6px;font-size:12px}
 </style>
@@ -40,9 +43,12 @@ code{background:#ffffff0d;border:1px solid #c3d4d322;border-radius:5px;padding:2
   </div>
   <h1>life<span>planner</span></h1>
   <div class="tag">YOUR LIFE. IN ORDER.</div>
-  <p>Shaxsiy hayot va ish rejalashtirgichi.<br>Telegram orqali ovozli xabar tashlang — yozuv kompyuterdagi dasturda paydo bo‘ladi.</p>
-  <a class="btn" id="dl" href="#">Yuklab olish</a>
-  <div class="meta">macOS, Apple Silicon · versiya <span id="ver">—</span></div>
+  <p>Shaxsiy hayot va ish rejalashtirgichi.<br>Saytda, Mac dasturida va Telegramda — hammasi bitta hisob, bitta ma‘lumot.</p>
+  <div class="actions">
+    <a class="btn primary" href="/app/">Rejani ochish</a>
+    <a class="btn" id="dl" href="#">Mac uchun yuklab olish</a>
+  </div>
+  <div class="meta">Saytda hoziroq ishlaydi · Mac ilovasi: Apple Silicon · versiya <span id="ver">—</span></div>
 </div>
 <script>
 fetch('/updates/latest.json').then(r => r.json()).then(d => {
