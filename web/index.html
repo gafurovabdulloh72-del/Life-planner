@@ -42,11 +42,11 @@ code{background:#ffffff0d;border:1px solid #c3d4d322;border-radius:5px;padding:2
   <div class="tag">YOUR LIFE. IN ORDER.</div>
   <p>Shaxsiy hayot va ish rejalashtirgichi.<br>Telegram orqali ovozli xabar tashlang — yozuv kompyuterdagi dasturda paydo bo‘ladi.</p>
   <a class="btn" id="dl" href="#">Yuklab olish</a>
-  <div class="meta">macOS, Apple Silicon · versiya <span id="ver">—</span></div>
+  <div class="meta">Life Planner v<span id="ver">—</span> · macOS, Apple Silicon</div>
 </div>
 <script>
 fetch('/updates/latest.json').then(r => r.json()).then(d => {
-  document.getElementById('ver').textContent = d.version;
+  document.getElementById('ver').textContent = d.release || d.version;
   document.getElementById('dl').href = d.url;
 }).catch(() => { document.getElementById('dl').textContent = 'Hozircha mavjud emas'; });
 </script>

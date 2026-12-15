@@ -1,6 +1,8 @@
 {
   "version": "1.0.1",
+  "release": "1.0.2",
   "notes": "Bo'sh oyna xatosi tuzatildi.",
+  "releaseNotes": "1.0.2 — Akkaunt (ko'p foydalanuvchi) va Telegramni akkauntga ulash yoqildi.",
   "url": "https://lifeplanneruz.vercel.app/downloads/Life-Planner-1.0.1-Apple-Silicon.pkg",
   "publishedAt": "2026-12-15",
   "size": 100790137,
