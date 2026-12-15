@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Life Planner — Kirish</title>
+<style>
+:root{color-scheme:dark;
+ --text:#f0eee7;--muted:#b7c9cf;--teal:#62929e;--border:rgba(194,219,223,.22);
+ --font:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;font-family:var(--font);color:var(--text);background:#102532;
+ display:grid;grid-template-columns:1fr 1fr}
+button,input{font:inherit}
+
+/* ---- Chap panel: brend ---- */
+.left{position:relative;overflow:hidden;padding:56px;display:flex;flex-direction:column;
+ justify-content:space-between;
+ background:
+  radial-gradient(ellipse at 80% 10%,#2a5365aa,transparent 52%),
+  radial-gradient(ellipse at 10% 95%,#a6445d2e,transparent 48%),
+  linear-gradient(150deg,#163142,#0e2531)}
+.left::after{content:"";position:absolute;inset:0;pointer-events:none;
+ background:linear-gradient(90deg,transparent 88%,#0b1f2b)}
+.brand{display:flex;align-items:center;gap:15px;position:relative;z-index:1}
+.mark{width:58px;height:58px;display:grid;place-items:center;flex-shrink:0;
+ background:linear-gradient(145deg,#2b4f5f,#15303f 70%,#333529);border-radius:16px;
+ box-shadow:inset 0 2px 0 #e7decd30,0 14px 40px #0006}
+.brand h1{margin:0;font-size:26px;letter-spacing:-1px;font-weight:700}
+.brand h1 span{font-weight:350}
+.brand .tag{font-size:8px;letter-spacing:2.2px;color:#9fb5ba;margin-top:4px}
+.pitch{position:relative;z-index:1;max-width:420px}
+.pitch h2{font-size:34px;line-height:1.22;letter-spacing:-1px;font-weight:650;margin:0 0 28px}
+.feat{display:flex;gap:14px;align-items:flex-start;margin:20px 0}
+.feat .ic{width:38px;height:38px;border-radius:11px;flex-shrink:0;display:grid;place-items:center;
+ background:#8fb4bb1e;border:1px solid #b6d4d52e;color:#bfe0e4}
+.feat .ic svg{width:19px;height:19px}
+.feat h3{margin:0 0 3px;font-size:15px;font-weight:600}
+.feat p{margin:0;font-size:13px;color:var(--muted);line-height:1.5}
+.left .foot{position:relative;z-index:1;font-size:12px;color:#7f9aa4}
+
+/* ---- O'ng panel: forma ---- */
+.right{display:flex;align-items:center;justify-content:center;padding:48px}
+.form{width:100%;max-width:380px}
+.form .lead{font-size:26px;letter-spacing:-.6px;font-weight:650;margin:0 0 6px}
+.form .sub{color:var(--muted);font-size:14px;margin:0 0 26px}
+.tabs{display:flex;gap:4px;padding:4px;background:#0e2730;border:1px solid var(--border);
+ border-radius:14px;margin-bottom:24px}
+.tabs button{flex:1;padding:10px;border:0;border-radius:10px;background:transparent;
+ color:#92abb5;font-size:14px;cursor:pointer;transition:.18s}
+.tabs button.on{background:#9bc3cc1f;color:#eef3ef;box-shadow:inset 0 1px 0 #bcd2cd3a}
+label{display:block;font-size:12px;color:#a9cdd4;margin:16px 0 7px;letter-spacing:.3px}
+input{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--border);
+ background:#091b26;color:var(--text);transition:.18s}
+input:focus{outline:0;border-color:#7fb0b8;box-shadow:0 0 0 3px #62929e33}
+input::placeholder{color:#7f99a2}
+.submit{width:100%;margin-top:24px;padding:13px;border:0;border-radius:13px;cursor:pointer;
+ color:#f1f2e9;font-size:15px;font-weight:550;
+ background:linear-gradient(135deg,#82a7ad,#5c868f);box-shadow:inset 0 1px 0 #ffffff33;
+ transition:.18s}
+.submit:hover{filter:brightness(1.08)}
+.submit:active{transform:scale(.99)}
+.submit:disabled{opacity:.55;cursor:default}
+.msg{margin-top:16px;font-size:13px;padding:11px 13px;border-radius:10px;display:none}
+.msg.err{display:block;background:#5631321f;border:1px solid #bb718355;color:#e8a7b3}
+.msg.ok{display:block;background:#3a564a2e;border:1px solid #8fb79e55;color:#bfe0cb}
+.fine{margin-top:22px;font-size:12px;color:#8ea8b2;line-height:1.6}
+.hide{display:none}
+
+/* ---- Muvaffaqiyat ---- */
+.welcome{text-align:center}
+.welcome .big{font-size:24px;font-weight:650;letter-spacing:-.5px;margin:0 0 8px}
+.welcome .em{color:var(--muted);font-size:14px}
+.welcome .av{width:66px;height:66px;border-radius:50%;margin:0 auto 20px;display:grid;
+ place-items:center;font-size:28px;font-weight:600;color:#eaf2ef;
+ background:linear-gradient(145deg,#2f5361,#1b3744);border:1px solid #b6d4d53a}
+
+@media(max-width:820px){
+ body{grid-template-columns:1fr}
+ .left{display:none}
+ .right{padding:32px 22px}
+}
+</style>
+</head>
+<body>
+<div class="left">
+  <div class="brand">
+    <div class="mark">
+      <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#e7decd"
+           stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3.2" y="5" width="17.6" height="16" rx="3.4"/>
+        <path d="M3.2 10h17.6M8 3.2v3.6M16 3.2v3.6"/>
+        <path d="m8.4 15.2 2.6 2.6 4.6-5"/>
+      </svg>
+    </div>
+    <div><h1>life<span>planner</span></h1><div class="tag">YOUR LIFE. IN ORDER.</div></div>
+  </div>
+
+  <div class="pitch">
+    <h2>Hayotingiz, bir joyda — va doim yoningizda.</h2>
+    <div class="feat">
+      <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M5 10v1a7 7 0 0 0 14 0v-1M12 18v3"/></svg></div>
+      <div><h3>Ovoz bilan boshqaring</h3><p>Telegram'ga ovozli xabar tashlang — yozuv o'zi joyiga tushadi.</p></div>
+    </div>
+    <div class="feat">
+      <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9"/><path d="M21 4v4h-4"/><path d="m9 12 2 2 4-4"/></svg></div>
+      <div><h3>Har qurilmada sinxron</h3><p>Ma'lumotlaringiz xavfsiz saqlanadi va qayerda bo'lsangiz ham yoningizda.</p></div>
+    </div>
+    <div class="feat">
+      <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4"/></svg></div>
+      <div><h3>Vazifa, odat, moliya</h3><p>Kunlik rejadan tortib maqsadlargacha — bitta tinch makonda.</p></div>
+    </div>
+  </div>
+
+  <div class="foot">© 2026 Life Planner · Shaxsiy makon</div>
+</div>
+
+<div class="right">
+  <div class="form" id="form">
+    <div class="lead" id="lead">Xush kelibsiz</div>
+    <div class="sub" id="sub">Davom etish uchun tizimga kiring.</div>
+
+    <div class="tabs">
+      <button id="tab-login" class="on" type="button">Kirish</button>
+      <button id="tab-reg" type="button">Ro'yxatdan o'tish</button>
+    </div>
+
+    <form id="auth" autocomplete="on">
+      <div id="name-row" class="hide">
+        <label for="name">Ism</label>
+        <input id="name" name="name" type="text" placeholder="Abdulloh" autocomplete="name">
+      </div>
+      <label for="email">Email</label>
+      <input id="email" name="email" type="email" placeholder="siz@pochta.com" autocomplete="email" required>
+      <label for="password">Parol</label>
+      <input id="password" name="password" type="password" placeholder="Kamida 8 belgi" autocomplete="current-password" required>
+      <button class="submit" id="go" type="submit">Kirish</button>
+    </form>
+
+    <div class="msg" id="msg"></div>
+    <div class="fine" id="fine">Hisobingiz yo'qmi? Yuqoridan «Ro'yxatdan o'tish»ni tanlang.</div>
+  </div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let mode = 'login';
+
+function setMode(m) {
+  mode = m;
+  const reg = m === 'reg';
+  $('tab-login').classList.toggle('on', !reg);
+  $('tab-reg').classList.toggle('on', reg);
+  $('name-row').classList.toggle('hide', !reg);
+  $('lead').textContent = reg ? 'Hisob yarating' : 'Xush kelibsiz';
+  $('sub').textContent = reg ? 'Bir daqiqada boshlang.' : 'Davom etish uchun tizimga kiring.';
+  $('go').textContent = reg ? 'Ro‘yxatdan o‘tish' : 'Kirish';
+  $('password').autocomplete = reg ? 'new-password' : 'current-password';
+  $('fine').textContent = reg
+    ? 'Hisobingiz bormi? Yuqoridan «Kirish»ni tanlang.'
+    : 'Hisobingiz yo‘qmi? Yuqoridan «Ro‘yxatdan o‘tish»ni tanlang.';
+  hideMsg();
+}
+$('tab-login').onclick = () => setMode('login');
+$('tab-reg').onclick = () => setMode('reg');
+
+function showMsg(text, ok) {
+  const el = $('msg');
+  el.textContent = text;
+  el.className = 'msg ' + (ok ? 'ok' : 'err');
+}
+function hideMsg() { $('msg').className = 'msg'; }
+
+$('auth').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  hideMsg();
+  const email = $('email').value.trim();
+  const password = $('password').value;
+  const name = $('name').value.trim();
+  const btn = $('go');
+  btn.disabled = true;
+  const prev = btn.textContent;
+  btn.textContent = '...';
+  try {
+    const path = mode === 'reg' ? '/api/register' : '/api/login';
+    const body = mode === 'reg' ? { email, password, name } : { email, password };
+    const res = await fetch(path, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) { showMsg(data.error || ('Xatolik (' + res.status + ')'), false); return; }
+    localStorage.setItem('lp-token', data.token);
+    localStorage.setItem('lp-user', JSON.stringify(data.user));
+    welcome(data.user);
+  } catch (err) {
+    showMsg('Serverga ulanib bo‘lmadi. Keyinroq urinib ko‘ring.', false);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = prev;
+  }
+});
+
+function welcome(user) {
+  const initial = (user.name || user.email || '?').charAt(0).toUpperCase();
+  $('form').innerHTML =
+    '<div class="welcome">' +
+    '<div class="av">' + initial + '</div>' +
+    '<div class="big">Xush kelibsiz' + (user.name ? ', ' + escapeHtml(user.name) : '') + '!</div>' +
+    '<div class="em">' + escapeHtml(user.email) + '</div>' +
+    '<div class="fine" style="margin-top:24px">Hisobingiz tayyor. Dasturni ochib shu hisob bilan kiring — ma‘lumotlaringiz sinxronlanadi.</div>' +
+    '</div>';
+}
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+}
+
+// Allaqachon kirgan bo'lsa — darhol xush kelibsiz.
+try {
+  const u = JSON.parse(localStorage.getItem('lp-user') || 'null');
+  if (u && localStorage.getItem('lp-token')) welcome(u);
+} catch {}
+</script>
+</body>
+</html>

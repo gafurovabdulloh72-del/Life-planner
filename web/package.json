@@ -1,0 +1,16 @@
+{
+  "name": "life-planner-web",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Life Planner sayti va akkaunt API'si (Vercel)",
+  "scripts": {
+    "test": "node --test lib/test/*.test.mjs"
+  },
+  "dependencies": {
+    "@neondatabase/serverless": "^0.9.5"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

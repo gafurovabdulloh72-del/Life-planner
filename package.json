@@ -3,7 +3,11 @@
   "version": "1.0.0",
   "private": true,
   "description": "Life Planner ilovasi va uning Telegram ko'prigi",
-  "workspaces": ["app", "bridge"],
+  "workspaces": [
+    "app",
+    "bridge",
+    "web"
+  ],
   "scripts": {
     "test": "npm test --workspaces --if-present",
     "bridge": "node bridge/src/index.js",
