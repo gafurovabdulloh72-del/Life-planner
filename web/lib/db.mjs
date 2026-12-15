@@ -8,6 +8,7 @@
 import crypto from 'node:crypto';
 
 const now = () => new Date().toISOString();
+const plusMinutes = (m) => new Date(Date.now() + m * 60000).toISOString();
 
 /* --------------------------- SQLite (lokal) ------------------------------ */
 async function sqliteDb(file) {
@@ -17,26 +18,46 @@ async function sqliteDb(file) {
   db.exec(`
     CREATE TABLE IF NOT EXISTS users (
       id TEXT PRIMARY KEY, email TEXT UNIQUE NOT NULL, name TEXT,
-      password_hash TEXT NOT NULL, created_at TEXT NOT NULL
+      password_hash TEXT NOT NULL, created_at TEXT NOT NULL,
+      token_version INTEGER NOT NULL DEFAULT 0
     );
     CREATE TABLE IF NOT EXISTS app_data (
       user_id TEXT PRIMARY KEY, data TEXT NOT NULL, updated_at TEXT NOT NULL,
       FOREIGN KEY (user_id) REFERENCES users(id)
     );
+    CREATE TABLE IF NOT EXISTS telegram_links (
+      chat_id TEXT PRIMARY KEY, user_id TEXT NOT NULL, created_at TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS telegram_link_codes (
+      code TEXT PRIMARY KEY, user_id TEXT NOT NULL, expires_at TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS password_resets (
+      token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL, expires_at TEXT NOT NULL
+    );
   `);
+  // Eski bazalarga token_version ustunini qo'shish (bo'lmasa).
+  try { db.exec('ALTER TABLE users ADD COLUMN token_version INTEGER NOT NULL DEFAULT 0'); } catch {}
   return {
     kind: 'sqlite',
     async createUser({ email, name, passwordHash }) {
       const id = crypto.randomUUID(), at = now();
-      db.prepare('INSERT INTO users (id,email,name,password_hash,created_at) VALUES (?,?,?,?,?)')
+      db.prepare('INSERT INTO users (id,email,name,password_hash,created_at,token_version) VALUES (?,?,?,?,?,0)')
         .run(id, email, name || '', passwordHash, at);
-      return { id, email, name: name || '', createdAt: at };
+      return { id, email, name: name || '', createdAt: at, token_version: 0 };
     },
     async getUserByEmail(email) {
       return db.prepare('SELECT * FROM users WHERE email=?').get(email) || null;
     },
     async getUserById(id) {
       return db.prepare('SELECT * FROM users WHERE id=?').get(id) || null;
+    },
+    async updatePassword(userId, passwordHash) {
+      // Parol o'zgarsa — token_version oshadi, eski sessiyalar kuchdan qoladi.
+      db.prepare('UPDATE users SET password_hash=?, token_version=token_version+1 WHERE id=?')
+        .run(passwordHash, userId);
+    },
+    async bumpTokenVersion(userId) {
+      db.prepare('UPDATE users SET token_version=token_version+1 WHERE id=?').run(userId);
     },
     async saveData(userId, dataJson) {
       const at = now();
@@ -55,6 +76,55 @@ async function sqliteDb(file) {
                (SELECT updated_at FROM app_data a WHERE a.user_id=u.id) AS data_updated_at
         FROM users u ORDER BY u.created_at DESC`).all();
     },
+    /* --- Telegramni ulash --- */
+    async createLinkCode(userId, { code, ttlMinutes = 15 } = {}) {
+      const c = code || crypto.randomInt(0, 1e6).toString().padStart(6, '0');
+      const exp = plusMinutes(ttlMinutes);
+      db.prepare('DELETE FROM telegram_link_codes WHERE user_id=?').run(userId);
+      db.prepare('INSERT INTO telegram_link_codes (code,user_id,expires_at) VALUES (?,?,?)')
+        .run(c, userId, exp);
+      return { code: c, expiresAt: exp };
+    },
+    async consumeLinkCode(code) {
+      const row = db.prepare('SELECT user_id,expires_at FROM telegram_link_codes WHERE code=?').get(code);
+      if (!row) return null;
+      db.prepare('DELETE FROM telegram_link_codes WHERE code=?').run(code);
+      if (row.expires_at < now()) return null;
+      return row.user_id;
+    },
+    async linkChat(chatId, userId) {
+      db.prepare(`INSERT INTO telegram_links (chat_id,user_id,created_at) VALUES (?,?,?)
+                  ON CONFLICT(chat_id) DO UPDATE SET user_id=excluded.user_id, created_at=excluded.created_at`)
+        .run(String(chatId), userId, now());
+    },
+    async getUserIdByChat(chatId) {
+      const row = db.prepare('SELECT user_id FROM telegram_links WHERE chat_id=?').get(String(chatId));
+      return row ? row.user_id : null;
+    },
+    async listChatsByUser(userId) {
+      return db.prepare('SELECT chat_id FROM telegram_links WHERE user_id=?').all(userId).map(r => r.chat_id);
+    },
+    async unlinkChat(chatId) {
+      db.prepare('DELETE FROM telegram_links WHERE chat_id=?').run(String(chatId));
+    },
+    async unlinkUser(userId) {
+      db.prepare('DELETE FROM telegram_links WHERE user_id=?').run(userId);
+    },
+    /* --- Parolni tiklash --- */
+    async createPasswordReset(userId, { tokenHash, ttlMinutes = 60 } = {}) {
+      const exp = plusMinutes(ttlMinutes);
+      db.prepare('DELETE FROM password_resets WHERE user_id=?').run(userId);
+      db.prepare('INSERT INTO password_resets (token_hash,user_id,expires_at) VALUES (?,?,?)')
+        .run(tokenHash, userId, exp);
+      return { expiresAt: exp };
+    },
+    async consumePasswordReset(tokenHash) {
+      const row = db.prepare('SELECT user_id,expires_at FROM password_resets WHERE token_hash=?').get(tokenHash);
+      if (!row) return null;
+      db.prepare('DELETE FROM password_resets WHERE token_hash=?').run(tokenHash);
+      if (row.expires_at < now()) return null;
+      return row.user_id;
+    },
     close() { db.close(); }
   };
 }
@@ -65,16 +135,24 @@ async function postgresDb(url) {
   const sql = neon(url);
   await sql`CREATE TABLE IF NOT EXISTS users (
     id TEXT PRIMARY KEY, email TEXT UNIQUE NOT NULL, name TEXT,
-    password_hash TEXT NOT NULL, created_at TEXT NOT NULL)`;
+    password_hash TEXT NOT NULL, created_at TEXT NOT NULL,
+    token_version INTEGER NOT NULL DEFAULT 0)`;
+  await sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS token_version INTEGER NOT NULL DEFAULT 0`;
   await sql`CREATE TABLE IF NOT EXISTS app_data (
     user_id TEXT PRIMARY KEY, data TEXT NOT NULL, updated_at TEXT NOT NULL)`;
+  await sql`CREATE TABLE IF NOT EXISTS telegram_links (
+    chat_id TEXT PRIMARY KEY, user_id TEXT NOT NULL, created_at TEXT NOT NULL)`;
+  await sql`CREATE TABLE IF NOT EXISTS telegram_link_codes (
+    code TEXT PRIMARY KEY, user_id TEXT NOT NULL, expires_at TEXT NOT NULL)`;
+  await sql`CREATE TABLE IF NOT EXISTS password_resets (
+    token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL, expires_at TEXT NOT NULL)`;
   return {
     kind: 'postgres',
     async createUser({ email, name, passwordHash }) {
       const id = crypto.randomUUID(), at = now();
-      await sql`INSERT INTO users (id,email,name,password_hash,created_at)
-                VALUES (${id},${email},${name || ''},${passwordHash},${at})`;
-      return { id, email, name: name || '', createdAt: at };
+      await sql`INSERT INTO users (id,email,name,password_hash,created_at,token_version)
+                VALUES (${id},${email},${name || ''},${passwordHash},${at},0)`;
+      return { id, email, name: name || '', createdAt: at, token_version: 0 };
     },
     async getUserByEmail(email) {
       const r = await sql`SELECT * FROM users WHERE email=${email}`;
@@ -83,6 +161,12 @@ async function postgresDb(url) {
     async getUserById(id) {
       const r = await sql`SELECT * FROM users WHERE id=${id}`;
       return r[0] || null;
+    },
+    async updatePassword(userId, passwordHash) {
+      await sql`UPDATE users SET password_hash=${passwordHash}, token_version=token_version+1 WHERE id=${userId}`;
+    },
+    async bumpTokenVersion(userId) {
+      await sql`UPDATE users SET token_version=token_version+1 WHERE id=${userId}`;
     },
     async saveData(userId, dataJson) {
       const at = now();
@@ -99,6 +183,56 @@ async function postgresDb(url) {
         SELECT u.id,u.email,u.name,u.created_at,
                (SELECT updated_at FROM app_data a WHERE a.user_id=u.id) AS data_updated_at
         FROM users u ORDER BY u.created_at DESC`;
+    },
+    /* --- Telegramni ulash --- */
+    async createLinkCode(userId, { code, ttlMinutes = 15 } = {}) {
+      const c = code || crypto.randomInt(0, 1e6).toString().padStart(6, '0');
+      const exp = plusMinutes(ttlMinutes);
+      await sql`DELETE FROM telegram_link_codes WHERE user_id=${userId}`;
+      await sql`INSERT INTO telegram_link_codes (code,user_id,expires_at) VALUES (${c},${userId},${exp})`;
+      return { code: c, expiresAt: exp };
+    },
+    async consumeLinkCode(code) {
+      const r = await sql`SELECT user_id,expires_at FROM telegram_link_codes WHERE code=${code}`;
+      const row = r[0];
+      if (!row) return null;
+      await sql`DELETE FROM telegram_link_codes WHERE code=${code}`;
+      if (row.expires_at < now()) return null;
+      return row.user_id;
+    },
+    async linkChat(chatId, userId) {
+      await sql`INSERT INTO telegram_links (chat_id,user_id,created_at)
+                VALUES (${String(chatId)},${userId},${now()})
+                ON CONFLICT (chat_id) DO UPDATE SET user_id=EXCLUDED.user_id, created_at=EXCLUDED.created_at`;
+    },
+    async getUserIdByChat(chatId) {
+      const r = await sql`SELECT user_id FROM telegram_links WHERE chat_id=${String(chatId)}`;
+      return r[0] ? r[0].user_id : null;
+    },
+    async listChatsByUser(userId) {
+      const r = await sql`SELECT chat_id FROM telegram_links WHERE user_id=${userId}`;
+      return r.map(x => x.chat_id);
+    },
+    async unlinkChat(chatId) {
+      await sql`DELETE FROM telegram_links WHERE chat_id=${String(chatId)}`;
+    },
+    async unlinkUser(userId) {
+      await sql`DELETE FROM telegram_links WHERE user_id=${userId}`;
+    },
+    /* --- Parolni tiklash --- */
+    async createPasswordReset(userId, { tokenHash, ttlMinutes = 60 } = {}) {
+      const exp = plusMinutes(ttlMinutes);
+      await sql`DELETE FROM password_resets WHERE user_id=${userId}`;
+      await sql`INSERT INTO password_resets (token_hash,user_id,expires_at) VALUES (${tokenHash},${userId},${exp})`;
+      return { expiresAt: exp };
+    },
+    async consumePasswordReset(tokenHash) {
+      const r = await sql`SELECT user_id,expires_at FROM password_resets WHERE token_hash=${tokenHash}`;
+      const row = r[0];
+      if (!row) return null;
+      await sql`DELETE FROM password_resets WHERE token_hash=${tokenHash}`;
+      if (row.expires_at < now()) return null;
+      return row.user_id;
     },
     close() {}
   };

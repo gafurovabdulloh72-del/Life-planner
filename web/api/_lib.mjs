@@ -2,10 +2,12 @@
  * Vercel funksiyalari uchun umumiy yordamchilar.
  * "_" bilan boshlangan fayl Vercel'da endpoint sifatida yo'naltirilmaydi.
  */
+import crypto from 'node:crypto';
 import { openDb } from '../lib/db.mjs';
 
 export const SECRET = () => process.env.AUTH_SECRET || '';
 export const ADMIN_EMAIL = () => process.env.ADMIN_EMAIL || '';
+export const BRIDGE_SECRET = () => process.env.BRIDGE_SECRET || '';
 
 /** So'rov tanasini o'qiydi (Vercel allaqachon JSON parse qilган bo'lsa — o'shani). */
 export async function readBody(req) {
@@ -50,5 +52,24 @@ export async function withDb(fn) {
 /** AUTH_SECRET yo'q bo'lsa aniq xato — sukut bilan ishlamasin. */
 export function requireSecret(res) {
   if (!SECRET()) { send(res, { status: 500, json: { error: 'Server sozlanmagan: AUTH_SECRET yo‘q.' } }); return false; }
+  return true;
+}
+
+/** Vaqtga bardoshli string solishtirish. */
+function safeEqual(a, b) {
+  const ab = Buffer.from(String(a)), bb = Buffer.from(String(b));
+  if (ab.length !== bb.length) return false;
+  return crypto.timingSafeEqual(ab, bb);
+}
+
+/**
+ * Ko'prik (Telegram bot) endpointlari uchun himoya: x-bridge-secret sarlavhasi
+ * BRIDGE_SECRET ga teng bo'lishi shart. Teng bo'lsa true, aks holda javob yuborib false.
+ */
+export function requireBridge(req, res) {
+  const want = BRIDGE_SECRET();
+  if (!want) { send(res, { status: 500, json: { error: 'Server sozlanmagan: BRIDGE_SECRET yo‘q.' } }); return false; }
+  const got = req.headers['x-bridge-secret'] || '';
+  if (!got || !safeEqual(got, want)) { send(res, { status: 401, json: { error: 'Ko‘prik ruxsati yo‘q.' } }); return false; }
   return true;
 }

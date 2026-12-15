@@ -9,7 +9,8 @@ import * as log from './log.js';
 import { loadState, saveState } from './state.js';
 import { handleText } from './handle.js';
 import { transcribe } from './llm.js';
-import { read } from './store.js';
+import { read, makeLocalStore } from './store.js';
+import { serverEnabled, makeServerStore, getData } from './server.js';
 import { dailyReport, weeklyReport } from './report.js';
 import { isDue, nowIn } from './schedule.js';
 import * as activity from './activity.js';
@@ -32,6 +33,10 @@ async function processUpdate(cfg, state, update) {
   if (state.seen.includes(key)) return;
   state.seen = [...state.seen.slice(-200), key];
 
+  // Server sozlangan bo'lsa — shu chatning akkaunti bilan ishlaymiz; aks holda lokal fayl.
+  const store = serverEnabled(cfg) ? makeServerStore(cfg, chatId) : makeLocalStore(cfg);
+  const opts = { store, chatId };
+
   const voice = voicePart(msg);
   try {
     if (voice) {
@@ -47,7 +52,7 @@ async function processUpdate(cfg, state, update) {
         await tg.sendMessage(cfg, chatId, 'Ovozdan hech narsa eshitilmadi. Qayta aytib ko‘ring.');
         return;
       }
-      const res = await handleText(cfg, state, text, { transcribed: true });
+      const res = await handleText(cfg, state, text, { ...opts, transcribed: true });
       await tg.sendMessage(cfg, chatId, res.text, res.parseMode ? { parse_mode: res.parseMode } : {});
       return;
     }
@@ -58,7 +63,7 @@ async function processUpdate(cfg, state, update) {
       return;
     }
     await tg.sendChatAction(cfg, chatId, 'typing');
-    const res = await handleText(cfg, state, text);
+    const res = await handleText(cfg, state, text, opts);
     await tg.sendMessage(cfg, chatId, res.text, res.parseMode ? { parse_mode: res.parseMode } : {});
   } catch (e) {
     log.error('xabarni ishlashda xato', e);
@@ -66,19 +71,31 @@ async function processUpdate(cfg, state, update) {
   }
 }
 
+/** Hisobot matnini manbadan (server akkaunti yoki lokal fayl) oladi. */
+async function reportText(cfg, chatId, makeReport, date) {
+  if (serverEnabled(cfg)) {
+    const r = await getData(cfg, chatId);   // ulanmagan bo'lsa null
+    return r ? makeReport(r.db, date) : null;
+  }
+  return makeReport(read(cfg.dataFile), date);
+}
+
 async function maybeReport(cfg, state) {
   const now = nowIn(cfg.timezone);
-  const send = async (text) => {
+  const broadcast = async (makeReport) => {
     for (const chatId of cfg.allowedChatIds) {
-      await tg.sendMessage(cfg, chatId, text, { parse_mode: 'Markdown' }).catch(e => log.warn('hisobot yuborilmadi', e.message));
+      try {
+        const text = await reportText(cfg, chatId, makeReport, now.date);
+        if (text) await tg.sendMessage(cfg, chatId, text, { parse_mode: 'Markdown' });
+      } catch (e) { log.warn('hisobot yuborilmadi', chatId, e.message); }
     }
   };
   if (isDue(cfg.dailyReportAt, cfg.timezone, state.lastDailyReport)) {
-    try { await send(dailyReport(read(cfg.dataFile), now.date)); state.lastDailyReport = now.date; log.info('kunlik hisobot yuborildi'); }
+    try { await broadcast(dailyReport); state.lastDailyReport = now.date; log.info('kunlik hisobot yuborildi'); }
     catch (e) { log.error('kunlik hisobot', e); }
   }
   if (isDue(cfg.weeklyReportAt, cfg.timezone, state.lastWeeklyReport)) {
-    try { await send(weeklyReport(read(cfg.dataFile), now.date)); state.lastWeeklyReport = now.date; log.info('haftalik hisobot yuborildi'); }
+    try { await broadcast(weeklyReport); state.lastWeeklyReport = now.date; log.info('haftalik hisobot yuborildi'); }
     catch (e) { log.error('haftalik hisobot', e); }
   }
 }
