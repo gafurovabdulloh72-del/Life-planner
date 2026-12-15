@@ -15,6 +15,10 @@ export const DEFAULTS = {
   // Telegram
   telegramToken: '',
   allowedChatIds: [],          // bo'sh bo'lsa — hech kim; xavfsizlik uchun majburiy
+  // Server (akkaunt) — o'rnatilsa ko'prik ma'lumotni to'g'ridan-to'g'ri serverga yozadi.
+  // Bo'sh bo'lsa — eski xulq: lokal faylga yozadi (Mac ilovasi orqali sinxron).
+  apiBase: '',                 // masalan https://lifeplanneruz.vercel.app
+  bridgeSecret: '',            // serverdagi BRIDGE_SECRET bilan bir xil
   // Modellar: ovozni kim matnga o'giradi, matnni kim amallarga aylantiradi
   transcribeProvider: 'gemini',      // 'gemini' | 'elevenlabs'
   interpretProvider: 'claude',       // 'claude' | 'gemini'
@@ -51,6 +55,8 @@ function fromEnv() {
   if (e.ANTHROPIC_API_KEY) out.claudeKey = e.ANTHROPIC_API_KEY;
   if (e.ELEVENLABS_API_KEY) out.elevenKey = e.ELEVENLABS_API_KEY;
   if (e.LIFE_DESK_DATA_FILE) out.dataFile = e.LIFE_DESK_DATA_FILE;
+  if (e.LIFE_PLANNER_API_BASE) out.apiBase = e.LIFE_PLANNER_API_BASE;
+  if (e.LIFE_PLANNER_BRIDGE_SECRET) out.bridgeSecret = e.LIFE_PLANNER_BRIDGE_SECRET;
   return out;
 }
 
@@ -65,6 +71,7 @@ export function loadConfig(overrides = {}) {
   }
   const cfg = { ...DEFAULTS, ...file, ...fromEnv(), ...overrides };
   cfg.allowedChatIds = (cfg.allowedChatIds || []).map(String);
+  cfg.apiBase = String(cfg.apiBase || '').replace(/\/+$/, '');
   if (cfg.backupDir === DEFAULTS.backupDir && cfg.dataFile !== DEFAULTS.dataFile) {
     cfg.backupDir = path.join(path.dirname(cfg.dataFile), 'Backups');
   }

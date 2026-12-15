@@ -83,3 +83,44 @@ export function transact(cfg, fn) {
     return result;
   } finally { release(); }
 }
+
+function backupNames(dir) {
+  try { return fs.readdirSync(dir).filter(n => n.endsWith('.json')).sort(); }
+  catch { return []; }
+}
+
+/**
+ * Lokal faylga saqlaydigan "do'kon" — ilovaning ma'lumot fayli bilan ishlaydi.
+ * Yagona interfeys: read(), commit(fn) -> {result, changed, undoRef}, undo(undoRef).
+ * (Server rejimidagi do'kon server.js da — bir xil interfeys.)
+ */
+export function makeLocalStore(cfg) {
+  return {
+    kind: 'local',
+    read: () => read(cfg.dataFile),
+    commit(fn) {
+      const release = acquireLock(cfg.dataFile);
+      try {
+        const db = read(cfg.dataFile);
+        const result = fn(db);
+        let undoRef = null;
+        if (result.done && result.done.length) {
+          const before = backupNames(cfg.backupDir).slice(-1)[0];
+          write(cfg.dataFile, cfg.backupDir, db);
+          const made = backupNames(cfg.backupDir).slice(-1)[0];
+          if (made && made !== before) undoRef = path.join(cfg.backupDir, made);
+        }
+        return { result, changed: !!(result.done && result.done.length), undoRef };
+      } finally { release(); }
+    },
+    undo(undoRef) {
+      if (!undoRef || !fs.existsSync(undoRef)) throw new Error('Qaytaradigan zaxira topilmadi.');
+      const release = acquireLock(cfg.dataFile);
+      try {
+        const data = Core.validate(JSON.parse(fs.readFileSync(undoRef, 'utf8')));
+        write(cfg.dataFile, cfg.backupDir, data);
+        return `Oxirgi o‘zgarish bekor qilindi (${path.basename(undoRef)}).`;
+      } finally { release(); }
+    }
+  };
+}

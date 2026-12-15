@@ -57,3 +57,13 @@ export function normalizeEmail(email) {
   const e = String(email || '').trim().toLowerCase();
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) ? e : null;
 }
+
+/** Tasodifiy, taxmin qilib bo'lmaydigan token (parolni tiklash havolasi uchun). */
+export function randomToken(bytes = 32) {
+  return crypto.randomBytes(bytes).toString('base64url');
+}
+
+/** Matnni SHA-256 (hex) qiladi — tokenlarni bazada ochiq saqlamaslik uchun. */
+export function sha256(text) {
+  return crypto.createHash('sha256').update(String(text)).digest('hex');
+}
