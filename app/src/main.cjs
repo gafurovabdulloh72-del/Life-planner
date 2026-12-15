@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const Core = require('./ui/core.js');
 const account = require('./account.cjs');
+const sync = require('./sync.cjs');
 
 app.setName('Life Planner');
 
@@ -25,6 +26,13 @@ let session = null; // { token, user } yoki null — kirgan bo'lsa to'ladi
 const loggedIn = () => !!(session && session.token);
 let lastBackup = '';
 let writeChain = Promise.resolve();
+
+// --- Sinxronizatsiya holati ----------------------------------------------
+let syncMetaFile = '';
+let syncChain = Promise.resolve();
+let pushTimer = null;
+let pollTimer = null;
+let syncStatus = { state: 'idle', lastSyncAt: null, error: null };
 
 // --- Ko'prik bilan birgalikda ishlash -------------------------------------
 // Telegram ko'prigi ham shu faylga yozadi. Ikkalasi bir vaqtda yozmasligi uchun
@@ -126,6 +134,66 @@ const safe = (fn) => async (e, ...args) => {
   return fn(...args);
 };
 
+// --- Sinxronizatsiya -------------------------------------------------------
+// Tarmoqqa faqat shu yer chiqadi. Qurilma mahalliy fayl bilan ishlaydi,
+// bu yer esa uni server nusxasi bilan solishtirib yangisini tanlaydi.
+function emitSync() {
+  if (win && !win.isDestroyed()) win.webContents.send('sync:status', syncStatus);
+}
+function setSync(state, error) {
+  syncStatus = { state, lastSyncAt: state === 'ok' ? Date.now() : syncStatus.lastSyncAt, error: error || null };
+  emitSync();
+}
+
+async function runSync() {
+  if (!loggedIn() || !apiBase) return;
+  let localData;
+  try { localData = read(); } catch { return; } // fayl buzilgan — sinxron qilmaymiz
+  setSync('syncing');
+  const pull = await account.pullData(apiBase, session.token);
+  if (!pull.ok) {
+    if (pull.status === 401) { throw Error('Sessiya muddati tugagan. Qayta kiring.'); }
+    throw Error(pull.json?.error || 'Serverga ulanib bo‘lmadi.');
+  }
+  const meta = sync.readMeta(syncMetaFile);
+  const server = { data: pull.json?.data ?? null, updatedAt: pull.json?.updatedAt ?? null };
+  const dec = sync.reconcile({ localData, baseHash: meta.baseHash || null, server });
+
+  if (dec.action === 'adopt') {
+    await writeChain;
+    atomicWrite(server.data); // yozishdan oldin mahalliy zaxira oladi
+    sync.writeMeta(syncMetaFile, { baseHash: dec.serverHash, baseUpdatedAt: server.updatedAt, lastSyncAt: Date.now() });
+    if (win && !win.isDestroyed()) win.webContents.send('data:external-change');
+  } else if (dec.action === 'push') {
+    const put = await account.pushData(apiBase, session.token, localData);
+    if (!put.ok) throw Error(put.json?.error || 'Ma’lumotni yuborib bo‘lmadi.');
+    sync.writeMeta(syncMetaFile, { baseHash: dec.localHash, baseUpdatedAt: put.json?.updatedAt || null, lastSyncAt: Date.now() });
+  } else {
+    sync.writeMeta(syncMetaFile, { baseHash: dec.localHash, baseUpdatedAt: server.updatedAt, lastSyncAt: Date.now() });
+  }
+  setSync('ok');
+}
+
+function doSync() {
+  syncChain = syncChain.then(runSync).catch((e) => setSync('error', e.message));
+  return syncChain;
+}
+function schedulePush() {
+  clearTimeout(pushTimer);
+  pushTimer = setTimeout(doSync, 2500);
+}
+function startSync() {
+  if (!loggedIn()) return;
+  clearInterval(pollTimer);
+  pollTimer = setInterval(doSync, 60_000);
+  doSync();
+}
+function stopSync() {
+  clearTimeout(pushTimer); pushTimer = null;
+  clearInterval(pollTimer); pollTimer = null;
+  syncStatus = { state: 'idle', lastSyncAt: syncStatus.lastSyncAt, error: null };
+}
+
 app.whenReady().then(() => {
   root = app.getPath('userData');
   backupDir = path.join(root, 'Backups');
@@ -135,6 +203,7 @@ app.whenReady().then(() => {
   // --- Akkaunt holati ------------------------------------------------------
   apiBase = account.loadApiBase(__dirname);
   accountFile = path.join(root, 'account.json');
+  syncMetaFile = path.join(root, 'sync.json');
   session = account.readAccount(accountFile);
 
   ipcMain.handle('auth:status', safe(() => ({ loggedIn: loggedIn(), user: session?.user || null })));
@@ -165,10 +234,15 @@ app.whenReady().then(() => {
   ipcMain.handle('auth:logout', safe(() => {
     session = null;
     account.clearAccount(accountFile);
+    try { fs.unlinkSync(syncMetaFile); } catch {}
+    stopSync();
     stopWatching();
     if (win) win.loadFile('ui/login.html');
     return true;
   }));
+
+  ipcMain.handle('sync:status', safe(() => syncStatus));
+  ipcMain.handle('sync:now', safe(() => { doSync(); return true; }));
 
   ipcMain.handle('db:load', safe(() => {
     try { return { data: read() }; } catch (e) { return { error: e.message }; }
@@ -176,6 +250,7 @@ app.whenReady().then(() => {
   ipcMain.handle('db:save', safe((data) => {
     const task = writeChain.then(() => atomicWrite(data));
     writeChain = task.catch(() => {});
+    task.then(() => schedulePush()).catch(() => {});
     return task;
   }));
   ipcMain.handle('backup:export', safe(async (data) => {
@@ -290,12 +365,15 @@ app.whenReady().then(() => {
     win.webContents.on('did-finish-load', () => {
       if (loggedIn()) {
         startWatching();
+        startSync();
         if (migrated.migrated) win.webContents.send('data:migrated', 'Life Desk');
       } else {
         stopWatching();
+        stopSync();
       }
     });
-    win.on('closed', () => { stopWatching(); win = null; });
+    win.on('focus', () => { if (loggedIn()) doSync(); });
+    win.on('closed', () => { stopWatching(); stopSync(); win = null; });
   };
   create();
   app.on('activate', () => { if (!win) create(); });

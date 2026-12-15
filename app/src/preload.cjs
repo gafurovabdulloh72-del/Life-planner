@@ -20,7 +20,13 @@ contextBridge.exposeInMainWorld('desktop', {
     logout: () => ipcRenderer.invoke('auth:logout'),
     enter: () => ipcRenderer.invoke('auth:enter')
   },
-  // Fayl tashqaridan (Telegram ko'prigi tomonidan) o'zgarganda chaqiriladi.
+  // Server bilan sinxronizatsiya holati
+  syncStatus: () => ipcRenderer.invoke('sync:status'),
+  syncNow: () => ipcRenderer.invoke('sync:now'),
+  onSyncStatus: (cb) => {
+    ipcRenderer.on('sync:status', (_e, s) => cb(s));
+  },
+  // Fayl tashqaridan (Telegram ko'prigi tomonidan) yoki serverdan o'zgarganda chaqiriladi.
   onExternalChange: (cb) => {
     ipcRenderer.on('data:external-change', () => cb());
   },
