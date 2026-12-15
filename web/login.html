@@ -6,25 +6,30 @@
 <title>Life Planner — Kirish</title>
 <style>
 :root{
- --aqua:#85CED1;--aqua-deep:#55a9ad;--navy:#1F2F4F;--navy-900:#16243c;--navy-700:#243a60;
+ --aqua:#85CED1;--aqua-deep:#55a9ad;--navy:#1F2F4F;--navy-900:#131f33;--navy-700:#243a60;
  --paper:#FAFAF7;--ink:#1F2F4F;--ink-soft:#4b5c78;--line:#e3e4df;
  --font:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}
 *{box-sizing:border-box}
 html,body{height:100%}
 body{margin:0;font-family:var(--font);color:var(--ink);background:var(--navy-900);
- display:grid;grid-template-columns:1.05fr .95fr}
+ display:grid;grid-template-columns:1.08fr .92fr}
 button,input{font:inherit}
 
 /* ---------- LEFT (navy, product) ---------- */
-.left{position:relative;overflow:hidden;padding:52px 50px;display:flex;flex-direction:column;
+.left{position:relative;overflow:hidden;padding:56px 56px;display:flex;flex-direction:column;
  justify-content:space-between;color:var(--paper);
  background:
-  radial-gradient(ellipse 80% 55% at 78% 8%,rgba(133,206,209,.28),transparent 60%),
-  radial-gradient(ellipse 70% 50% at 8% 100%,rgba(133,206,209,.10),transparent 55%),
-  linear-gradient(158deg,#24365a,#1F2F4F 45%,#16243c)}
-.glow{position:absolute;border-radius:50%;filter:blur(60px);pointer-events:none}
-.glow.a{width:360px;height:360px;top:-120px;right:-80px;background:rgba(133,206,209,.22)}
-.glow.b{width:280px;height:280px;bottom:-110px;left:-60px;background:rgba(133,206,209,.12)}
+  radial-gradient(ellipse 70% 50% at 85% 0%,rgba(133,206,209,.30),transparent 58%),
+  radial-gradient(ellipse 60% 48% at 0% 100%,rgba(133,206,209,.12),transparent 55%),
+  linear-gradient(158deg,#294071,#1F2F4F 48%,#131f33)}
+.left::after{content:"";position:absolute;inset:0;pointer-events:none;
+ background-image:linear-gradient(rgba(255,255,255,.04) 1px,transparent 1px),
+  linear-gradient(90deg,rgba(255,255,255,.04) 1px,transparent 1px);
+ background-size:34px 34px;mask-image:radial-gradient(ellipse 70% 60% at 30% 40%,#000,transparent 75%);
+ opacity:.5}
+.glow{position:absolute;border-radius:50%;filter:blur(70px);pointer-events:none}
+.glow.a{width:380px;height:380px;top:-130px;right:-90px;background:rgba(133,206,209,.26)}
+.glow.b{width:300px;height:300px;bottom:-120px;left:-70px;background:rgba(133,206,209,.14)}
 .left>*{position:relative;z-index:1}
 .brand{display:flex;align-items:center;gap:14px}
 .mark{width:54px;height:54px;display:grid;place-items:center;flex-shrink:0;border-radius:16px;
@@ -34,36 +39,41 @@ button,input{font:inherit}
 .brand h1 span{font-weight:350;color:var(--aqua)}
 .brand .tag{font-size:8px;letter-spacing:2.4px;color:rgba(250,250,247,.55);margin-top:4px}
 
-.pitch{margin:30px 0 8px}
-.pitch h2{font-size:33px;line-height:1.2;letter-spacing:-1px;font-weight:650;margin:0 0 10px;max-width:440px}
+.pitch{margin:34px 0 4px}
+.pitch h2{font-size:35px;line-height:1.18;letter-spacing:-1.2px;font-weight:650;margin:0 0 12px;max-width:450px}
 .pitch h2 b{color:var(--aqua);font-weight:650}
-.pitch .lede{font-size:14px;color:rgba(250,250,247,.72);line-height:1.6;max-width:400px;margin:0}
+.pitch .lede{font-size:14.5px;color:rgba(250,250,247,.74);line-height:1.6;max-width:410px;margin:0}
 
-.mock{margin:30px 0;border-radius:16px;overflow:hidden;max-width:470px;
- border:1px solid rgba(133,206,209,.28);
- box-shadow:0 30px 70px -20px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.03),
-  inset 0 1px 0 rgba(255,255,255,.08);
- transform:perspective(1400px) rotateX(2deg) rotateY(-4deg)}
-.mock-bar{display:flex;align-items:center;gap:7px;padding:10px 14px;background:#15243b;
+.mock{margin:34px 0;border-radius:18px;overflow:hidden;max-width:490px;
+ border:1px solid rgba(133,206,209,.3);
+ box-shadow:0 40px 90px -30px rgba(0,0,0,.65),0 0 0 1px rgba(255,255,255,.04),
+  inset 0 1px 0 rgba(255,255,255,.1)}
+.mock-bar{display:flex;align-items:center;gap:7px;padding:11px 15px;background:#16253d;
  border-bottom:1px solid rgba(255,255,255,.06)}
 .mock-bar i{width:10px;height:10px;border-radius:50%;background:#3b4e6e;display:inline-block}
 .mock-bar i:nth-child(1){background:#85CED1}
 .mock-bar .cap{margin-left:8px;font-size:10px;letter-spacing:1px;color:rgba(250,250,247,.5)}
-.mock img{display:block;width:100%;height:230px;object-fit:cover;object-position:top center}
+.mock img{display:block;width:100%;height:232px;object-fit:cover;object-position:top center}
 
 .chips{display:flex;gap:9px;flex-wrap:wrap}
 .chip{display:inline-flex;align-items:center;gap:7px;font-size:12px;padding:8px 13px;border-radius:999px;
- color:rgba(250,250,247,.85);background:rgba(133,206,209,.1);border:1px solid rgba(133,206,209,.22)}
+ color:rgba(250,250,247,.88);background:rgba(133,206,209,.1);border:1px solid rgba(133,206,209,.24)}
 .chip svg{width:14px;height:14px;color:var(--aqua)}
-.foot{font-size:11px;color:rgba(250,250,247,.45);margin-top:24px}
+.foot{font-size:11px;color:rgba(250,250,247,.45);margin-top:26px}
 
 /* ---------- RIGHT (paper, form) ---------- */
-.right{display:flex;align-items:center;justify-content:center;padding:48px;background:var(--paper)}
-.form{width:100%;max-width:372px}
+.right{position:relative;display:flex;align-items:center;justify-content:center;padding:48px;
+ background:
+  radial-gradient(ellipse 95% 55% at 50% -8%,rgba(133,206,209,.16),transparent 60%),
+  radial-gradient(ellipse 65% 50% at 108% 112%,rgba(31,47,79,.06),transparent 55%),
+  var(--paper)}
+.form{width:100%;max-width:400px;background:#fff;border:1px solid var(--line);
+ border-radius:22px;padding:38px 34px 34px;
+ box-shadow:0 26px 60px -30px rgba(31,47,79,.3),0 2px 8px rgba(31,47,79,.04)}
 .form .lead{font-size:27px;letter-spacing:-.7px;font-weight:680;margin:0 0 7px;color:var(--ink)}
-.form .sub{color:var(--ink-soft);font-size:14px;margin:0 0 26px}
+.form .sub{color:var(--ink-soft);font-size:14px;margin:0 0 24px}
 .tabs{display:flex;gap:4px;padding:4px;background:#f0f1ec;border:1px solid var(--line);
- border-radius:14px;margin-bottom:24px}
+ border-radius:14px;margin-bottom:22px}
 .tabs button{flex:1;padding:10px;border:0;border-radius:10px;background:transparent;
  color:var(--ink-soft);font-size:14px;font-weight:500;cursor:pointer;
  transition:background .18s ease,color .18s ease,box-shadow .18s ease}
@@ -73,6 +83,15 @@ input{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--lin
  background:#fff;color:var(--ink);transition:border-color .18s ease,box-shadow .18s ease}
 input:focus{outline:0;border-color:var(--aqua-deep);box-shadow:0 0 0 3px rgba(133,206,209,.3)}
 input::placeholder{color:#9aa4b0}
+/* parolni ko'rsatish tugmasi */
+.pw-wrap{position:relative}
+.pw-wrap input{padding-right:48px}
+.pw-toggle{position:absolute;right:5px;top:50%;transform:translateY(-50%);
+ width:40px;height:38px;display:grid;place-items:center;border:0;background:transparent;
+ color:#9aa4b0;cursor:pointer;border-radius:10px;
+ transition:color .15s ease,background .15s ease}
+.pw-toggle:hover{color:var(--aqua-deep);background:rgba(133,206,209,.12)}
+.pw-toggle svg{width:19px;height:19px}
 .submit{width:100%;margin-top:26px;padding:14px;border:0;border-radius:13px;cursor:pointer;
  color:#0f2030;font-size:15px;font-weight:650;letter-spacing:.2px;
  background:linear-gradient(135deg,var(--aqua),var(--aqua-deep));
@@ -85,7 +104,8 @@ input::placeholder{color:#9aa4b0}
 .msg.err{display:block;background:#fdecef;border:1px solid #f3c0cb;color:#b23a56}
 .msg.ok{display:block;background:#e6f6f4;border:1px solid #b2e0db;color:#2c7a73}
 .fine{margin-top:22px;font-size:12px;color:var(--ink-soft);line-height:1.6}
-.secure{margin-top:14px;font-size:11px;color:#8d97a4;display:flex;align-items:center;gap:7px}
+.secure{margin-top:18px;padding-top:16px;border-top:1px solid var(--line);
+ font-size:11px;color:#8d97a4;display:flex;align-items:center;gap:7px}
 .secure svg{width:13px;height:13px;color:var(--aqua-deep)}
 .hide{display:none}
 
@@ -101,7 +121,7 @@ input::placeholder{color:#9aa4b0}
 @media(max-width:880px){
  body{grid-template-columns:1fr}
  .left{display:none}
- .right{padding:36px 24px}
+ .right{padding:36px 24px;align-items:flex-start;padding-top:56px}
 }
 </style>
 </head>
@@ -160,7 +180,13 @@ input::placeholder{color:#9aa4b0}
       <label for="email">Email</label>
       <input id="email" name="email" type="email" placeholder="siz@pochta.com" autocomplete="email" required>
       <label for="password">Parol</label>
-      <input id="password" name="password" type="password" placeholder="Kamida 8 belgi" autocomplete="current-password" required>
+      <div class="pw-wrap">
+        <input id="password" name="password" type="password" placeholder="Kamida 8 belgi" autocomplete="current-password" required>
+        <button type="button" class="pw-toggle" id="pw-toggle" aria-label="Parolni ko'rsatish">
+          <svg class="eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
+          <svg class="eye-off hide" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.9 4.24A9.1 9.1 0 0 1 12 4c6.5 0 10 7 10 7a18 18 0 0 1-2.9 3.9M6.6 6.6A18 18 0 0 0 2 11s3.5 7 10 7a9 9 0 0 0 4.2-1M3 3l18 18M9.5 9.5a3 3 0 0 0 4.2 4.2"/></svg>
+        </button>
+      </div>
       <button class="submit" id="go" type="submit">Kirish</button>
     </form>
 
@@ -194,6 +220,20 @@ function setMode(m) {
 }
 $('tab-login').onclick = () => setMode('login');
 $('tab-reg').onclick = () => setMode('reg');
+
+// Parolni ko'rsatish / yashirish
+(function () {
+  const pw = $('password');
+  const toggle = $('pw-toggle');
+  if (!pw || !toggle) return;
+  toggle.onclick = () => {
+    const show = pw.type === 'password';
+    pw.type = show ? 'text' : 'password';
+    toggle.querySelector('.eye').classList.toggle('hide', show);
+    toggle.querySelector('.eye-off').classList.toggle('hide', !show);
+    toggle.setAttribute('aria-label', show ? 'Parolni yashirish' : "Parolni ko'rsatish");
+  };
+})();
 
 function showMsg(text, ok) {
   const el = $('msg');
