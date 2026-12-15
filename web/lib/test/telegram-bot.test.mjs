@@ -1,0 +1,177 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { openDb } from '../db.mjs';
+import { register } from '../handlers.mjs';
+import {
+  telegramConnectBot, telegramBotStatus, telegramDisconnectBot, telegramBotWebhook
+} from '../handlers.mjs';
+
+// core.js — UMD modul; CommonJS sifatida yuklaymiz.
+const require = createRequire(import.meta.url);
+const Core = require('../../../app/src/ui/core.js');
+
+const SECRET = 'test-secret-123';
+const ORIGIN = 'https://lifeplanneruz.vercel.app';
+
+async function freshDb() { return openDb({ file: ':memory:' }); }
+async function newUser(db) {
+  const r = await register({ db, body: { email: 'a@b.com', password: 'Parol12345', name: 'Abdulloh' }, secret: SECRET });
+  return r.json.token;
+}
+
+/** Sinov uchun soxta Telegram mijozi — chaqiruvlarni yozib boradi. */
+function fakeTg(opts = {}) {
+  const calls = { getMe: [], setWebhook: [], deleteWebhook: [], sendMessage: [] };
+  return {
+    calls,
+    async getMe(botToken) { calls.getMe.push(botToken); return opts.getMe || { ok: true, username: 'mening_botim', name: 'Mening Botim' }; },
+    async setWebhook(botToken, url, secret) { calls.setWebhook.push({ botToken, url, secret }); return opts.setWebhook || { ok: true }; },
+    async deleteWebhook(botToken) { calls.deleteWebhook.push(botToken); return { ok: true }; },
+    async sendMessage(botToken, chatId, text) { calls.sendMessage.push({ botToken, chatId, text }); return { ok: true }; }
+  };
+}
+
+const GOOD_TOKEN = '123456789:AAHdqTcvCH1vGWJxfSeofSAs0K5PALDsaw';
+
+test('connect: token format tekshiriladi', async () => {
+  const db = await freshDb();
+  const token = await newUser(db);
+  const tg = fakeTg();
+  const r = await telegramConnectBot({ db, token, secret: SECRET, body: { botToken: 'yomon' }, tg, origin: ORIGIN });
+  assert.equal(r.status, 400);
+  assert.equal(r.json.field, 'botToken');
+  assert.equal(tg.calls.getMe.length, 0, 'format xato bo‘lsa getMe chaqirilmaydi');
+});
+
+test('connect: getMe.ok=false bo‘lsa rad etiladi', async () => {
+  const db = await freshDb();
+  const token = await newUser(db);
+  const tg = fakeTg({ getMe: { ok: false } });
+  const r = await telegramConnectBot({ db, token, secret: SECRET, body: { botToken: GOOD_TOKEN }, tg, origin: ORIGIN });
+  assert.equal(r.status, 400);
+  assert.equal(r.json.field, 'botToken');
+  assert.equal(tg.calls.setWebhook.length, 0, 'token ishlamasa webhook o‘rnatilmaydi');
+});
+
+test('connect: muvaffaqiyatli — bot saqlanadi, username qaytadi, setWebhook chaqiriladi', async () => {
+  const db = await freshDb();
+  const token = await newUser(db);
+  const tg = fakeTg();
+  const r = await telegramConnectBot({ db, token, secret: SECRET, body: { botToken: GOOD_TOKEN }, tg, origin: ORIGIN });
+  assert.equal(r.status, 200);
+  assert.equal(r.json.ok, true);
+  assert.equal(r.json.username, 'mening_botim');
+  assert.equal(tg.calls.setWebhook.length, 1);
+  assert.equal(tg.calls.setWebhook[0].url, ORIGIN + '/api/telegram/webhook');
+  assert.match(tg.calls.setWebhook[0].secret, /^[A-Za-z0-9_-]{1,256}$/);
+
+  const status = await telegramBotStatus({ db, token, secret: SECRET });
+  assert.equal(status.json.connected, true);
+  assert.equal(status.json.username, 'mening_botim');
+  assert.equal(status.json.active, false, 'hali chat yo‘q');
+});
+
+test('connect: setWebhook.ok=false bo‘lsa 502', async () => {
+  const db = await freshDb();
+  const token = await newUser(db);
+  const tg = fakeTg({ setWebhook: { ok: false, description: 'bad url' } });
+  const r = await telegramConnectBot({ db, token, secret: SECRET, body: { botToken: GOOD_TOKEN }, tg, origin: ORIGIN });
+  assert.equal(r.status, 502);
+});
+
+test('bot-status: ulanishdan oldin/keyin', async () => {
+  const db = await freshDb();
+  const token = await newUser(db);
+  const s0 = await telegramBotStatus({ db, token, secret: SECRET });
+  assert.equal(s0.json.connected, false);
+  assert.equal(s0.json.active, false);
+
+  await telegramConnectBot({ db, token, secret: SECRET, body: { botToken: GOOD_TOKEN }, tg: fakeTg(), origin: ORIGIN });
+  const s1 = await telegramBotStatus({ db, token, secret: SECRET });
+  assert.equal(s1.json.connected, true);
+});
+
+test('webhook: noto‘g‘ri secret jimgina e’tiborsiz (200, send yo‘q)', async () => {
+  const db = await freshDb();
+  const token = await newUser(db);
+  await telegramConnectBot({ db, token, secret: SECRET, body: { botToken: GOOD_TOKEN }, tg: fakeTg(), origin: ORIGIN });
+
+  const tg = fakeTg();
+  const r = await telegramBotWebhook({ db, headerSecret: 'notogri', tg, body: { message: { chat: { id: 1 }, text: '/start' } } });
+  assert.equal(r.status, 200);
+  assert.equal(tg.calls.sendMessage.length, 0);
+});
+
+async function connectAndGetBot(db, token) {
+  await telegramConnectBot({ db, token, secret: SECRET, body: { botToken: GOOD_TOKEN }, tg: fakeTg(), origin: ORIGIN });
+  return db.getBotByUser((await import('../auth.mjs')).verifyToken(token, SECRET).uid);
+}
+
+test('webhook: /start javob beradi', async () => {
+  const db = await freshDb();
+  const token = await newUser(db);
+  const bot = await connectAndGetBot(db, token);
+  const tg = fakeTg();
+  const r = await telegramBotWebhook({ db, headerSecret: bot.secret, tg, body: { message: { chat: { id: 111 }, text: '/start' } } });
+  assert.equal(r.status, 200);
+  assert.equal(tg.calls.sendMessage.length, 1);
+  assert.match(tg.calls.sendMessage[0].text, /Salom/);
+});
+
+test('webhook: "+ Sut olish" vazifa qo‘shadi va saqlangan ma‘lumot Core.validate dan o‘tadi', async () => {
+  const db = await freshDb();
+  const token = await newUser(db);
+  const bot = await connectAndGetBot(db, token);
+  const tg = fakeTg();
+  const r = await telegramBotWebhook({ db, headerSecret: bot.secret, tg, body: { message: { chat: { id: 111 }, text: '+ Sut olish' } } });
+  assert.equal(r.status, 200);
+  assert.match(tg.calls.sendMessage[0].text, /Qo‘shildi: Sut olish/);
+
+  const row = await db.getData(bot.user_id);
+  const data = JSON.parse(row.data);
+  assert.equal(data.tasks.length, 1);
+  assert.equal(data.tasks[0].title, 'Sut olish');
+  // core.js validate dan o‘tishi shart.
+  assert.doesNotThrow(() => Core.validate(data));
+});
+
+test('webhook: "bajar 1" vazifani bajarildi deb belgilaydi', async () => {
+  const db = await freshDb();
+  const token = await newUser(db);
+  const bot = await connectAndGetBot(db, token);
+  const tg = fakeTg();
+  await telegramBotWebhook({ db, headerSecret: bot.secret, tg, body: { message: { chat: { id: 111 }, text: '+ Sut olish' } } });
+  const r = await telegramBotWebhook({ db, headerSecret: bot.secret, tg, body: { message: { chat: { id: 111 }, text: 'bajar 1' } } });
+  assert.equal(r.status, 200);
+  assert.match(tg.calls.sendMessage.at(-1).text, /Bajarildi/);
+
+  const data = JSON.parse((await db.getData(bot.user_id)).data);
+  assert.equal(data.tasks[0].done, true);
+  assert.doesNotThrow(() => Core.validate(data));
+});
+
+test('webhook: boshqa chat rad etiladi (shaxsiy bot)', async () => {
+  const db = await freshDb();
+  const token = await newUser(db);
+  const bot = await connectAndGetBot(db, token);
+  const tg = fakeTg();
+  // Birinchi chat egasi sifatida bog'lanadi.
+  await telegramBotWebhook({ db, headerSecret: bot.secret, tg, body: { message: { chat: { id: 111 }, text: '/start' } } });
+  // Boshqa chat — rad.
+  const r = await telegramBotWebhook({ db, headerSecret: bot.secret, tg, body: { message: { chat: { id: 222 }, text: '/start' } } });
+  assert.equal(r.status, 200);
+  assert.match(tg.calls.sendMessage.at(-1).text, /shaxsiy bot/);
+});
+
+test('disconnect: qatorni o‘chiradi va webhook o‘chiradi', async () => {
+  const db = await freshDb();
+  const token = await newUser(db);
+  await telegramConnectBot({ db, token, secret: SECRET, body: { botToken: GOOD_TOKEN }, tg: fakeTg(), origin: ORIGIN });
+  const tg = fakeTg();
+  const r = await telegramDisconnectBot({ db, token, secret: SECRET, tg });
+  assert.equal(r.status, 200);
+  assert.equal(tg.calls.deleteWebhook.length, 1);
+  const s = await telegramBotStatus({ db, token, secret: SECRET });
+  assert.equal(s.json.connected, false);
+});

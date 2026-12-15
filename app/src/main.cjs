@@ -244,6 +244,23 @@ app.whenReady().then(() => {
   ipcMain.handle('sync:status', safe(() => syncStatus));
   ipcMain.handle('sync:now', safe(() => { doSync(); return true; }));
 
+  // Telegram bot — foydalanuvchining shaxsiy boti (token + webhook serverda).
+  ipcMain.handle('telegram:status', safe(async () => {
+    if (!loggedIn() || !apiBase) return { connected: false };
+    const r = await account.api(apiBase, '/api/telegram/bot-status', { method: 'GET', token: session.token });
+    return r.json || { connected: false };
+  }));
+  ipcMain.handle('telegram:connect', safe(async (botToken) => {
+    if (!loggedIn() || !apiBase) return { error: 'Avval hisobingizga kiring.' };
+    const r = await account.api(apiBase, '/api/telegram/connect', { method: 'POST', token: session.token, body: { botToken: String(botToken || '') } });
+    return r.json || { error: 'Ulanib bo‘lmadi.' };
+  }));
+  ipcMain.handle('telegram:disconnect', safe(async () => {
+    if (!loggedIn() || !apiBase) return { ok: false };
+    const r = await account.api(apiBase, '/api/telegram/disconnect', { method: 'POST', token: session.token });
+    return r.json || { ok: true };
+  }));
+
   ipcMain.handle('db:load', safe(() => {
     try { return { data: read() }; } catch (e) { return { error: e.message }; }
   }));
