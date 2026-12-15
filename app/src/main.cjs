@@ -2,6 +2,7 @@ const { app, BrowserWindow, ipcMain, dialog, Menu, shell, Notification } = requi
 const fs = require('node:fs');
 const path = require('node:path');
 const Core = require('./ui/core.js');
+const account = require('./account.cjs');
 
 app.setName('Life Planner');
 
@@ -17,6 +18,11 @@ if (!app.requestSingleInstanceLock()) {
 let win;
 let root, file, backupDir;
 let broken = false;
+// --- Akkaunt (serverga kirish) --------------------------------------------
+let apiBase = '';
+let accountFile = '';
+let session = null; // { token, user } yoki null — kirgan bo'lsa to'ladi
+const loggedIn = () => !!(session && session.token);
 let lastBackup = '';
 let writeChain = Promise.resolve();
 
@@ -125,6 +131,44 @@ app.whenReady().then(() => {
   backupDir = path.join(root, 'Backups');
   fs.mkdirSync(backupDir, { recursive: true, mode: 0o700 });
   file = path.join(root, 'life-planner.json');
+
+  // --- Akkaunt holati ------------------------------------------------------
+  apiBase = account.loadApiBase(__dirname);
+  accountFile = path.join(root, 'account.json');
+  session = account.readAccount(accountFile);
+
+  ipcMain.handle('auth:status', safe(() => ({ loggedIn: loggedIn(), user: session?.user || null })));
+
+  ipcMain.handle('auth:login', safe(async (creds) => {
+    const r = await account.login(apiBase, creds || {});
+    if (r.ok && r.json?.token) {
+      session = { token: r.json.token, user: r.json.user || null };
+      account.saveAccount(accountFile, session);
+      return { ok: true, user: session.user };
+    }
+    return { ok: false, error: r.json?.error || 'Kirib bo‘lmadi.' };
+  }));
+
+  ipcMain.handle('auth:register', safe(async (creds) => {
+    const r = await account.register(apiBase, creds || {});
+    if (r.ok && r.json?.token) {
+      session = { token: r.json.token, user: r.json.user || null };
+      account.saveAccount(accountFile, session);
+      return { ok: true, user: session.user };
+    }
+    return { ok: false, error: r.json?.error || 'Ro‘yxatdan o‘tib bo‘lmadi.' };
+  }));
+
+  // Kirish muvaffaqiyatli bo'lgach interfeys oynani ilovaga o'tkazadi.
+  ipcMain.handle('auth:enter', safe(() => { if (loggedIn() && win) win.loadFile('ui/index.html'); return true; }));
+
+  ipcMain.handle('auth:logout', safe(() => {
+    session = null;
+    account.clearAccount(accountFile);
+    stopWatching();
+    if (win) win.loadFile('ui/login.html');
+    return true;
+  }));
 
   ipcMain.handle('db:load', safe(() => {
     try { return { data: read() }; } catch (e) { return { error: e.message }; }
@@ -238,12 +282,18 @@ app.whenReady().then(() => {
         contextIsolation: true, nodeIntegration: false, sandbox: true, webSecurity: true
       }
     });
-    win.loadFile('ui/index.html');
+    // Kirgan bo'lsa to'g'ridan-to'g'ri ilova, aks holda kirish ekrani.
+    win.loadFile(loggedIn() ? 'ui/index.html' : 'ui/login.html');
     win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
     win.webContents.on('will-navigate', (e) => e.preventDefault());
-    win.webContents.once('did-finish-load', () => {
-      startWatching();
-      if (migrated.migrated) win.webContents.send('data:migrated', 'Life Desk');
+    // Har yuklanishda ishlaydi (kirishdan ilovaga o'tishda ham).
+    win.webContents.on('did-finish-load', () => {
+      if (loggedIn()) {
+        startWatching();
+        if (migrated.migrated) win.webContents.send('data:migrated', 'Life Desk');
+      } else {
+        stopWatching();
+      }
     });
     win.on('closed', () => { stopWatching(); win = null; });
   };

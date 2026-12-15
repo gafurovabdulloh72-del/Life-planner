@@ -12,6 +12,14 @@ contextBridge.exposeInMainWorld('desktop', {
   // Telegram ko'prigi holati va oxirgi xabarlar
   bridgeStatus: () => ipcRenderer.invoke('bridge:status'),
   bridgeActivity: () => ipcRenderer.invoke('bridge:activity'),
+  // Akkaunt — serverga kirish/ro'yxatdan o'tish (tarmoq asosiy jarayonda).
+  auth: {
+    status: () => ipcRenderer.invoke('auth:status'),
+    login: (creds) => ipcRenderer.invoke('auth:login', creds),
+    register: (creds) => ipcRenderer.invoke('auth:register', creds),
+    logout: () => ipcRenderer.invoke('auth:logout'),
+    enter: () => ipcRenderer.invoke('auth:enter')
+  },
   // Fayl tashqaridan (Telegram ko'prigi tomonidan) o'zgarganda chaqiriladi.
   onExternalChange: (cb) => {
     ipcRenderer.on('data:external-change', () => cb());
