@@ -1,9 +1,9 @@
 {
-  "version": "1.0.0",
-  "notes": "Birinchi versiya.",
-  "url": "https://lifeplanneruz.vercel.app/downloads/Life-Planner-1.0.0-Apple-Silicon.pkg",
+  "version": "1.0.1",
+  "notes": "Bo'sh oyna xatosi tuzatildi.",
+  "url": "https://lifeplanneruz.vercel.app/downloads/Life-Planner-1.0.1-Apple-Silicon.pkg",
   "publishedAt": "2026-12-15",
-  "size": 100787460,
-  "sha256": "b95347863c5239c20b4181079daa950546e5974bcd401b0b61b9896960658ff5",
+  "size": 100790137,
+  "sha256": "09f73cce60f8e98983d590b8cadd00b6ab8d87033660a33b89d6eca2918c367f",
   "required": false
 }
