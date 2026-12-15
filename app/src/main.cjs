@@ -229,7 +229,7 @@ app.whenReady().then(() => {
   }));
 
   // Kirish muvaffaqiyatli bo'lgach interfeys oynani ilovaga o'tkazadi.
-  ipcMain.handle('auth:enter', safe(() => { if (loggedIn() && win) win.loadFile('ui/index.html'); return true; }));
+  ipcMain.handle('auth:enter', safe(() => { if (loggedIn() && win) win.loadFile(path.join(__dirname,'ui/index.html')); return true; }));
 
   ipcMain.handle('auth:logout', safe(() => {
     session = null;
@@ -237,7 +237,7 @@ app.whenReady().then(() => {
     try { fs.unlinkSync(syncMetaFile); } catch {}
     stopSync();
     stopWatching();
-    if (win) win.loadFile('ui/login.html');
+    if (win) win.loadFile(path.join(__dirname,'ui/login.html'));
     return true;
   }));
 
@@ -358,7 +358,7 @@ app.whenReady().then(() => {
       }
     });
     // Kirgan bo'lsa to'g'ridan-to'g'ri ilova, aks holda kirish ekrani.
-    win.loadFile(loggedIn() ? 'ui/index.html' : 'ui/login.html');
+    win.loadFile(path.join(__dirname, loggedIn() ? 'ui/index.html' : 'ui/login.html'));
     win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
     win.webContents.on('will-navigate', (e) => e.preventDefault());
     // Har yuklanishda ishlaydi (kirishdan ilovaga o'tishda ham).
