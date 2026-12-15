@@ -1,10 +1,10 @@
-import { telegramConnectBot } from '../../lib/handlers.mjs';
-import { getToken, readBody, send, withDb, preflight, requireSecret, SECRET } from '../_lib.mjs';
-
+/**
+ * Haqiqiy Telegram mijozi (global fetch orqali). "_" bilan boshlangani uchun
+ * Vercel buni alohida funksiya sifatida sanamaydi — umumiy yordamchi.
+ */
 const TG = 'https://api.telegram.org/bot';
 
-/** Haqiqiy Telegram mijozi (global fetch orqali). Xatolarni normallashtiradi. */
-function makeTg() {
+export function makeTg() {
   async function post(botToken, method, payload) {
     try {
       const r = await fetch(`${TG}${botToken}/${method}`, {
@@ -31,17 +31,4 @@ function makeTg() {
     deleteWebhook(botToken) { return post(botToken, 'deleteWebhook', {}); },
     sendMessage(botToken, chatId, text) { return post(botToken, 'sendMessage', { chat_id: chatId, text }); }
   };
-}
-
-/** Dastur: foydalanuvchining shaxsiy Telegram botini ulaydi (token + webhook). */
-export default async function handler(req, res) {
-  if (preflight(req, res)) return;
-  if (req.method !== 'POST') return send(res, { status: 405, json: { error: 'POST kerak.' } });
-  if (!requireSecret(res)) return;
-  const token = getToken(req);
-  const body = await readBody(req);
-  const origin = process.env.SITE_ORIGIN
-    || (req.headers.host ? `https://${req.headers.host}` : 'https://lifeplanneruz.vercel.app');
-  const out = await withDb(db => telegramConnectBot({ db, token, secret: SECRET(), body, tg: makeTg(), origin }));
-  send(res, out);
 }
