@@ -27,7 +27,10 @@ function compareVersions(a, b) {
 }
 
 /** Vercel'dan kelgan javobni tekshiradi — ishonchsiz manba sifatida qaraladi. */
-function validateFeed(raw, { allowedHost } = {}) {
+function validateFeed(raw, opts = {}) {
+  const allowedHosts = (opts.allowedHosts && opts.allowedHosts.length)
+    ? opts.allowedHosts
+    : (opts.allowedHost ? [opts.allowedHost] : []);
   if (!raw || typeof raw !== 'object') throw new Error('Yangilanish fayli noto‘g‘ri.');
   const version = String(raw.version || '').trim();
   if (!parseVersion(version)) throw new Error('Versiya raqami noto‘g‘ri.');
@@ -36,8 +39,10 @@ function validateFeed(raw, { allowedHost } = {}) {
   let parsed;
   try { parsed = new URL(url); } catch { throw new Error('Yuklab olish havolasi noto‘g‘ri.'); }
   if (parsed.protocol !== 'https:') throw new Error('Havola https bo‘lishi shart.');
-  if (allowedHost && parsed.hostname !== allowedHost && !parsed.hostname.endsWith('.' + allowedHost)) {
-    throw new Error(`Havola kutilmagan manzilda: ${parsed.hostname}`);
+  if (allowedHosts.length) {
+    const h = parsed.hostname;
+    const ok = allowedHosts.some(a => h === a || h.endsWith('.' + a));
+    if (!ok) throw new Error(`Havola kutilmagan manzilda: ${h}`);
   }
   return {
     version,
@@ -57,7 +62,12 @@ function loadSettings(appRoot) {
   return {
     feedUrl: process.env.LIFE_DESK_UPDATE_URL || cfg.feedUrl || '',
     intervalMs: Math.max(10_000, +cfg.intervalMs || DEFAULT_INTERVAL_MS),
-    enabled: cfg.enabled !== false
+    enabled: cfg.enabled !== false,
+    // Feed boshqa hostda (Vercel) bo'lsa ham .pkg GitHub'da turadi.
+    // Yuklab olish havolasi faqat shu hostlardan biriga ishora qilishi mumkin.
+    downloadHosts: (Array.isArray(cfg.downloadHosts) && cfg.downloadHosts.length)
+      ? cfg.downloadHosts.map(String)
+      : ['github.com', 'objects.githubusercontent.com']
   };
 }
 
@@ -97,7 +107,7 @@ async function check(settings, currentVersion, state = {}) {
   catch { return { status: 'error', message: 'Javob JSON emas.' }; }
 
   let feed;
-  try { feed = validateFeed(raw, { allowedHost: host }); }
+  try { feed = validateFeed(raw, { allowedHosts: [host, ...(settings.downloadHosts || [])] }); }
   catch (e) { return { status: 'error', message: e.message }; }
 
   const cmp = compareVersions(feed.version, currentVersion);

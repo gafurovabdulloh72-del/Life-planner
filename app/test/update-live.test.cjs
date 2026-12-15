@@ -84,6 +84,20 @@ test('boshqa manzilga ishora qiluvchi havola rad etiladi', async () => {
   assert.match(r.message, /kutilmagan manzilda/);
 });
 
+test('Vercel feed + GitHub yuklab olish havolasi qabul qilinadi', async () => {
+  const body = JSON.stringify({
+    version: '2.0.0',
+    url: 'https://github.com/gafurovabdulloh72-del/Life-planner/releases/download/v2.0.0/app.pkg',
+    notes: 'GitHub reliz'
+  });
+  const { s, url } = await serve((req, res) => { res.setHeader('content-type', 'application/json'); res.end(body); });
+  const r = await check({ enabled: true, feedUrl: url, downloadHosts: ['github.com'] }, '1.0.0');
+  s.close();
+  assert.equal(r.status, 'available');
+  assert.equal(r.version, '2.0.0');
+  assert.ok(r.url.startsWith('https://github.com/'));
+});
+
 test('majburiy yangilanish belgisi o‘tadi', async () => {
   const { s, url } = await serve((req, res) => res.end(feed('2.0.0', { required: true })));
   const r = await check({ enabled: true, feedUrl: url }, '1.0.0');

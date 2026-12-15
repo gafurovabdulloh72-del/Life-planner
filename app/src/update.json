@@ -1,6 +1,7 @@
 {
-  "_izoh": "Vercel'ga chiqargandan keyin feedUrl ni o'z manzilingizga almashtiring.",
-  "feedUrl": "https://life-planner-updates.vercel.app/updates/latest.json",
+  "_izoh": "feedUrl — Vercel manzilingiz. downloadHosts — .pkg qayerdan yuklanishi mumkinligi (GitHub Releases).",
+  "feedUrl": "https://lifeplanneruz.vercel.app/updates/latest.json",
+  "downloadHosts": ["github.com", "objects.githubusercontent.com"],
   "intervalMs": 30000,
   "enabled": true
 }

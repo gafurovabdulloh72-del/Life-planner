@@ -9,7 +9,7 @@ VERSION="${1:-}"
 NOTES="${2:-}"
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 FEED="$REPO/web/public/updates/latest.json"
-GH_REPO="gafurovabdulloh72-del/life-planner"
+GH_REPO="gafurovabdulloh72-del/Life-planner"
 
 [ -n "$VERSION" ] || { echo "Foydalanish: bash scripts/release.sh <versiya> [izoh]" >&2; exit 1; }
 echo "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "Versiya 1.2.3 ko'rinishida bo'lsin." >&2; exit 1; }

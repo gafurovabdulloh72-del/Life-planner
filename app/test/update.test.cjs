@@ -49,6 +49,24 @@ test('quyi domen ruxsat etiladi', () => {
   assert.ok(f.url.startsWith('https://cdn.'));
 });
 
+test('ishonchli ro‘yxatdagi boshqa host (GitHub) qabul qilinadi', () => {
+  const f = validateFeed(
+    { ...good, url: 'https://github.com/foo/bar/releases/download/v1/app.pkg' },
+    { allowedHosts: ['life-planner.vercel.app', 'github.com'] }
+  );
+  assert.ok(f.url.startsWith('https://github.com/'));
+});
+
+test('ro‘yxatda bo‘lmagan host, feed boshqa joyda bo‘lsa ham, rad etiladi', () => {
+  assert.throws(
+    () => validateFeed(
+      { ...good, url: 'https://yovuz.example/app.pkg' },
+      { allowedHosts: ['life-planner.vercel.app', 'github.com'] }
+    ),
+    /kutilmagan manzilda/
+  );
+});
+
 test('noto‘g‘ri versiya rad etiladi', () => {
   assert.throws(() => validateFeed({ ...good, version: 'eng-yangi' }), /Versiya/);
 });
