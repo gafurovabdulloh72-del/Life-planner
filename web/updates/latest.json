@@ -1,8 +1,8 @@
 {
   "version": "1.0.18",
-  "release": "1.0.21",
-  "notes": "AI haftalik tahlil: Haftalik tahlil bo'limida yangi tugma — AI shu haftangizdagi vazifa, odat, fokus, sport, o'qish, uyqu va moliya natijalarini ko'rib, iliq tahlil va keyingi hafta uchun aniq maslahatlar beradi. Saytdagi /app/ da ishlaydi.",
-  "releaseNotes": "1.0.21 — AI haftalik tahlil. Haftalik tahlil bo'limida \"AI bilan haftani tahlil qil\" tugmasi paydo bo'ldi: AI shu haftangizdagi natijalaringizni (vazifa, odat, fokus, sport, o'qish, uyqu, kirim-chiqim) ko'rib chiqib, nima yaxshi ketgani va nimaga e'tibor kerakligini aytadi hamda keyingi hafta uchun 2-3 ta aniq maslahat beradi. Ishlashi uchun Profil → Telegram bot → AI bo'limidan provayder va kalit ulangan bo'lsin. Hozircha saytdagi brauzer versiyasida (/app/); dastur (Mac) versiyasi keyingi o'rnatishda qo'shiladi.",
+  "release": "1.0.22",
+  "notes": "Loyihalarda \"AI bo'lib ber\": loyihani ochganingizda AI uni bosqich va aniq bajariladigan vazifalarga bo'lib, muddatga qarab jadvalga joylaydi. Vazifalar loyihaga bog'lanib Vazifalar va Bugun bo'limiga tushadi. Saytdagi /app/ da ishlaydi.",
+  "releaseNotes": "1.0.22 — Loyihalarda \"AI bo'lib ber\". Endi maqsadlardagi kabi loyihalarni ham AI avtomatik bo'lib beradi: loyihani ochib \"AI bo'lib ber\" tugmasini bossangiz, AI uni bosqichlarga (milestone) va aniq bajariladigan vazifalarga bo'lib, loyiha muddatiga qarab jadvalga joylaydi. Bu vazifalar loyihaga bog'lanadi va Vazifalar hamda Bugun bo'limiga tushadi. Ishlashi uchun Profil → Telegram bot → AI bo'limidan provayder va kalit ulangan bo'lsin. Hozircha saytdagi brauzer versiyasida (/app/); dastur (Mac) versiyasi keyingi o'rnatishda qo'shiladi.",
   "url": "https://lifeplanneruz.vercel.app/downloads/Life-Planner-1.0.18-Apple-Silicon.pkg",
   "publishedAt": "2026-12-16",
   "size": 100832763,

@@ -1,5 +1,5 @@
 'use strict';
-const APP_VER='1.0.21';
+const APP_VER='1.0.22';
 const TG_AI_DEFAULTS={claude:'claude-haiku-5-5',openai:'gpt-4o-mini',gemini:'gemini-2.5-flash'};
 const TG_AI_LABELS={claude:'Claude (Anthropic)',openai:'OpenAI (ChatGPT)',gemini:'Gemini (Google)'};
 const TG_AI_KEYHINT={claude:'sk-ant-… · console.anthropic.com',openai:'sk-… · platform.openai.com',gemini:'AIza… · aistudio.google.com'};
@@ -151,7 +151,7 @@ let error='';if(!r.title)error='Nomini kiriting.';if(type==='tasks'){if(r.repeat
 const candidate={...db,[type]:existing?db[type].map(x=>x.id===id?r:x):[...db[type],r]};try{C.validate(candidate)}catch(e){$('#form-error').hidden=false;$('#form-error').textContent=e.message;return}db=candidate;closeModal();commit('Saqlandi.');}
 function confirmDelete(type,id){const item=db[type]?.find(x=>x.id===id);if(!item)return;modal('Yozuvni o‘chirish',`<div class="modal-body"><p class="detail-text">“${esc(item.title||'Fokus sessiyasi')}” o‘chirilsinmi?</p>${type==='projects'?'<p class="muted small mt">Loyihaga bog‘langan vazifalar qoladi, loyiha bog‘lanishi olib tashlanadi.</p>':''}</div>`,btn('Bekor qilish','modal-close')+btn('O‘chirish','delete-confirm','trash','danger',`data-type="${type}" data-id="${id}"`));}
 function executeDelete(type,id){const item=db[type].find(x=>x.id===id);const index=db[type].indexOf(item);const linked=type==='projects'?db.tasks.filter(t=>t.projectId===id).map(t=>t.id):[];db[type]=db[type].filter(x=>x.id!==id);if(type==='projects')db.tasks.forEach(t=>{if(t.projectId===id)t.projectId=''});undoAction=()=>{if(!db[type].some(x=>x.id===id))db[type].splice(index,0,item);for(const tid of linked){const t=db.tasks.find(t=>t.id===tid);if(t&&!t.projectId)t.projectId=id}commit('Yozuv qaytarildi.')};closeModal();persist();render();toast('Yozuv o‘chirildi.',true);}
-function projectDetail(id){const p=db.projects.find(p=>p.id===id);if(!p)return;const tasks=db.tasks.filter(t=>t.projectId===id);const ms=p.milestones||[];const spent=db.transactions.filter(t=>t.projectId===id&&t.type==='expense').reduce((s,t)=>s+t.amount,0);const over=p.budget>0&&spent>p.budget;modal(esc(p.title),`<div class="modal-body">${p.next?`<p class="detail-text"><strong>Keyingi qadam:</strong> ${esc(p.next)}</p>`:''}<p class="detail-text">${esc(p.notes||'')}</p>${p.budget>0?`<div class="flex between small mt"><span class="muted">Byudjet (reja vs sarf)</span><span class="${over?'rose':'muted'}">${fmtMoney(spent)} / ${fmtMoney(p.budget)}</span></div><div class="progress ${over?'rose-bar':''}"><span style="width:${percent(spent,p.budget)}%"></span></div>`:''}${ms.length?`<h3 class="mt">Bosqichlar · ${ms.filter(m=>m.done).length}/${ms.length}</h3>${ms.map((m,i)=>`<label class="milestone"><input type="checkbox" data-project="${p.id}" data-index="${i}" ${m.done?'checked':''}>${esc(m.title)}</label>`).join('')}`:''}<h3 class="mt">Vazifalar</h3>${tasks.length?tasks.map(t=>taskRow(t,selected,true)).join(''):empty('Hali vazifa yo‘q','Loyihani aniq qadamlarga ajrating.','tasks')}</div>`,btn('Loyihani tahrirlash','edit','pen','',`data-type="projects" data-id="${id}"`)+btn('Vazifa qo‘shish','project-task','plus','primary',`data-id="${id}"`),true)}
+function projectDetail(id){const p=db.projects.find(p=>p.id===id);if(!p)return;const tasks=db.tasks.filter(t=>t.projectId===id);const ms=p.milestones||[];const spent=db.transactions.filter(t=>t.projectId===id&&t.type==='expense').reduce((s,t)=>s+t.amount,0);const over=p.budget>0&&spent>p.budget;modal(esc(p.title),`<div class="modal-body">${p.next?`<p class="detail-text"><strong>Keyingi qadam:</strong> ${esc(p.next)}</p>`:''}<p class="detail-text">${esc(p.notes||'')}</p>${p.budget>0?`<div class="flex between small mt"><span class="muted">Byudjet (reja vs sarf)</span><span class="${over?'rose':'muted'}">${fmtMoney(spent)} / ${fmtMoney(p.budget)}</span></div><div class="progress ${over?'rose-bar':''}"><span style="width:${percent(spent,p.budget)}%"></span></div>`:''}${ms.length?`<h3 class="mt">Bosqichlar · ${ms.filter(m=>m.done).length}/${ms.length}</h3>${ms.map((m,i)=>`<label class="milestone"><input type="checkbox" data-project="${p.id}" data-index="${i}" ${m.done?'checked':''}>${esc(m.title)}</label>`).join('')}`:''}<h3 class="mt">Vazifalar</h3>${tasks.length?tasks.map(t=>taskRow(t,selected,true)).join(''):empty('Hali vazifa yo‘q','Loyihani aniq qadamlarga ajrating.','tasks')}</div>`,btn('Loyihani tahrirlash','edit','pen','',`data-type="projects" data-id="${id}"`)+btn('AI bo‘lib ber','project-breakdown','star','',`data-id="${id}"`)+btn('Vazifa qo‘shish','project-task','plus','primary',`data-id="${id}"`),true)}
 function bookLog(id){const b=db.books.find(b=>b.id===id);if(!b)return;modal('O‘qishni qayd etish',`<form id="book-log-form" data-id="${id}"><div class="modal-body"><p class="muted small mb">${esc(b.title)} · ${b.current} / ${b.total} sahifa</p><div class="form-grid">${fieldHTML(F('date','O‘qilgan sana','date',{required:true}),selected)}${fieldHTML(F('pages','Necha sahifa o‘qidingiz?','number',{min:1,max:Math.max(1,b.total-b.current),required:true}),Math.min(10,Math.max(1,b.total-b.current)))}</div><p class="form-error" id="form-error" hidden></p></div><div class="modal-footer">${btn('Bekor qilish','modal-close')}${btn('Qayd etish','book-log-save','check','primary','type="submit"')}</div></form>`)}
 function goalProgress(id){const g=db.goals.find(g=>g.id===id);if(!g)return;modal('Maqsad natijasi',`<form id="goal-progress-form" data-id="${id}"><div class="modal-body"><p class="muted small mb">${esc(g.title)} · maqsad: ${g.target} ${esc(g.unit)}</p>${fieldHTML(F('current','Hozirgi natija','number',{min:0,max:g.target,required:true}),g.current)}</div><div class="modal-footer">${btn('Bekor qilish','modal-close')}${btn('Saqlash','goal-progress-save','check','primary','type="submit"')}</div></form>`)}
 function budgetSettings(){const s=db.settings,budgets=s.budgets||{};const base=['Ish','Uy va oila','Oziq-ovqat','Transport','Sport','Ta’lim','Texnika','Dam olish'];const cats=[...new Set([...base,...db.transactions.map(t=>t.category).filter(Boolean),...Object.keys(budgets)])];modal('Byudjetni sozlash',`<form id="budget-form"><div class="modal-body"><p class="muted small mb">Oylik umumiy va turkum byudjetini belgilang. Bo‘sh yoki 0 — byudjetsiz.</p><div class="field full"><label>Umumiy oylik byudjet</label><input type="text" inputmode="numeric" class="money-input" id="budget-monthly" value="${esc(fmtThousands(s.monthlyBudget||0))}" placeholder="0"></div><div class="divider"></div>${cats.map(c=>`<div class="flex between" style="margin:8px 0;align-items:center;gap:12px"><span class="small">${esc(c)}</span><input type="text" inputmode="numeric" class="money-input" data-cat="${esc(c)}" value="${esc(fmtThousands(budgets[c]||0))}" placeholder="0" style="width:170px;text-align:right"></div>`).join('')}</div><div class="modal-footer">${btn('Bekor qilish','modal-close')}${btn('Saqlash','budget-save','check','primary','type="submit"')}</div></form>`,'',true)}
@@ -191,7 +191,7 @@ case'timer-toggle':{if(db.focus.running){db.focus.remaining=timerSeconds();db.fo
 case'timer-reset':modal('Taymerni qayta boshlash',`<div class="modal-body"><p class="detail-text">Joriy tugallanmagan vaqt qayd etilmaydi. Taymer boshidan boshlansinmi?</p></div>`,btn('Bekor qilish','modal-close')+btn('Qayta boshlash','timer-reset-confirm','reset','primary'));break;
 case'timer-reset-confirm':db.focus={running:false,remaining:db.settings.focusMinutes*60,endAt:null,duration:db.settings.focusMinutes,label:db.focus.label||''};closeModal();commit();break;case'timer-finish':finishFocus();break;
 case'search':searchModal();break;case'search-nav':closeModal();setPage(el.dataset.pageTarget);break;case'search-edit':setPage(type);openEditor(type,id);break;case'search-journal':selected=el.dataset.date;closeModal();setPage('journal');break;
-case'day-template':dayTemplate();break;case'goal-breakdown':goalBreakdown(id);break;case'week-review':weeklyReview();break;case'week-review-clear':weekReviewClear();break;case'plan-day':planDay(false);break;case'plan-replan':planDay(true);break;case'plan-toggle':planToggle(id);break;case'plan-report':dayReport();break;case'plan-clear':planClear();break;case'plan-clear-confirm':planClearConfirm();break;case'export':await exportBackup();break;case'import':await importBackup();break;case'import-confirm':await restoreBackup();break;case'backups':window.desktop?.backups().catch(e=>toast(e.message,false,true));break;
+case'day-template':dayTemplate();break;case'goal-breakdown':goalBreakdown(id);break;case'project-breakdown':projectBreakdown(id);break;case'week-review':weeklyReview();break;case'week-review-clear':weekReviewClear();break;case'plan-day':planDay(false);break;case'plan-replan':planDay(true);break;case'plan-toggle':planToggle(id);break;case'plan-report':dayReport();break;case'plan-clear':planClear();break;case'plan-clear-confirm':planClearConfirm();break;case'export':await exportBackup();break;case'import':await importBackup();break;case'import-confirm':await restoreBackup();break;case'backups':window.desktop?.backups().catch(e=>toast(e.message,false,true));break;
 }}
 let popoverEl=null;
 function closeProfileMenu(){if(popoverEl){popoverEl.remove();popoverEl=null;document.removeEventListener('click',onPopoverOutside,true)}}
@@ -594,6 +594,51 @@ async function weeklyReview(){
  try{C.validate(clone);db=clone;commit('Haftalik tahlil tayyor.');}catch(e){toast('Saqlanmadi: '+e.message,false,true);render();}
 }
 function weekReviewClear(){const ws=C.days(C.week(selected),7)[0],dd=db.daily[ws];if(dd){delete dd.weekReview;delete dd.weekReviewAt;}commit('Tahlil tozalandi.');}
+/* ===== Loyihani AI bilan bosqich va vazifalarga bo'lish ===== */
+let projBreakBusy=false;
+async function projectBreakdown(id){
+ if(projBreakBusy)return;
+ const asst=window.desktop&&window.desktop.assistant;
+ if(!asst){toast('AI yordamchi ulanmagan. Telegram bot bo‘limidan AI provayderi va kalitini kiriting.',false,true);return}
+ const p=db.projects.find(x=>x.id===id);if(!p)return;
+ const today=C.day();
+ const ctx=['Loyiha: '+p.title];
+ if(p.client)ctx.push('Mijoz/yo‘nalish: '+p.client);
+ if(p.notes)ctx.push('Tavsif: '+p.notes);
+ if(p.next)ctx.push('Keyingi qadam: '+p.next);
+ if(p.date)ctx.push('Muddat: '+p.date);else ctx.push('Muddat: belgilanmagan — 30 kun ichida real reja tuz.');
+ ctx.push('Bugungi sana: '+today);
+ const existing=(p.milestones||[]).map(m=>m.title);
+ if(existing.length)ctx.push('Mavjud bosqichlar (saqlab qol yoki yaxshilab to‘ldir): '+existing.join('; '));
+ projBreakBusy=true;toast('AI loyihani bosqich va vazifalarga bo‘lyapti…');
+ let r;try{r=await asst({mode:'breakdown',message:'Bu loyihani bosqich (milestone) va aniq bajariladigan vazifalarga bo‘lib, muddatga qarab jadvalga joyla.',section:'projects',sectionTitle:'Loyihalar',context:ctx.join('\n'),history:[]});}catch(e){r={ok:false,reply:e.message};}
+ projBreakBusy=false;
+ if(!r||!r.ok){toast((r&&r.reply)||'Loyiha bo‘linmadi. AI kalitini tekshiring.',false,true);return}
+ const clone=JSON.parse(JSON.stringify(db));
+ const proj=clone.projects.find(x=>x.id===id);if(!proj)return;
+ const old=proj.milestones||[];
+ const ms=Array.isArray(r.milestones)?r.milestones:[];
+ if(ms.length){proj.milestones=ms.map(m=>{const title=asstStr(m&&m.title,500);return title?{title,done:old.find(o=>o.title===title)?.done||false}:null}).filter(Boolean);}
+ const deadline=C.validDate(proj.date)?proj.date:'';
+ const tasks=Array.isArray(r.tasks)?r.tasks:[];
+ const seen=new Set(clone.tasks.filter(t=>t.projectId===id).map(t=>String(t.title||'').toLowerCase()));
+ let added=0;
+ for(const t of tasks){
+  const title=asstStr(t&&t.title,500);if(!title||seen.has(title.toLowerCase()))continue;
+  const repeat=['none','daily','weekdays','weekly'].includes(t.repeat)?t.repeat:'none';
+  let date=C.validDate(t.date)?t.date:'';
+  if(date&&date<today)date=today;
+  if(deadline&&date&&date>deadline)date=deadline;
+  if(repeat!=='none'&&!date)date=today;
+  const task={id:C.uid(),title,date,repeat,done:false,projectId:id,category:'work'};
+  if(repeat!=='none'){task.doneDates=[];let until=C.validDate(t.until)?t.until:(deadline||'');if(until&&(!date||until>=date)){if(deadline&&until>deadline)until=deadline;task.until=until;}}
+  if(['low','normal','high'].includes(t.priority))task.priority=t.priority;
+  clone.tasks.push(task);seen.add(title.toLowerCase());added++;
+ }
+ try{C.validate(clone);}catch(e){toast('Saqlanmadi: '+e.message,false,true);return}
+ db=clone;commit((proj.milestones?.length||0)+' bosqich, '+added+' vazifa qo‘shildi.');
+ projectDetail(id);
+}
 /* ===== Maqsadni AI bilan bosqich va kunlik vazifalarga bo'lish ===== */
 async function goalBreakdown(id){
  if(goalBreakBusy)return;
