@@ -17,3 +17,21 @@
 @media(max-width:700px){.update-bar{margin:0 16px}}
 
 .profile-btn{display:flex;align-items:center;gap:10px;width:100%;border:1px solid var(--border);padding:9px 11px;border-radius:14px;background:#ffffff05;color:inherit;text-align:left;transition:background .16s ease,border-color .16s ease}.profile-btn:hover{background:#ffffff0e;border-color:#bfd4d840}.profile-meta{flex:1;min-width:0}.profile-meta strong{font-size:13px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.profile-meta small{display:block;font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.profile-btn>.icon{width:15px;height:15px;color:#9fbcc2;flex-shrink:0}.profile-pop{position:fixed;z-index:60;border:1px solid #bcd0d470;border-radius:18px;background:linear-gradient(150deg,#31476af5,#223457f8);box-shadow:0 20px 60px #0d1626a6,inset 0 1px 0 #cfdcdf3a;padding:7px;animation:modal-in .16s ease}.profile-pop .pop-head{display:flex;align-items:center;gap:10px;padding:9px 10px 10px}.profile-pop .pop-head strong{font-size:13px;display:block}.profile-pop .pop-head small{font-size:11px;color:var(--muted);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:180px}.pop-sep{height:1px;background:#bdcfd21f;margin:4px 6px}.pop-item{display:flex;align-items:center;gap:11px;width:100%;text-align:left;padding:10px 11px;border-radius:11px;background:transparent;color:#cdd9dc;font-size:13px;transition:background .14s ease,color .14s ease}.pop-item:hover{background:#ffffff0e;color:#fff}.pop-item .icon{width:16px;height:16px;color:#aecbd1}.pop-item.danger{color:#e397a9}.pop-item.danger .icon{color:#e397a9}.tg-steps{margin:14px 0;padding-left:20px;color:#c2d4d7;font-size:13px;line-height:1.95}.tg-steps b{color:#e7eff0}#tg-body input{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px}
+
+/* Sozlamalar oynasi — Claude uslubidagi modal */
+.settings-modal{width:880px;max-width:100%;max-height:88vh;padding:0;overflow:hidden;display:flex;flex-direction:column}
+.settings-modal .modal-head{padding:19px 24px;flex:0 0 auto}
+.settings-layout{display:flex;flex:1;min-height:0}
+.settings-nav{flex:0 0 226px;border-right:1px solid #c9d9dc14;padding:14px;display:flex;flex-direction:column;gap:3px;overflow:auto}
+.settings-nav-item{display:flex;align-items:center;gap:11px;width:100%;text-align:left;padding:10px 12px;border-radius:12px;background:transparent;color:#cdd9dc;font-size:14px;transition:background .14s ease,color .14s ease}
+.settings-nav-item svg{width:18px;height:18px;opacity:.78;flex:0 0 auto}
+.settings-nav-item:hover{background:#ffffff0e;color:#f3f6f6}
+.settings-nav-item.active{background:#ffffff18;color:#fff}
+.settings-nav-item.active svg{opacity:1}
+.settings-nav-foot{margin-top:auto;padding:12px 12px 4px;font-size:10px;color:#8fabb1;letter-spacing:.02em}
+.settings-content{flex:1;min-width:0;padding:26px 30px 30px;overflow:auto}
+.settings-section-head{display:flex;align-items:center;gap:10px;margin-bottom:18px}
+.settings-section-head svg{width:20px;height:20px;opacity:.85}
+.settings-section-head h2{font-size:19px;margin:0}
+.settings-section-body .settings-row:first-child{padding-top:0}
+@media(max-width:720px){.settings-modal{max-height:92vh}.settings-layout{flex-direction:column;min-height:0}.settings-nav{flex:0 0 auto;flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid #c9d9dc14;gap:6px}.settings-nav-item{width:auto;white-space:nowrap}.settings-nav-item span{white-space:nowrap}.settings-nav-foot{display:none}.settings-content{padding:20px}}
