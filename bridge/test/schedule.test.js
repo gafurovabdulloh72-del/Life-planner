@@ -33,11 +33,21 @@ test('isDue — bir kunda ikki marta yubormaydi', () => {
   const at = new Date('2026-12-14T17:00:00Z');
   assert.equal(isDue('21:30', 'Asia/Tashkent', '2026-12-14', at), false);
 });
-test('isDue — haftalik faqat o‘z kunida', () => {
-  const mon = new Date('2026-12-14T17:00:00Z'); // dushanba
-  const sun = new Date('2026-12-13T17:00:00Z'); // yakshanba
-  assert.equal(isDue('sun 20:00', 'Asia/Tashkent', '', mon), false);
+test('isDue — haftalik o‘z kunida vaqti kelganda yuboriladi', () => {
+  const sun = new Date('2026-12-13T17:00:00Z'); // yakshanba 22:00 Toshkent
   assert.equal(isDue('sun 20:00', 'Asia/Tashkent', '', sun), true);
+});
+test('isDue — haftalik: kuni kelmaganda (vaqtdan oldin) yo‘q', () => {
+  const sunEarly = new Date('2026-12-13T10:00:00Z'); // yakshanba 15:00, 20:00 dan oldin
+  assert.equal(isDue('sun 20:00', 'Asia/Tashkent', '', sunEarly), false);
+});
+test('isDue — haftalik: bot o‘sha kuni uxlab qolsa, keyingi kuni o‘tkazib yubormaydi', () => {
+  const mon = new Date('2026-12-14T17:00:00Z'); // dushanba — yakshanba o‘tib ketgan
+  assert.equal(isDue('sun 20:00', 'Asia/Tashkent', '', mon), true, 'uxlab qolgan hisobot dushanba yuboriladi');
+});
+test('isDue — haftalik: shu haftada yuborilgan bo‘lsa qayta yubormaydi', () => {
+  const mon = new Date('2026-12-14T17:00:00Z');
+  assert.equal(isDue('sun 20:00', 'Asia/Tashkent', '2026-12-13', mon), false, 'yakshanba yuborilgan — dushanba takrorlanmaydi');
 });
 test('isDue — o‘chirilgan jadval', () => {
   assert.equal(isDue('', 'Asia/Tashkent', '', new Date()), false);
