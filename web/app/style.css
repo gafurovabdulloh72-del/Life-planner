@@ -115,3 +115,21 @@
 .asst-send:active{transform:scale(.9)}
 .asst-send .icon{width:18px;height:18px}
 @media (max-width:520px){.asst-panel{height:min(70vh,520px)}}
+
+/* AI kun rejasi (aqlli kunlik rejalashtiruvchi) */
+.ai-plan{background:linear-gradient(130deg,rgba(var(--accent-bright-rgb),0.16),rgba(var(--accent-rgb),0.05) 72%),var(--panel);margin-bottom:22px}
+.plan-list{display:flex;flex-direction:column;gap:2px}
+.plan-block{display:flex;align-items:center;gap:13px;padding:11px 10px;border-radius:13px;border:1px solid transparent;transition:background .16s ease,border-color .16s ease}
+.plan-block+.plan-block{border-top:1px solid #c3d0d20c}
+.plan-block.current{background:rgba(var(--accent-rgb),0.12);border-color:#adc5ca3d;box-shadow:inset 0 1px 0 #c5dadf24}
+.plan-block.done{opacity:.55}
+.plan-block.done .plan-main h3{text-decoration:line-through;color:#90acb2}
+.plan-time{min-width:48px;text-align:right;font-variant-numeric:tabular-nums;line-height:1.25}
+.plan-time strong{font-size:14px;color:#dfe9ea;display:block}
+.plan-time small{font-size:10px;color:#86a2a8}
+.plan-main{display:flex;align-items:center;gap:11px;flex:1;min-width:0}
+.plan-main>.icon{color:#aecdd3;width:17px;height:17px}
+.plan-main h3{font-size:14px;overflow-wrap:anywhere}
+.plan-main p{font-size:11px;color:#aec8cd;margin-top:2px}
+.plan-report{margin-top:18px;border-top:1px solid #bcced210;padding-top:16px}
+.plan-report p{font-size:13px;color:#c2d2d5;line-height:1.75;white-space:pre-wrap;overflow-wrap:anywhere}

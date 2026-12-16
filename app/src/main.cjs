@@ -298,6 +298,7 @@ app.whenReady().then(() => {
     const p = payload && typeof payload === 'object' ? payload : {};
     const r = await account.api(apiBase, '/api/assistant', { method: 'POST', token: session.token, body: {
       message: String(p.message || ''),
+      mode: String(p.mode || ''),
       section: String(p.section || 'today'),
       sectionTitle: String(p.sectionTitle || ''),
       context: String(p.context || ''),
@@ -378,6 +379,7 @@ app.whenReady().then(() => {
   let downloaded = null;        // { version, path } — tayyor, tekshirilgan .pkg
   let dlAbort = null;           // davom etayotgan yuklashni to'xtatish uchun
   let installing = false;
+  let autoInstallTimer = null;  // yuklab olingach o'zi o'rnatishdan oldingi sanoq
   const canSelfInstall = process.platform === 'darwin';
   // phase: idle | downloading | ready | installing | error
   let phase = { phase: 'idle' };
@@ -398,12 +400,35 @@ app.whenReady().then(() => {
     } catch {}
   };
 
+  const clearAutoInstall = () => { if (autoInstallTimer) { clearTimeout(autoInstallTimer); autoInstallTimer = null; } };
+
+  // Yuklab olingach "tayyor" holatiga o'tish. autoInstall yoqilgan bo'lsa qisqa
+  // sanoqdan so'ng dastur O'ZINI o'rnatadi (2-variant); phase'da autoInstallAt
+  // yuboriladi — interfeys sanoqni ko'rsatadi va "Keyinroq" bilan to'xtatiladi.
+  const goReady = (version) => {
+    clearAutoInstall();
+    if (canSelfInstall && updateSettings.autoInstall) {
+      const at = Date.now() + updateSettings.autoInstallDelayMs;
+      setPhase('ready', { version, autoInstallAt: at });
+      autoInstallTimer = setTimeout(() => { autoInstallTimer = null; installNow().catch(() => {}); }, updateSettings.autoInstallDelayMs);
+    } else {
+      setPhase('ready', { version });
+    }
+  };
+
+  // "Keyinroq": o'z-o'zidan o'rnatishni bekor qiladi, qo'lda tugma qoladi.
+  const cancelAutoInstall = () => {
+    clearAutoInstall();
+    if (downloaded) setPhase('ready', { version: downloaded.version });
+    return { ok: true };
+  };
+
   async function startDownload() {
     if (!canSelfInstall) throw Error('Avtomatik o‘rnatish faqat macOS (Apple Silicon) uchun.');
     if (!lastUpdate || lastUpdate.status !== 'available') throw Error('Yangilanish topilmadi.');
     const feed = lastUpdate;
     if (downloaded && downloaded.version === feed.version && fs.existsSync(downloaded.path)) {
-      setPhase('ready', { version: feed.version });
+      goReady(feed.version);
       return { ready: true, version: feed.version };
     }
     if (phase.phase === 'downloading') return { downloading: true };
@@ -423,11 +448,13 @@ app.whenReady().then(() => {
       });
       downloaded = { version: feed.version, path: r.path };
       cleanupUpdatesDir(r.path);
-      setPhase('ready', { version: feed.version });
+      goReady(feed.version);
       if (Notification.isSupported()) {
         new Notification({
           title: `Life Planner ${feed.version} tayyor`,
-          body: 'O‘rnatish uchun ilovadagi tugmani bosing.'
+          body: (canSelfInstall && updateSettings.autoInstall)
+            ? 'Yangilanish o‘zi o‘rnatiladi — to‘xtatish uchun ilovani oching.'
+            : 'O‘rnatish uchun ilovadagi tugmani bosing.'
         }).show();
       }
       return { ready: true, version: feed.version };
@@ -448,6 +475,7 @@ app.whenReady().then(() => {
     if (!canSelfInstall) throw Error('Avtomatik o‘rnatish faqat macOS uchun.');
     if (!downloaded || !fs.existsSync(downloaded.path)) throw Error('Avval yangilanishni yuklab oling.');
     if (installing) return { installing: true };
+    clearAutoInstall();
     installing = true;
     setPhase('installing', { version: downloaded.version });
     const pkg = downloaded.path;
@@ -517,6 +545,7 @@ app.whenReady().then(() => {
   ipcMain.handle('update:phase', safe(() => phase));
   ipcMain.handle('update:download', safe(() => startDownload()));
   ipcMain.handle('update:install', safe(() => installNow()));
+  ipcMain.handle('update:cancel-auto', safe(() => cancelAutoInstall()));
   ipcMain.handle('update:open', safe(() => {
     // Faqat tekshirilgan https havolasi ochiladi, boshqasi emas.
     if (!lastUpdate?.url) throw Error('Yangilanish havolasi yo\u2018q.');
@@ -528,7 +557,7 @@ app.whenReady().then(() => {
   if (updateSettings.enabled && updateSettings.feedUrl) {
     setTimeout(runUpdateCheck, 4000);
     const timer = setInterval(runUpdateCheck, updateSettings.intervalMs);
-    app.on('before-quit', () => { clearInterval(timer); if (dlAbort) try { dlAbort.abort(); } catch {} });
+    app.on('before-quit', () => { clearInterval(timer); clearAutoInstall(); if (dlAbort) try { dlAbort.abort(); } catch {} });
   }
 
   const create = () => {

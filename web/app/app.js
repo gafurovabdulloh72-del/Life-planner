@@ -1,5 +1,5 @@
 'use strict';
-const APP_VER='1.0.13';
+const APP_VER='1.0.14';
 const TG_AI_DEFAULTS={claude:'claude-haiku-5-5',openai:'gpt-4o-mini',gemini:'gemini-2.5-flash'};
 const TG_AI_LABELS={claude:'Claude (Anthropic)',openai:'OpenAI (ChatGPT)',gemini:'Gemini (Google)'};
 const TG_AI_KEYHINT={claude:'sk-ant-… · console.anthropic.com',openai:'sk-… · platform.openai.com',gemini:'AIza… · aistudio.google.com'};
@@ -49,7 +49,7 @@ function quickTask(){return `<form id="quick-task" class="quick-input">${icon('p
 function habitRow(h){const value=h.logs?.[selected]||0,done=C.habitDone(h,selected);return `<div class="habit-row"><div class="habit-glyph ${h.category==='health'?'olive':h.category==='learning'?'teal':''}">${icon(h.category==='health'?'heart':h.category==='learning'?'book':'habit')}</div><div class="habit-title">${esc(h.title)}<small>${C.streak(h,selected)} kun davomiylik</small></div><button class="habit-action ${done?'done':''}" ${selected>C.day()?'disabled':''} data-action="habit-step" data-id="${h.id}" data-date="${selected}" title="${done?'Belgini qaytarish':'Bajarilgan miqdorni oshirish'}">${done?icon('check'):`${value} / ${h.target||1}`}</button></div>`}
 function timerCard(big=false){return `<div class="panel timer-card">${panelHead('Fokus vaqti',big?'':'nav:focus',big?'':'Ochish')}<div class="timer-label">${esc(db.focus.label||'Bir paytda bitta muhim ish.')}</div><div class="timer-number" id="timer-display">25:00</div><div class="timer-controls">${btn(db.focus.running?'To‘xtatib turish':'Boshlash','timer-toggle',db.focus.running?'pause':'play','primary')}${ib('reset','timer-reset','Taymerni qayta boshlash')}${big?btn('Sessiyani yakunlash','timer-finish','','small'):''}</div>${big?`<div class="divider"></div><form id="focus-config" class="form-grid"><div class="field"><label>Nimaga e’tibor berasiz?</label><input name="label" maxlength="150" value="${esc(db.focus.label)}" placeholder="Masalan: ssenariy yozish"></div><div class="field"><label>Davomiylik, daqiqa</label><input name="minutes" type="number" min="1" max="180" value="${db.focus.duration||db.settings.focusMinutes}" required></div><div class="field full">${btn('Taymerni sozlash','focus-config','','small','type="submit"')}</div></form>`:''}</div>`}
 function waterCard(){const v=C.daily(db,selected).water||0,goal=db.settings.waterGoal;return `<div class="panel">${panelHead('Suv balansi','nav:meals','Ovqatlanish')}<div class="flex between"><div><strong style="font-size:24px;font-weight:450">${v}<span class="muted small"> / ${goal} stakan</span></strong><p class="muted small">${(v*.25).toFixed(2)} litr · 1 stakan = 250 ml</p></div><div class="flex">${ib('reset','water-minus','Bir stakan kamaytirish')}${btn('250 ml','water-plus','plus','small')}</div></div><div class="water-cups">${Array.from({length:Math.min(goal,16)},(_,i)=>`<button class="cup ${i<v?'filled':''}" data-action="water-set" data-value="${i+1}" aria-label="${i+1} stakan">${icon('water')}</button>`).join('')}</div></div>`}
-function todayView(){const s=C.dayStats(db,selected),tasks=db.tasks.filter(t=>t.date&&C.occurs(t,selected)).sort((a,b)=>(a.time||'99').localeCompare(b.time||'99'));const habits=db.habits.filter(h=>C.scheduled(h,selected));const w=db.workouts.filter(w=>w.date===selected);const meals=db.meals.filter(m=>m.date===selected);const d=C.daily(db,selected);const overdue=db.tasks.filter(t=>t.date&&t.date<selected&&(!t.repeat||t.repeat==='none')&&!t.done);const txT=db.transactions.filter(t=>t.date===selected),expT=txT.filter(t=>t.type==='expense').reduce((a,t)=>a+t.amount,0),incT=txT.filter(t=>t.type==='income').reduce((a,t)=>a+t.amount,0);const m30=[];for(let i=29;i>=0;i--){const dd=C.add(selected,-i),st=C.dayStats(db,dd);m30.push({d:dd,done:st.done,habitsDone:st.habitsDone,focus:st.focus,expense:db.transactions.filter(t=>t.date===dd&&t.type==='expense').reduce((a,t)=>a+t.amount,0)})}const spark=(label,ico,pick,fmt,cls='')=>{const vals=m30.map(pick),max=Math.max(1,...vals),total=vals.reduce((a,b)=>a+b,0);return `<div class="spark-row"><div class="spark-head"><span>${icon(ico)}${label}</span><strong>${fmt(total)}</strong></div><div class="spark">${m30.map((x,i)=>`<span class="spark-bar ${cls}" style="height:${vals[i]?Math.max(9,Math.round(vals[i]/max*100)):0}%" title="${fmtDate(x.d)}: ${fmt(vals[i])}"></span>`).join('')}</div></div>`};return head(selected===C.day()?`Xayrli kun, ${esc(db.settings.name)}.`:'Kuningiz bir qarashda.',`${fmtDate(selected,true)} · Muhim narsalar uchun joy ajrating.`,btn('Kun shabloni','day-template','grid')+btn('Yangi vazifa','new:tasks','plus','primary'),'01 / BUGUN')+(!db.tasks.length&&!db.habits.length?`<div class="panel welcome-card"><h2>Katta rejalar kichik qadamlardan boshlanadi.</h2><p>Birinchi vazifangizni kiriting yoki moslab olishingiz mumkin bo‘lgan kun shablonidan boshlang.</p>${btn('Kunimni tuzish','day-template','plus','small primary')}${btn('Odat qo‘shish','new:habits','habit','small')}</div>`:'')+`<div class="grid cols-5 stats">${stat('Kunlik vazifalar',`${s.done} <small>/ ${s.tasks}</small>`,'bajarilgan vazifalar','tasks',percent(s.done,s.tasks))}${stat('Odatlar',`${s.habitsDone} <small>/ ${s.habits}</small>`,'bugungi kichik qadamlar','habit',percent(s.habitsDone,s.habits),'rose-bar')}${stat('Fokus',`${Math.round(s.focus)} <small>daq</small>`,'jamlangan vaqt','clock')}${stat('Bugungi xarajat',`<span class="rose" style="font-size:26px">${fmtMoney(expT)}</span>`,incT?`kirim: ${fmtMoney(incT)}`:'bugun sarflangan','wallet')}${stat('Uyqu',`${d.sleep||'—'} <small>soat</small>`,d.sleep?`maqsad: ${db.settings.sleepGoal} soat`:'uyquni kiriting','moon')}</div><div class="panel month-progress">${panelHead('So‘nggi 30 kun — jarayon','nav:review','Tahlil')}<div class="grid cols-2">${spark('Vazifalar','tasks',x=>x.done,v=>v+' ta')}${spark('Odatlar','habit',x=>x.habitsDone,v=>v+' ta','rose')}${spark('Fokus','clock',x=>x.focus,v=>Math.round(v)+' daq')}${spark('Xarajat','wallet',x=>x.expense,v=>fmtMoney(v),'rose')}</div></div><div class="week-strip">${C.days(C.week(selected),7).map(d=>`<button class="day-chip ${d===selected?'active':''} ${d===C.day()?'is-today':''}" data-action="select-day" data-date="${d}"><small>${dow[C.date(d).getDay()]}</small><strong>${C.date(d).getDate()}</strong></button>`).join('')}</div><div class="grid dashboard"><div class="stack"><div class="panel">${panelHead('Kun rejasi','nav:tasks')}${overdue.length?`<button class="section-link rose" data-action="overdue">${overdue.length} ta muddati o‘tgan vazifa ${icon('arrow')}</button>`:''}${tasks.length?tasks.map(t=>taskRow(t)).join(''):empty('Bugungi sahifa hali ochiq.','Ish, sport yoki o‘zingiz uchun vaqt belgilang.','sun')}${quickTask()}</div><div class="grid cols-2"><div class="panel">${panelHead('Harakat','nav:workouts','Sport')}${w.length?w.map(x=>`<div class="mini-row">${icon('sport')}<div class="grow"><h3>${esc(x.title)}</h3><p>${esc(x.time||'Vaqt belgilanmagan')} · ${x.duration} daqiqa</p></div><button class="task-check ${x.done?'done':''}" data-action="workout-toggle" data-id="${x.id}" aria-label="Mashg‘ulotni belgilash">${x.done?icon('check'):''}</button></div>`).join(''):empty('Harakat uchun vaqt','Mashg‘ulot yoki sayrni rejalashtiring.','sport','new:workouts')}</div><div class="panel">${panelHead('Ovqat rejasi','nav:meals','Ochish')}${meals.length?meals.map(m=>`<div class="mini-row"><div class="grow"><h3>${esc(m.title)}</h3><p>${esc(m.mealType)} · ${m.calories||0} kcal</p></div><button class="task-check ${m.eaten?'done':''}" data-action="meal-toggle" data-id="${m.id}" aria-label="Ovqatlanishni belgilash">${m.eaten?icon('check'):''}</button></div>`).join(''):empty('Ovqatlanishni rejalashtiring','Kunlik taomlaringiz bir joyda.','meal','new:meals')}</div></div><div class="panel">${panelHead('Bugungi moliya','nav:transactions')}<div class="flex between"><div><div class="label">Xarajat</div><strong class="rose" style="font-size:19px">${fmtMoney(expT)}</strong></div><div><div class="label">Kirim</div><strong class="good" style="font-size:19px">${fmtMoney(incT)}</strong></div><div class="spacer"></div>${btn('Xarajat','new:transactions','plus','small','data-kind="expense"')}</div>${txT.length?`<div class="mt">${txT.slice().sort((a,b)=>b.amount-a.amount).map(t=>`<div class="mini-row"><div class="grow"><h3>${esc(t.title)}</h3><p>${esc(t.category||'Boshqa')}</p></div><strong class="${t.type==='income'?'good':'rose'}">${t.type==='income'?'+':'−'}${fmtMoney(t.amount)}</strong></div>`).join('')}</div>`:empty('Bugun yozuv yo‘q','Xarajat yoki kirimni shu yerda qayd eting.','wallet','new:transactions','Xarajat qo‘shish')}</div></div><div class="stack"><div class="panel">${panelHead('Kundalik odatlar','nav:habits')}${habits.length?habits.slice(0,6).map(habitRow).join(''):empty('Izchillik shu yerdan boshlanadi','O‘qish, yurish yoki yangi odatingizni qo‘shing.','habit','new:habits')}</div>${timerCard()}${waterCard()}</div></div>`}
+function todayView(){const s=C.dayStats(db,selected),tasks=db.tasks.filter(t=>t.date&&C.occurs(t,selected)).sort((a,b)=>(a.time||'99').localeCompare(b.time||'99'));const habits=db.habits.filter(h=>C.scheduled(h,selected));const w=db.workouts.filter(w=>w.date===selected);const meals=db.meals.filter(m=>m.date===selected);const d=C.daily(db,selected);const overdue=db.tasks.filter(t=>t.date&&t.date<selected&&(!t.repeat||t.repeat==='none')&&!t.done);const txT=db.transactions.filter(t=>t.date===selected),expT=txT.filter(t=>t.type==='expense').reduce((a,t)=>a+t.amount,0),incT=txT.filter(t=>t.type==='income').reduce((a,t)=>a+t.amount,0);const m30=[];for(let i=29;i>=0;i--){const dd=C.add(selected,-i),st=C.dayStats(db,dd);m30.push({d:dd,done:st.done,habitsDone:st.habitsDone,focus:st.focus,expense:db.transactions.filter(t=>t.date===dd&&t.type==='expense').reduce((a,t)=>a+t.amount,0)})}const spark=(label,ico,pick,fmt,cls='')=>{const vals=m30.map(pick),max=Math.max(1,...vals),total=vals.reduce((a,b)=>a+b,0);return `<div class="spark-row"><div class="spark-head"><span>${icon(ico)}${label}</span><strong>${fmt(total)}</strong></div><div class="spark">${m30.map((x,i)=>`<span class="spark-bar ${cls}" style="height:${vals[i]?Math.max(9,Math.round(vals[i]/max*100)):0}%" title="${fmtDate(x.d)}: ${fmt(vals[i])}"></span>`).join('')}</div></div>`};return head(selected===C.day()?`Xayrli kun, ${esc(db.settings.name)}.`:'Kuningiz bir qarashda.',`${fmtDate(selected,true)} · Muhim narsalar uchun joy ajrating.`,btn('Kun shabloni','day-template','grid')+btn('Yangi vazifa','new:tasks','plus','primary'),'01 / BUGUN')+(!db.tasks.length&&!db.habits.length?`<div class="panel welcome-card"><h2>Katta rejalar kichik qadamlardan boshlanadi.</h2><p>Birinchi vazifangizni kiriting yoki moslab olishingiz mumkin bo‘lgan kun shablonidan boshlang.</p>${btn('Kunimni tuzish','day-template','plus','small primary')}${btn('Odat qo‘shish','new:habits','habit','small')}</div>`:'')+`<div class="grid cols-5 stats">${stat('Kunlik vazifalar',`${s.done} <small>/ ${s.tasks}</small>`,'bajarilgan vazifalar','tasks',percent(s.done,s.tasks))}${stat('Odatlar',`${s.habitsDone} <small>/ ${s.habits}</small>`,'bugungi kichik qadamlar','habit',percent(s.habitsDone,s.habits),'rose-bar')}${stat('Fokus',`${Math.round(s.focus)} <small>daq</small>`,'jamlangan vaqt','clock')}${stat('Bugungi xarajat',`<span class="rose" style="font-size:26px">${fmtMoney(expT)}</span>`,incT?`kirim: ${fmtMoney(incT)}`:'bugun sarflangan','wallet')}${stat('Uyqu',`${d.sleep||'—'} <small>soat</small>`,d.sleep?`maqsad: ${db.settings.sleepGoal} soat`:'uyquni kiriting','moon')}</div><div class="panel month-progress">${panelHead('So‘nggi 30 kun — jarayon','nav:review','Tahlil')}<div class="grid cols-2">${spark('Vazifalar','tasks',x=>x.done,v=>v+' ta')}${spark('Odatlar','habit',x=>x.habitsDone,v=>v+' ta','rose')}${spark('Fokus','clock',x=>x.focus,v=>Math.round(v)+' daq')}${spark('Xarajat','wallet',x=>x.expense,v=>fmtMoney(v),'rose')}</div></div><div class="week-strip">${C.days(C.week(selected),7).map(d=>`<button class="day-chip ${d===selected?'active':''} ${d===C.day()?'is-today':''}" data-action="select-day" data-date="${d}"><small>${dow[C.date(d).getDay()]}</small><strong>${C.date(d).getDate()}</strong></button>`).join('')}</div>${selected===C.day()?aiPlanPanel():''}<div class="grid dashboard"><div class="stack"><div class="panel">${panelHead('Kun rejasi','nav:tasks')}${overdue.length?`<button class="section-link rose" data-action="overdue">${overdue.length} ta muddati o‘tgan vazifa ${icon('arrow')}</button>`:''}${tasks.length?tasks.map(t=>taskRow(t)).join(''):empty('Bugungi sahifa hali ochiq.','Ish, sport yoki o‘zingiz uchun vaqt belgilang.','sun')}${quickTask()}</div><div class="grid cols-2"><div class="panel">${panelHead('Harakat','nav:workouts','Sport')}${w.length?w.map(x=>`<div class="mini-row">${icon('sport')}<div class="grow"><h3>${esc(x.title)}</h3><p>${esc(x.time||'Vaqt belgilanmagan')} · ${x.duration} daqiqa</p></div><button class="task-check ${x.done?'done':''}" data-action="workout-toggle" data-id="${x.id}" aria-label="Mashg‘ulotni belgilash">${x.done?icon('check'):''}</button></div>`).join(''):empty('Harakat uchun vaqt','Mashg‘ulot yoki sayrni rejalashtiring.','sport','new:workouts')}</div><div class="panel">${panelHead('Ovqat rejasi','nav:meals','Ochish')}${meals.length?meals.map(m=>`<div class="mini-row"><div class="grow"><h3>${esc(m.title)}</h3><p>${esc(m.mealType)} · ${m.calories||0} kcal</p></div><button class="task-check ${m.eaten?'done':''}" data-action="meal-toggle" data-id="${m.id}" aria-label="Ovqatlanishni belgilash">${m.eaten?icon('check'):''}</button></div>`).join(''):empty('Ovqatlanishni rejalashtiring','Kunlik taomlaringiz bir joyda.','meal','new:meals')}</div></div><div class="panel">${panelHead('Bugungi moliya','nav:transactions')}<div class="flex between"><div><div class="label">Xarajat</div><strong class="rose" style="font-size:19px">${fmtMoney(expT)}</strong></div><div><div class="label">Kirim</div><strong class="good" style="font-size:19px">${fmtMoney(incT)}</strong></div><div class="spacer"></div>${btn('Xarajat','new:transactions','plus','small','data-kind="expense"')}</div>${txT.length?`<div class="mt">${txT.slice().sort((a,b)=>b.amount-a.amount).map(t=>`<div class="mini-row"><div class="grow"><h3>${esc(t.title)}</h3><p>${esc(t.category||'Boshqa')}</p></div><strong class="${t.type==='income'?'good':'rose'}">${t.type==='income'?'+':'−'}${fmtMoney(t.amount)}</strong></div>`).join('')}</div>`:empty('Bugun yozuv yo‘q','Xarajat yoki kirimni shu yerda qayd eting.','wallet','new:transactions','Xarajat qo‘shish')}</div></div><div class="stack"><div class="panel">${panelHead('Kundalik odatlar','nav:habits')}${habits.length?habits.slice(0,6).map(habitRow).join(''):empty('Izchillik shu yerdan boshlanadi','O‘qish, yurish yoki yangi odatingizni qo‘shing.','habit','new:habits')}</div>${timerCard()}${waterCard()}</div></div>`}
 function tasksView(){let items=db.tasks.filter(t=>!query||t.title.toLowerCase().includes(query.toLowerCase()));if(taskFilter==='today')items=items.filter(t=>t.date&&C.occurs(t,selected));if(taskFilter==='open')items=items.filter(t=>!C.completed(t,selected));if(taskFilter==='done')items=items.filter(t=>C.completed(t,selected));if(taskFilter==='overdue')items=items.filter(t=>t.date&&t.date<selected&&(!t.repeat||t.repeat==='none')&&!t.done);if(taskFilter==='inbox')items=items.filter(t=>!t.date);items.sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999')||(a.time||'99').localeCompare(b.time||'99'));return head('Vazifalar','Xayolingizdagi ishlarni aniq keyingi qadamga aylantiring.',btn('Yangi vazifa','new:tasks','plus','primary'),'02 / REJALASHTIRISH')+`<div class="toolbar"><div class="segments">${[['all','Barchasi'],['today','Kun'],['open','Faol'],['done','Bajarildi'],['overdue','Kechikkan'],['inbox','Sanasiz']].map(([v,l])=>`<button data-action="task-filter" data-value="${v}" class="${taskFilter===v?'active':''}">${l}</button>`).join('')}</div><div class="spacer"></div><input id="list-search" placeholder="Vazifani qidiring" aria-label="Vazifa qidirish" value="${esc(query)}"></div><div class="panel">${panelHead(`${items.length} ta vazifa`)}${items.length?items.map(t=>taskRow(t,selected,true)).join(''):empty('Vazifalar topilmadi','Yangi vazifa qo‘shing yoki boshqa filtrni tanlang.','tasks')}${quickTask()}</div>`}
 function calendarEvents(d,filter='all'){return [...db.tasks.filter(t=>t.date&&C.occurs(t,d)).map(t=>({type:'tasks',id:t.id,title:t.title,time:t.time||'',done:C.completed(t,d),cls:''})),...db.workouts.filter(w=>w.date===d).map(w=>({type:'workouts',id:w.id,title:w.title,time:w.time||'',done:w.done,cls:'sport'})),...db.meals.filter(m=>m.date===d).map(m=>({type:'meals',id:m.id,title:m.title,time:m.time||'',done:m.eaten,cls:'meal'}))].filter(e=>filter==='all'||e.type===filter).sort((a,b)=>(a.time||'99').localeCompare(b.time||'99'))}
 function calendarView(){const first=calendarMonth+'-01',start=C.week(first),dates=C.days(start,42),title=monthNames[C.date(first).getMonth()]+' '+C.date(first).getFullYear();const filterChips=`<div class="segments">${[['all','Hammasi'],['tasks','Vazifa'],['workouts','Sport'],['meals','Ovqat']].map(([v,l])=>`<button data-action="cal-filter" data-value="${v}" class="${calFilter===v?'active':''}">${l}</button>`).join('')}</div>`;return head('Taqvim','Vazifalar, sport va ovqatlanish — yagona jadvalda.',btn('Yangi vazifa','new:tasks','plus','primary'),'03 / VAQT')+`<div class="toolbar">${ib('left','cal-prev','Oldingi davr')}<h2>${calView==='month'?title:fmtDate(C.week(selected))+' — '+fmtDate(C.add(C.week(selected),6))}</h2>${ib('right','cal-next','Keyingi davr')}${btn('Bugun','cal-today','','small')}<div class="spacer"></div>${filterChips}<div class="segments"><button data-action="cal-view" data-value="month" class="${calView==='month'?'active':''}">Oy</button><button data-action="cal-view" data-value="week" class="${calView==='week'?'active':''}">Hafta</button></div></div>${calView==='month'?`<div class="calendar-scroll"><div class="calendar-grid">${[1,2,3,4,5,6,0].map(i=>`<div class="calendar-dow">${dow[i]}</div>`).join('')}${dates.map(d=>{const events=calendarEvents(d,calFilter);return `<div role="button" tabindex="0" class="calendar-day ${d.slice(0,7)!==calendarMonth?'outside':''} ${d===C.day()?'today':''} ${d===selected?'selected':''}" data-action="cal-day" data-date="${d}" aria-label="${fmtDate(d,true)}, ${events.length} reja"><div class="calendar-num">${C.date(d).getDate()}</div>${events.slice(0,3).map(e=>`<div class="cal-event ${e.cls} ${e.done?'done':''}">${esc(e.time)} ${esc(e.title)}</div>`).join('')}${events.length>3?`<small class="muted">+${events.length-3} ta</small>`:''}</div>`}).join('')}</div></div>`:`<div class="week-calendar">${C.days(C.week(selected),7).map(d=>`<div class="panel week-column"><h3><button class="section-link" style="margin:auto" data-action="cal-day" data-date="${d}">${dow[C.date(d).getDay()]} · ${C.date(d).getDate()}</button></h3>${calendarEvents(d,calFilter).map(e=>`<button class="cal-event ${e.cls} ${e.done?'done':''}" style="width:100%;text-align:left" data-action="edit" data-type="${e.type}" data-id="${e.id}">${esc(e.time)}<br>${esc(e.title)}</button>`).join('')}${btn('Reja','new:tasks','plus','small',`data-date="${d}"`)}</div>`).join('')}</div>`}`}
@@ -163,7 +163,7 @@ async function exportBackup(){await saving;if(window.desktop){try{if(await windo
 let pendingImport=null;
 async function importBackup(){try{let data;if(window.desktop)data=await window.desktop.import();else data=await new Promise((resolve,reject)=>{const input=document.createElement('input');input.type='file';input.accept='.json,application/json';input.onchange=async()=>{try{const f=input.files[0];if(!f){resolve(null);return}if(f.size>30*1024*1024)throw Error('Fayl 30 MB dan katta.');resolve(JSON.parse(await f.text()))}catch(e){reject(e)}};input.addEventListener('cancel',()=>resolve(null));input.click()});if(!data)return;C.validate(data);pendingImport=data;modal('Zaxiradan tiklash',`<div class="modal-body"><p class="detail-text">Tanlangan nusxada ${data.tasks.length} vazifa, ${data.projects.length} loyiha va ${data.notes.length} qayd bor. Joriy ma’lumotlar ushbu nusxa bilan almashtiriladi.</p><p class="muted small mt">Hozirgi nusxani saqlab qo‘ymoqchi bo‘lsangiz, avval Eksport tugmasidan foydalaning.</p></div>`,btn('Bekor qilish','modal-close')+btn('Avval eksport','export','download')+btn('Tiklash','import-confirm','upload','primary'));}catch(e){toast('Nusxani ochib bo‘lmadi: '+e.message,false,true)}}
 async function restoreBackup(){if(!pendingImport)return;const incoming=pendingImport;try{C.validate(incoming);await saving;if(window.desktop)await window.desktop.restore(incoming);else{localStorage.setItem('life-planner-before-import',JSON.stringify(db));localStorage.setItem('life-planner-v1',JSON.stringify(incoming))}db=incoming;readOnly=false;errorMessage='';pendingImport=null;undoAction=null;closeModal();render();toast('Ma’lumotlar tiklandi.')}catch(e){toast('Tiklash amalga oshmadi: '+e.message,false,true)}}
-async function action(a,el){const id=el?.dataset?.id,type=el?.dataset?.type,value=el?.dataset?.value;if(a!=='profile-menu')closeProfileMenu();if(a==='profile-menu'){openProfileMenu();return}if(a==='telegram'){openTelegramModal();return}if(a==='telegram-disconnect'){const tg=window.desktop&&window.desktop.telegram;if(tg){try{await tg.disconnect();toast('Telegram bot uzildi.')}catch(e){toast('Uzilmadi: '+e.message,false,true)}await paintTg()}return}if(a==='telegram-ai-clear'){const tg=window.desktop&&window.desktop.telegram;if(tg){try{await tg.setAi('','','');toast('AI o‘chirildi.')}catch(e){toast('O‘chmadi: '+e.message,false,true)}await paintTg()}return}if(a==='update-install'){if(!window.desktop?.installUpdate)return;window.desktop.installUpdate().catch(e=>{if(!/Bekor/.test(e.message||''))toast('O\u2018rnatib bo\u2018lmadi: '+e.message,false,true)});return}if(a==='update-download'||a==='update-retry'){window.desktop?.downloadUpdate?.().catch(e=>toast('Yuklab bo\u2018lmadi: '+e.message,false,true));return}if(a==='update-open'){return window.desktop?.openUpdate().then(()=>toast('Yuklab olish sahifasi brauzerda ochildi.')).catch(e=>toast('Ochib bo\u2018lmadi: '+e.message,false,true))}if(a==='update-dismiss'){dismissUpdate();return}
+async function action(a,el){const id=el?.dataset?.id,type=el?.dataset?.type,value=el?.dataset?.value;if(a!=='profile-menu')closeProfileMenu();if(a==='profile-menu'){openProfileMenu();return}if(a==='telegram'){openTelegramModal();return}if(a==='telegram-disconnect'){const tg=window.desktop&&window.desktop.telegram;if(tg){try{await tg.disconnect();toast('Telegram bot uzildi.')}catch(e){toast('Uzilmadi: '+e.message,false,true)}await paintTg()}return}if(a==='telegram-ai-clear'){const tg=window.desktop&&window.desktop.telegram;if(tg){try{await tg.setAi('','','');toast('AI o‘chirildi.')}catch(e){toast('O‘chmadi: '+e.message,false,true)}await paintTg()}return}if(a==='update-install'){if(!window.desktop?.installUpdate)return;window.desktop.installUpdate().catch(e=>{if(!/Bekor/.test(e.message||''))toast('O\u2018rnatib bo\u2018lmadi: '+e.message,false,true)});return}if(a==='update-cancel-auto'){window.desktop?.cancelAutoInstall?.().then(()=>toast('O\u2018rnatish keyinga qoldirildi.')).catch(()=>{});return}if(a==='update-download'||a==='update-retry'){window.desktop?.downloadUpdate?.().catch(e=>toast('Yuklab bo\u2018lmadi: '+e.message,false,true));return}if(a==='update-open'){return window.desktop?.openUpdate().then(()=>toast('Yuklab olish sahifasi brauzerda ochildi.')).catch(e=>toast('Ochib bo\u2018lmadi: '+e.message,false,true))}if(a==='update-dismiss'){dismissUpdate();return}
 if(a==='sync-now'){if(window.desktop&&window.desktop.syncNow){window.desktop.syncNow();toast('Sinxronlanmoqda…')}return}if(a==='logout'){if(window.desktop&&window.desktop.auth)window.desktop.auth.logout();return}if(a==='open-settings'){openSettingsModal(el?.dataset.section);return}if(a==='settings-nav'){switchSettingsSection(el?.dataset.section);return}if(a==='theme-set'){const id=el?.dataset.theme;if(THEMES[id]){db.settings.theme=id;applyTheme(id);commit('Rang mavzusi o‘zgartirildi.');switchSettingsSection('appearance')}return}if(a.startsWith('nav:')){setPage(a.slice(4));return}if(a.startsWith('new:')){if(el?.dataset.date)selected=el.dataset.date;openEditor(a.slice(4),'',el?.dataset.kind?{type:el.dataset.kind}:{});return}
 switch(a){case'modal-close':closeModal();break;case'mobile-nav':$('.sidebar').classList.toggle('open');break;case'edit':openEditor(type,id);break;case'delete':confirmDelete(type,id);break;case'delete-confirm':executeDelete(type,id);break;case'undo':if(undoAction){undoAction();undoAction=null;$('#toasts').innerHTML=''}break;
 case'select-day':selected=el.dataset.date;render();break;case'day-prev':selected=C.add(selected,-1);render();break;case'day-next':selected=C.add(selected,1);render();break;case'day-today':selected=C.day();render();break;case'journal-day':selected=el.dataset.date;render();break;
@@ -185,7 +185,7 @@ case'timer-toggle':{if(db.focus.running){db.focus.remaining=timerSeconds();db.fo
 case'timer-reset':modal('Taymerni qayta boshlash',`<div class="modal-body"><p class="detail-text">Joriy tugallanmagan vaqt qayd etilmaydi. Taymer boshidan boshlansinmi?</p></div>`,btn('Bekor qilish','modal-close')+btn('Qayta boshlash','timer-reset-confirm','reset','primary'));break;
 case'timer-reset-confirm':db.focus={running:false,remaining:db.settings.focusMinutes*60,endAt:null,duration:db.settings.focusMinutes,label:db.focus.label||''};closeModal();commit();break;case'timer-finish':finishFocus();break;
 case'search':searchModal();break;case'search-nav':closeModal();setPage(el.dataset.pageTarget);break;case'search-edit':setPage(type);openEditor(type,id);break;case'search-journal':selected=el.dataset.date;closeModal();setPage('journal');break;
-case'day-template':dayTemplate();break;case'export':await exportBackup();break;case'import':await importBackup();break;case'import-confirm':await restoreBackup();break;case'backups':window.desktop?.backups().catch(e=>toast(e.message,false,true));break;
+case'day-template':dayTemplate();break;case'plan-day':planDay(false);break;case'plan-replan':planDay(true);break;case'plan-toggle':planToggle(id);break;case'plan-report':dayReport();break;case'plan-clear':planClear();break;case'plan-clear-confirm':planClearConfirm();break;case'export':await exportBackup();break;case'import':await importBackup();break;case'import-confirm':await restoreBackup();break;case'backups':window.desktop?.backups().catch(e=>toast(e.message,false,true));break;
 }}
 let popoverEl=null;
 function closeProfileMenu(){if(popoverEl){popoverEl.remove();popoverEl=null;document.removeEventListener('click',onPopoverOutside,true)}}
@@ -248,7 +248,9 @@ if(window.desktop?.onExternalChange)window.desktop.onExternalChange(()=>reloadFr
 
 /* --- Yangilanish ogohlantirishi ---
    Tarmoqni asosiy jarayon kuzatadi; bu yer faqat xabarni ko'rsatadi. */
-let updateInfo=null,updatePhase=null;
+let updateInfo=null,updatePhase=null,updCountdownTimer=null;
+function ensureUpdCountdown(){if(updCountdownTimer)return;updCountdownTimer=setInterval(()=>{const ph=updatePhase;if(ph&&ph.phase==='ready'&&ph.autoInstallAt)paintUpdateBar();else stopUpdCountdown()},1000)}
+function stopUpdCountdown(){if(updCountdownTimer){clearInterval(updCountdownTimer);updCountdownTimer=null}}
 function showUpdate(info){
  if(!info||!info.version)return;
  if(!info.required&&localStorage.getItem('life-planner-skip-version')===info.version)return;
@@ -263,29 +265,42 @@ function dismissUpdate(){
 function paintUpdateBar(){
  const host=$('#update-bar');
  if(!host)return;
- if(!updateInfo){host.innerHTML='';return}
+ if(!updateInfo){stopUpdCountdown();host.innerHTML='';return}
  const i=updateInfo,ph=updatePhase||{phase:'idle'};
  // Faqat Mac ilovasi o'zini yangilay oladi; web yoki boshqa holatda saytga yo'naltiramiz.
  const self=!!(window.desktop&&window.desktop.installUpdate);
  let right,line,prog='';
  if(!self){
+  stopUpdCountdown();
   right=btn('Yuklab olish','update-open','upload','primary small');
   line=i.notes?esc(String(i.notes).slice(0,160)):('Hozirgi versiya: '+esc(i.currentVersion||''));
  }else if(ph.phase==='downloading'){
+  stopUpdCountdown();
   const pct=Math.max(0,Math.min(100,Math.round((ph.progress||0)*100)));
   right=btn('Yuklab olinmoqda… '+pct+'%','update-busy','','primary small','disabled');
   line='Yangilanish fon rejimida yuklab olinmoqda.';
   prog=`<div class="update-prog"><span style="width:${pct}%"></span></div>`;
  }else if(ph.phase==='ready'){
-  right=btn('O‘rnatish va qayta ishga tushirish','update-install','check','primary small');
-  line='Tayyor. Bir bosishda o‘rnatiladi — bir marta Mac parolingiz so‘raladi, so‘ng ilova o‘zi qayta ochiladi.';
+  if(ph.autoInstallAt){
+   const secs=Math.max(0,Math.ceil((ph.autoInstallAt-Date.now())/1000));
+   right=btn('Hozir o‘rnatish','update-install','check','primary small')+' '+btn('Keyinroq','update-cancel-auto','','small');
+   line=`Yangilanish ${secs} soniyadan so‘ng o‘zi o‘rnatiladi (Mac parolingiz bir marta so‘raladi). To‘xtatish uchun "Keyinroq".`;
+   ensureUpdCountdown();
+  }else{
+   stopUpdCountdown();
+   right=btn('O‘rnatish va qayta ishga tushirish','update-install','check','primary small');
+   line='Tayyor. Bir bosishda o‘rnatiladi — bir marta Mac parolingiz so‘raladi, so‘ng ilova o‘zi qayta ochiladi.';
+  }
  }else if(ph.phase==='installing'){
+  stopUpdCountdown();
   right=btn('O‘rnatilmoqda…','update-busy','','primary small','disabled');
   line='Ilova yangilanmoqda va hozir qayta ishga tushadi…';
  }else if(ph.phase==='error'){
+  stopUpdCountdown();
   right=btn('Qayta urinish','update-retry','refresh','primary small')+' '+btn('Saytdan','update-open','upload','small');
   line=esc(ph.message||'Yuklab bo‘lmadi.');
  }else{
+  stopUpdCountdown();
   right=btn('Hozir yuklab olish','update-download','upload','primary small');
   line=i.notes?esc(String(i.notes).slice(0,160)):'Yangi versiya tayyorlanmoqda…';
  }
@@ -319,7 +334,7 @@ async function reloadFromDisk(){
  }catch(e){toast('Yangilab bo\u2018lmadi: '+e.message,false,true)}
 }
 /* ===================== Suzuvchi AI yordamchi (o'ng past) ===================== */
-let asstOpen=false,asstBusy=false,asstMounted=false;
+let asstOpen=false,asstBusy=false,asstMounted=false,aiPlanBusy=false;
 let asstMsgs=[]; /* {role:'ai'|'user', text, actions?} */
 const ASST_ICON='<svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M10 3.5l1.7 4.3 4.3 1.7-4.3 1.7L10 15.5l-1.7-4.3L4 9.5l4.3-1.7z"/><path d="M17.5 13.5l.9 2.3 2.3.9-2.3.9-.9 2.3-.9-2.3-2.3-.9 2.3-.9z"/></svg>';
 
@@ -390,6 +405,106 @@ function buildAssistantContext(sec){
 }
 
 /** AI qaytargan amallarni ilovaga qo'llaydi. @returns {string[]} bajarilganlar */
+/* ===== Aqlli kunlik rejalashtiruvchi (AI day planner) ===== */
+const PLAN_KINDS=['task','habit','focus','meeting','break','meal','routine'];
+function planKindMeta(k){return ({task:['check','Vazifa'],habit:['habit','Odat'],focus:['clock','Fokus'],meeting:['users','Uchrashuv'],break:['leaf','Tanaffus'],meal:['meal','Ovqat'],routine:['sun','Tartib']})[k]||['calendar','Reja']}
+function nowHM(){const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
+function aiPlanPanel(){
+ const t=C.day(),dd=db.daily[t]||{},plan=Array.isArray(dd.plan)?dd.plan:[];
+ const asstReady=!!(window.desktop&&window.desktop.assistant);
+ const title='AI kun rejasi'+(plan.length?` · ${plan.filter(b=>b.done).length}/${plan.length}`:'');
+ const head=`<div class="panel ai-plan">${panelHead(title)}`;
+ if(!plan.length){
+  return head+`<p class="card-description">AI bugungi vazifa, odat va fokuslaringizni ko‘rib chiqib, kuningizni vaqtli bloklarga bo‘lib beradi. Kun davomida qayta moslashtiradi va kechqurun qisqa hisobot tayyorlaydi.</p><div class="flex wrap mt">${btn('AI bilan kunni rejalashtir','plan-day','star','primary',aiPlanBusy?'disabled':'')}</div>${aiPlanBusy?'<p class="muted small mt">Reja tuzilmoqda…</p>':(asstReady?'':'<p class="muted small mt">AI yordamchi kaliti Telegram bot bo‘limida ulansa ishlaydi.</p>')}</div>`;
+ }
+ const now=nowHM();
+ const rows=plan.map(b=>{const[ic,lbl]=planKindMeta(b.kind),cur=!b.done&&(b.start||'')<=now&&now<(b.end||'99:99');return `<div class="plan-block ${b.done?'done':''} ${cur?'current':''}"><button class="task-check ${b.done?'done':''}" data-action="plan-toggle" data-id="${b.id}" aria-label="Blokni belgilash">${b.done?icon('check'):''}</button><div class="plan-time"><strong>${esc(b.start||'')}</strong>${b.end?`<small>${esc(b.end)}</small>`:''}</div><div class="plan-main">${icon(ic)}<div class="grow"><h3>${esc(b.title)}</h3><p>${esc(lbl)}${cur?' · hozir':''}</p></div></div></div>`}).join('');
+ const busy=aiPlanBusy?'disabled':'';
+ return head+`<div class="plan-list">${rows}</div><div class="flex wrap mt">${btn('Qayta rejalashtir','plan-replan','refresh','small',busy)}${btn('Kun hisoboti','plan-report','chart','small',busy)}${btn('Tozalash','plan-clear','trash','small')}</div>${aiPlanBusy?'<p class="muted small mt">Ishlanmoqda…</p>':''}${dd.report?`<div class="plan-report">${panelHead('Kun hisoboti')}<p>${esc(dd.report).replace(/\n/g,'<br>')}</p></div>`:''}</div>`;
+}
+function aiPlanItems(){
+ const t=C.day(),L=[];
+ const tasks=db.tasks.filter(x=>C.occurs(x,t)&&!C.completed(x,t));
+ L.push('Bajarilmagan vazifalar:');
+ if(tasks.length)tasks.forEach(x=>L.push('- '+(x.time?x.time+' ':'')+x.title+(x.priority&&x.priority!=='normal'?' ['+x.priority+']':'')));else L.push('- yo‘q');
+ const habs=db.habits.filter(h=>C.scheduled(h,t)&&!C.habitDone(h,t));
+ L.push('Bajarilishi kerak odatlar: '+(habs.map(h=>h.title).join(', ')||'yo‘q'));
+ const wk=db.workouts.filter(w=>w.date===t&&!w.done);
+ if(wk.length)L.push('Sport: '+wk.map(w=>w.title+(w.time?' '+w.time:'')).join(', '));
+ const meals=db.meals.filter(m=>m.date===t&&!m.eaten);
+ if(meals.length)L.push('Rejadagi ovqatlar: '+meals.map(m=>m.title+(m.time?' '+m.time:'')).join(', '));
+ L.push('Fokus maqsadi: kuniga kamida '+(db.settings.focusMinutes||25)+' daqiqa jamlangan ish.');
+ L.push('Uyqu maqsadi: '+(db.settings.sleepGoal||8)+' soat.');
+ return L.join('\n');
+}
+function buildPlanBlocks(raw){
+ const t=C.day();
+ const openTasks=db.tasks.filter(x=>C.occurs(x,t)&&!C.completed(x,t));
+ const habs=db.habits.filter(h=>C.scheduled(h,t));
+ const tm=v=>(typeof v==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(v))?v:'';
+ const match=(list,ref)=>list.find(x=>{const n=String(x.title||'').toLowerCase();return n&&(n===ref||n.includes(ref)||ref.includes(n))});
+ const out=[];
+ for(const b of (Array.isArray(raw)?raw.slice(0,30):[])){
+  if(!b||typeof b!=='object')continue;
+  const start=tm(b.start);if(!start)continue;
+  const title=String(b.title||'').trim().slice(0,120);if(!title)continue;
+  let kind=PLAN_KINDS.includes(b.kind)?b.kind:'task';
+  const blk={id:C.uid(),start,end:tm(b.end),title,kind,done:false};
+  const ref=String(b.ref||title).toLowerCase();
+  const mt=match(openTasks,ref);
+  if(mt){blk.refType='task';blk.refId=mt.id;if(kind==='routine')blk.kind='task';}
+  else{const mh=match(habs,ref);if(mh){blk.refType='habit';blk.refId=mh.id;if(kind==='task'||kind==='routine')blk.kind='habit';}}
+  out.push(blk);
+ }
+ out.sort((a,b)=>(a.start||'').localeCompare(b.start||''));
+ return out;
+}
+async function planDay(replan){
+ if(aiPlanBusy)return;
+ const asst=window.desktop&&window.desktop.assistant;
+ if(!asst){toast('AI yordamchi ulanmagan. Telegram bot bo‘limidan AI provayderi va kalitini kiriting.',false,true);return}
+ const t=C.day(),dd=db.daily[t]||{};
+ let ctx=aiPlanItems();
+ if(replan){ctx+='\n\nHozirgi vaqt: '+nowHM()+'. Faqat shu vaqtdan keyingi qolgan ishlarni qayta taqsimla.';const doneTitles=(Array.isArray(dd.plan)?dd.plan:[]).filter(b=>b.done).map(b=>b.title);if(doneTitles.length)ctx+='\nAllaqachon bajarilgan: '+doneTitles.join(', ');}
+ aiPlanBusy=true;render();
+ let r;try{r=await asst({mode:'plan',message:replan?'Kunimni qolgan vaqt uchun qayta rejalashtir.':'Bugungi kunimni vaqtli bloklarga bo‘lib rejalashtir.',section:'today',sectionTitle:'Bugun',context:ctx,history:[]});}catch(e){r={ok:false,reply:e.message};}
+ aiPlanBusy=false;
+ if(!r||!r.ok){toast((r&&r.reply)||'Reja tuzilmadi. AI kalitini tekshiring.',false,true);render();return}
+ const blocks=buildPlanBlocks(r.plan);
+ if(!blocks.length){toast('AI reja qaytarmadi. Qayta urinib ko‘ring.',false,true);render();return}
+ const clone=JSON.parse(JSON.stringify(db));
+ if(!clone.daily[t]||typeof clone.daily[t]!=='object')clone.daily[t]={water:0,sleep:0,mood:0,weight:0};
+ clone.daily[t].plan=blocks;clone.daily[t].planAt=new Date().toISOString();
+ try{C.validate(clone);}catch(e){toast('Reja saqlanmadi: '+e.message,false,true);render();return}
+ db=clone;commit(replan?'Reja yangilandi.':'Kun rejasi tayyor.');
+}
+function planToggle(id){
+ const t=C.day(),dd=db.daily[t];if(!dd||!Array.isArray(dd.plan))return;
+ const b=dd.plan.find(x=>x.id===id);if(!b)return;
+ b.done=!b.done;
+ if(b.done&&b.refType&&b.refId){
+  if(b.refType==='task'){const tk=db.tasks.find(x=>x.id===b.refId);if(tk&&!C.completed(tk,t))C.toggleTask(tk,t);}
+  else if(b.refType==='habit'){const h=db.habits.find(x=>x.id===b.refId);if(h){if(!h.logs||typeof h.logs!=='object')h.logs={};if(!C.habitDone(h,t))h.logs[t]=(h.logs[t]||0)+1;}}
+ }
+ commit();
+}
+async function dayReport(){
+ if(aiPlanBusy)return;
+ const asst=window.desktop&&window.desktop.assistant;if(!asst){toast('AI yordamchi ulanmagan.',false,true);return}
+ const t=C.day(),dd=db.daily[t]||{},plan=Array.isArray(dd.plan)?dd.plan:[],st=C.dayStats(db,t);
+ const ctx=['Bugungi reja bloklari:',...(plan.length?plan.map(b=>'- '+(b.start||'')+' '+b.title+(b.done?' ✓ bajarildi':' — bajarilmadi')):['- reja tuzilmagan']),'','Natijalar: vazifa '+st.done+'/'+st.tasks+', odat '+st.habitsDone+'/'+st.habits+', fokus '+Math.round(st.focus)+' daqiqa.'].join('\n');
+ aiPlanBusy=true;render();
+ let r;try{r=await asst({mode:'report',message:'Bugungi kunim bo‘yicha qisqa, iliq hisobot ber va ertangi kun uchun 1-2 ta aniq maslahat qo‘sh.',section:'today',sectionTitle:'Bugun',context:ctx,history:[]});}catch(e){r={ok:false,reply:e.message};}
+ aiPlanBusy=false;
+ const rep=r&&r.ok?(r.report||r.reply):'';
+ if(!rep){toast((r&&r.reply)||'Hisobot olinmadi.',false,true);render();return}
+ const clone=JSON.parse(JSON.stringify(db));
+ if(!clone.daily[t]||typeof clone.daily[t]!=='object')clone.daily[t]={water:0,sleep:0,mood:0,weight:0};
+ clone.daily[t].report=String(rep).slice(0,4000);
+ try{C.validate(clone);db=clone;commit('Kun hisoboti tayyor.');}catch(e){toast('Saqlanmadi: '+e.message,false,true);render();}
+}
+function planClear(){modal('Rejani tozalash',`<div class="modal-body"><p class="detail-text">Bugungi AI kun rejasi va hisoboti o‘chiriladi. Vazifalar va odatlar o‘zgarmaydi.</p></div>`,btn('Bekor qilish','modal-close')+btn('Tozalash','plan-clear-confirm','trash','primary'));}
+function planClearConfirm(){const t=C.day(),dd=db.daily[t];if(dd){delete dd.plan;delete dd.planAt;delete dd.report;}closeModal();commit('Reja tozalandi.');}
 function applyAssistantActions(actions){
  if(!Array.isArray(actions)||!actions.length)return [];
  const today=C.day();

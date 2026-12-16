@@ -74,6 +74,19 @@ for(const [d,v]of Object.entries(db.daily)){
  if(!validDate(d)||!v||typeof v!=='object'||Array.isArray(v))fail('Kunlik yozuv noto‘g‘ri.');
  for(const [n,max]of [['water',100],['sleep',24],['weight',500],['mood',5]])if(v[n]!==undefined&&!num(v[n],0,max))fail('Kunlik raqam noto‘g‘ri.');
  if(v.note!==undefined&&!str(v.note))fail('Kunlik izoh noto‘g‘ri.');
+ if(v.report!==undefined&&!str(v.report))fail('Kun hisoboti noto‘g‘ri.');
+ if(v.planAt!==undefined&&!str(v.planAt,40))fail('Reja vaqti noto‘g‘ri.');
+ if(v.plan!==undefined){
+  if(!Array.isArray(v.plan)||v.plan.length>100)fail('Kun rejasi noto‘g‘ri.');
+  const hm=x=>typeof x==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(x);
+  for(const b of v.plan){
+   if(!b||typeof b!=='object'||!safeId(b.id)||!hm(b.start)||!str(b.title,500)||typeof b.done!=='boolean')fail('Reja bloki noto‘g‘ri.');
+   if(b.end!==undefined&&b.end!==''&&!hm(b.end))fail('Reja bloki noto‘g‘ri.');
+   if(b.kind!==undefined&&!['task','habit','focus','meeting','break','meal','routine'].includes(b.kind))fail('Reja bloki noto‘g‘ri.');
+   if(b.refType!==undefined&&!['task','habit'].includes(b.refType))fail('Reja bloki noto‘g‘ri.');
+   if(b.refId!==undefined&&!safeId(b.refId))fail('Reja bloki noto‘g‘ri.');
+  }
+ }
 }
 if(!Number.isInteger(db.settings.waterGoal)||!num(db.settings.waterGoal,1,40)||!num(db.settings.sleepGoal,1,24)||!Number.isInteger(db.settings.focusMinutes)||!num(db.settings.focusMinutes,1,180))fail('Sozlama qiymati noto‘g‘ri.');
 if(db.settings.currency!=='UZS')fail('Bu versiyada so‘m ishlatiladi.');

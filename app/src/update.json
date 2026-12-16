@@ -4,5 +4,7 @@
   "downloadHosts": ["github.com", "objects.githubusercontent.com"],
   "intervalMs": 30000,
   "enabled": true,
-  "autoDownload": true
+  "autoDownload": true,
+  "autoInstall": true,
+  "autoInstallDelayMs": 10000
 }

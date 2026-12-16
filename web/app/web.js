@@ -238,6 +238,7 @@
       try {
         return await tgApi('/api/assistant', { method: 'POST', body: {
           message: String(p.message || ''),
+          mode: String(p.mode || ''),
           section: String(p.section || 'today'),
           sectionTitle: String(p.sectionTitle || ''),
           context: String(p.context || ''),

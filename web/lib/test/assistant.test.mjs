@@ -140,3 +140,89 @@ test('whitelist: barcha reklama qilingan amal turlari ro‘yxatda', () => {
     'add_goal', 'add_book', 'add_project', 'add_contact', 'start_focus'])
     assert.ok(ASSISTANT_ACTION_TYPES.includes(t), t + ' ro‘yxatda bo‘lishi kerak');
 });
+
+// ===== Aqlli kunlik rejalashtiruvchi (mode: plan / report) =====
+test('reja: mode=plan AI javobini tozalab {plan} qaytaradi', async () => {
+  const db = await freshDb();
+  const token = await withKey(db);
+  const planJson = JSON.stringify({ reply: 'Mana kuningiz', plan: [
+    { start: '09:00', end: '10:30', title: 'Chuqur ish', kind: 'focus', ref: 'Hisobot' },
+    { start: '07:30', title: 'Yugurish', kind: 'habit' },
+    { start: 'yomon', title: 'O‘tkazib yuboriladi', kind: 'task' },
+    { start: '12:00', title: '', kind: 'meal' },
+    { start: '13:00', title: 'Tushlik', kind: 'qalbaki' }
+  ] });
+  const ai = fakeAi({ ok: true, text: planJson });
+  const r = await assistantChat({ db, token, secret: SECRET, body: { mode: 'plan', message: 'rejalashtir' }, ai });
+  assert.equal(r.status, 200);
+  assert.equal(r.json.ok, true);
+  assert.ok(Array.isArray(r.json.plan));
+  // 5 ta berilgan, 2 tasi noto‘g‘ri (yomon vaqt, bo‘sh nom) — 3 ta qoladi
+  assert.equal(r.json.plan.length, 3);
+  const focus = r.json.plan.find(b => b.title === 'Chuqur ish');
+  assert.equal(focus.kind, 'focus');
+  assert.equal(focus.end, '10:30');
+  assert.equal(focus.ref, 'Hisobot');
+  // noma'lum kind -> task
+  assert.equal(r.json.plan.find(b => b.title === 'Tushlik').kind, 'task');
+  // plan rejimida actions qaytarilmaydi
+  assert.equal(r.json.actions, undefined);
+});
+
+test('reja: mode=plan bo‘sh reja ok:false', async () => {
+  const db = await freshDb();
+  const token = await withKey(db);
+  const ai = fakeAi({ ok: true, text: JSON.stringify({ reply: 'yo‘q', plan: [] }) });
+  const r = await assistantChat({ db, token, secret: SECRET, body: { mode: 'plan', message: 'rejalashtir' }, ai });
+  assert.equal(r.json.ok, false);
+});
+
+test('reja: mode=plan eng ko‘pi 20 blok', async () => {
+  const db = await freshDb();
+  const token = await withKey(db);
+  const many = Array.from({ length: 40 }, (_, i) => ({ start: '08:' + String(i % 60).padStart(2, '0'), title: 'Blok ' + i, kind: 'task' }));
+  const ai = fakeAi({ ok: true, text: JSON.stringify({ reply: 'ok', plan: many }) });
+  const r = await assistantChat({ db, token, secret: SECRET, body: { mode: 'plan', message: 'ko‘p' }, ai });
+  assert.equal(r.json.plan.length, 20);
+});
+
+test('hisobot: mode=report {report} qaytaradi', async () => {
+  const db = await freshDb();
+  const token = await withKey(db);
+  const ai = fakeAi({ ok: true, text: JSON.stringify({ reply: 'qisqa', report: 'Bugun kuningiz zo‘r o‘tdi.' }) });
+  const r = await assistantChat({ db, token, secret: SECRET, body: { mode: 'report', message: 'hisobot' }, ai });
+  assert.equal(r.json.ok, true);
+  assert.equal(r.json.report, 'Bugun kuningiz zo‘r o‘tdi.');
+});
+
+test('hisobot: JSON bo‘lmasa ham xom matndan hisobot tuzadi', async () => {
+  const db = await freshDb();
+  const token = await withKey(db);
+  const ai = fakeAi({ ok: true, text: 'Oddiy matn hisobot' });
+  const r = await assistantChat({ db, token, secret: SECRET, body: { mode: 'report', message: 'hisobot' }, ai });
+  assert.equal(r.json.ok, true);
+  assert.match(r.json.report, /Oddiy matn/);
+});
+
+test('sxema: AI kun rejasi (daily.plan) Core.validate dan o‘tadi', () => {
+  const db = Core.blank();
+  const today = Core.day();
+  const tid = Core.uid();
+  db.tasks.push({ id: tid, title: 'Hisobot', date: today, time: '', category: 'work', priority: 'normal', repeat: 'none', done: false, doneDates: [], createdAt: new Date().toISOString() });
+  db.daily[today] = { water: 0, sleep: 0, mood: 0, weight: 0,
+    planAt: new Date().toISOString(),
+    report: 'Kun yaxshi o‘tdi.',
+    plan: [
+      { id: Core.uid(), start: '09:00', end: '10:30', title: 'Chuqur ish', kind: 'focus', done: false },
+      { id: Core.uid(), start: '11:00', title: 'Hisobot', kind: 'task', refType: 'task', refId: tid, done: true }
+    ] };
+  assert.doesNotThrow(() => Core.validate(db));
+});
+
+test('sxema: noto‘g‘ri reja bloki rad etiladi', () => {
+  const db = Core.blank();
+  const today = Core.day();
+  db.daily[today] = { water: 0, sleep: 0, mood: 0, weight: 0,
+    plan: [{ id: Core.uid(), start: '25:99', title: 'Yomon vaqt', kind: 'task', done: false }] };
+  assert.throws(() => Core.validate(db));
+});
