@@ -1,5 +1,5 @@
 'use strict';
-const APP_VER='1.0.5';
+const APP_VER='1.0.7';
 const TG_AI_MODEL='claude-haiku-5-5';
 const C=Core,$=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
