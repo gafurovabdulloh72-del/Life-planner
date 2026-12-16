@@ -81,6 +81,8 @@ input::placeholder{color:#9aa4b0}
 .submit:hover{filter:brightness(1.04)}
 .submit:active{transform:scale(.99)}
 .submit:disabled{opacity:.6;cursor:default}
+.linkbtn{background:none;border:0;color:var(--ink-soft);font-size:13px;cursor:pointer;text-decoration:underline;text-underline-offset:3px;padding:4px}
+.linkbtn:hover{color:var(--ink)}
 .msg{margin-top:16px;font-size:13px;padding:11px 13px;border-radius:10px;display:none}
 .msg.err{display:block;background:#fdecef;border:1px solid #f3c0cb;color:#b23a56}
 .msg.ok{display:block;background:#e6f6f4;border:1px solid #b2e0db;color:#2c7a73}
@@ -177,6 +179,14 @@ input::placeholder{color:#9aa4b0}
 const $ = (id) => document.getElementById(id);
 let mode = 'login';
 
+// Kirgandan keyin qayerga o'tish. Faqat shu saytdagi ichki yo'lga ruxsat.
+const NEXT = (() => {
+  try {
+    const n = new URLSearchParams(location.search).get('next') || '';
+    return /^\/[A-Za-z0-9/_\-?.=&]*$/.test(n) ? n : '/app/';
+  } catch { return '/app/'; }
+})();
+
 function setMode(m) {
   mode = m;
   const reg = m === 'reg';
@@ -224,7 +234,7 @@ $('auth').addEventListener('submit', async (e) => {
     if (!res.ok) { showMsg(data.error || ('Xatolik (' + res.status + ')'), false); return; }
     localStorage.setItem('lp-token', data.token);
     localStorage.setItem('lp-user', JSON.stringify(data.user));
-    welcome(data.user);
+    location.replace(NEXT);
   } catch (err) {
     showMsg('Serverga ulanib bo‘lmadi. Keyinroq urinib ko‘ring.', false);
   } finally {
@@ -240,8 +250,16 @@ function welcome(user) {
     '<div class="av">' + initial + '</div>' +
     '<div class="big">Xush kelibsiz' + (user.name ? ', ' + escapeHtml(user.name) : '') + '!</div>' +
     '<div class="em">' + escapeHtml(user.email) + '</div>' +
-    '<div class="fine" style="margin-top:24px;text-align:left">Hisobingiz tayyor. Dasturni ochib shu hisob bilan kiring — ma‘lumotlaringiz sinxronlanadi.</div>' +
+    '<button id="open-app" class="submit">Rejani ochish</button>' +
+    '<div class="fine" style="margin-top:14px">Reja shu brauzerda ochiladi — ma‘lumotlaringiz hisobingiz ostida sinxronlanadi. Mac ilovasi va Telegram ham shu ma‘lumotni ko‘rsatadi.</div>' +
+    '<button id="logout" class="linkbtn" style="margin-top:14px">Boshqa hisob bilan kirish</button>' +
     '</div>';
+  $('open-app').onclick = () => location.replace(NEXT);
+  $('logout').onclick = () => {
+    localStorage.removeItem('lp-token');
+    localStorage.removeItem('lp-user');
+    location.replace('/login' + (NEXT !== '/app/' ? '?next=' + encodeURIComponent(NEXT) : ''));
+  };
 }
 function escapeHtml(s) {
   return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
