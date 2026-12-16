@@ -291,6 +291,21 @@ app.whenReady().then(() => {
     return r.json || { error: 'Saqlanmadi.' };
   }));
 
+  // Ilova ichidagi suzuvchi AI yordamchi — saqlangan AI kaliti bilan javob/amal.
+  ipcMain.handle('assistant:chat', safe(async (payload) => {
+    if (!loggedIn() || !apiBase) return { ok: false, needsLogin: true, reply: 'AI yordamchidan foydalanish uchun avval hisobingizga kiring.' };
+    const p = payload && typeof payload === 'object' ? payload : {};
+    const r = await account.api(apiBase, '/api/assistant', { method: 'POST', token: session.token, body: {
+      message: String(p.message || ''),
+      section: String(p.section || 'today'),
+      sectionTitle: String(p.sectionTitle || ''),
+      context: String(p.context || ''),
+      history: Array.isArray(p.history) ? p.history.slice(-6) : []
+    } });
+    if (r.networkError) return { ok: false, reply: 'Serverga ulanib bo‘lmadi. Internetni tekshiring.' };
+    return r.json || { ok: false, reply: 'Javob olinmadi.' };
+  }));
+
   ipcMain.handle('db:load', safe(() => {
     try { return { data: read() }; } catch (e) { return { error: e.message }; }
   }));
