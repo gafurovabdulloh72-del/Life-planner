@@ -1,11 +1,11 @@
 {
-  "version": "1.0.17",
-  "release": "1.0.17",
-  "notes": "Aqlli eslatmalar endi dastur ichida ham sozlanadi: Profil → Telegram bot. Bot o'z vaqtida turtadi (ertalab reja/to'lov/uchrashuv, kechqurun odat + AI kun hisoboti).",
-  "releaseNotes": "1.0.17 — Aqlli Telegram eslatmalari dastur ichiga ham qo'shildi. Endi Mac ilovasida ham Profil → Telegram bot bo'limidan eslatmalarni yoqish/o'chirish va vaqtlarni (ertalab/kechqurun) sozlash mumkin. Bot ulangan bo'lsa: ertalab bugungi ochiq vazifalar, vaqtli uchrashuvlar, bugungi to'lovlar, tug'ilgan kunlar va AI kun rejangiz; kechqurun bajarilmagan odatlar va AI kun hisoboti. Vaqtlar Toshkent bo'yicha, kuniga ko'pi 2 ta xabar.",
-  "url": "https://lifeplanneruz.vercel.app/downloads/Life-Planner-1.0.17-Apple-Silicon.pkg",
+  "version": "1.0.18",
+  "release": "1.0.18",
+  "notes": "Ovoz bilan boshqarish: AI yordamchi oynasidagi mikrofon tugmasini bosib, gapirib vazifa, xarajat, eslatma yoki kundalik yozuvi qo'shing va savol bering. Ovoz uchun Sozlamalardan Gemini yoki OpenAI tanlang.",
+  "releaseNotes": "1.0.18 — Ovoz bilan boshqarish. Endi AI yordamchi oynasida mikrofon tugmasi bor: bosib gapiring, dastur o'zbekcha nutqingizni tushunib vazifa/xarajat/eslatma/kundalik qo'shadi yoki savolga javob beradi. Natija amal va qisqa tasdiq bilan ko'rsatiladi. Saytdagi brauzer versiyasida (/app/) ham ishlaydi. Eslatma: ovoz uchun Profil → Telegram bot → AI bo'limidan provayderni Gemini (o'zbekcha uchun eng yaxshi) yoki OpenAI qiling.",
+  "url": "https://lifeplanneruz.vercel.app/downloads/Life-Planner-1.0.18-Apple-Silicon.pkg",
   "publishedAt": "2026-12-16",
-  "size": 100826420,
-  "sha256": "1fcfd610f9ed83a8baa3e69a5fe700ac9bc0ae31745f287ccc75fe705e219115",
+  "size": 100832763,
+  "sha256": "ab4a29c4cf0d1cee6ac423aa82ba4bf0b5cc0ea831237258f3965f915303fe3b",
   "required": false
 }
