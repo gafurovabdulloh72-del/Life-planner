@@ -172,3 +172,18 @@ test('mavjud yozuv o‘zgartirilsa manba o‘zgarmaydi', () => {
   assert.equal(db.tasks[0].source, undefined, 'ilovada yaratilgan yozuv o‘z holicha qoladi');
   assert.equal(db.tasks[0].done, true);
 });
+
+test('today param — kiritilgan "bugun" sana sifatida ishlatiladi (vaqt mintaqasi)', () => {
+  const db = fresh();
+  const tz = '2026-07-01'; // host emas, berilgan sana
+  applyAll(db, [{ kind: 'workout.add', title: 'Yugurish', duration: 30 }], { today: tz });
+  assert.equal(db.workouts[0].date, tz, 'default sana berilgan "today" bo‘lishi kerak');
+  applyAll(db, [{ kind: 'habit.log', match: 'Suv ichish' }], { today: tz });
+  assert.ok(db.habits[0].logs[tz] >= 1, 'odat berilgan kunga yozilishi kerak');
+});
+
+test('today param — op.date berilsa u ustun (today e’tiborsiz)', () => {
+  const db = fresh();
+  applyAll(db, [{ kind: 'workout.add', title: 'Suzish', duration: 20, date: '2026-07-05' }], { today: '2026-07-01' });
+  assert.equal(db.workouts[0].date, '2026-07-05');
+});

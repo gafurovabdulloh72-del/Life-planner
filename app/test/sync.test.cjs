@@ -56,13 +56,17 @@ test('base known, local changed, server unchanged -> push', () => {
   assert.equal(r.reason, 'local-newer');
 });
 
-test('base known, both changed -> push (local wins)', () => {
+test('base known, both changed -> merge (no data lost)', () => {
   const base = sync.hashData(Core.blank());
   const local = withTask();
   const serverData = Core.blank(); serverData.notes.push({ id: 'n1', title: 'Server note' });
   const r = sync.reconcile({ localData: local, baseHash: base, server: { data: serverData, updatedAt: 't' } });
-  assert.equal(r.action, 'push');
-  assert.equal(r.reason, 'conflict-local-wins');
+  assert.equal(r.action, 'merge');
+  assert.equal(r.reason, 'conflict-merge');
+  // Ikkala tomonning yozuvlari ham saqlanadi.
+  assert.equal(r.data.tasks.length, 1, 'mahalliy vazifa saqlandi');
+  assert.equal(r.data.notes.length, 1, 'server eslatmasi saqlandi');
+  assert.equal(r.dataHash, sync.hashData(r.data));
 });
 
 test('first sync (no base), local empty, server has data -> adopt', () => {
@@ -70,11 +74,63 @@ test('first sync (no base), local empty, server has data -> adopt', () => {
   assert.equal(r.action, 'adopt');
 });
 
-test('first sync (no base), local has data, server has data -> push', () => {
+test('first sync (no base), local has data, server has data -> merge (no data lost)', () => {
   const serverData = Core.blank(); serverData.notes.push({ id: 'n1', title: 'Server note' });
   const r = sync.reconcile({ localData: withTask(), baseHash: null, server: { data: serverData, updatedAt: 't' } });
-  assert.equal(r.action, 'push');
-  assert.equal(r.reason, 'first-local-wins');
+  assert.equal(r.action, 'merge');
+  assert.equal(r.reason, 'first-merge');
+  assert.equal(r.data.tasks.length, 1, 'mahalliy vazifa saqlandi');
+  assert.equal(r.data.notes.length, 1, 'server eslatmasi saqlandi');
+});
+
+test('first-merge: newer server item WINS over stale local item with same id', () => {
+  // Relogin/zaxiradan tiklash: mahalliy eskirgan, server yangi — server ustun.
+  const local = Core.blank(); local.tasks.push({ id: 't1', title: 'ESKI nom', date: '2026-12-15' });
+  const serverData = Core.blank(); serverData.tasks.push({ id: 't1', title: 'YANGI nom', date: '2026-12-15' });
+  const r = sync.reconcile({ localData: local, baseHash: null, server: { data: serverData, updatedAt: 't' } });
+  assert.equal(r.action, 'merge');
+  assert.equal(r.data.tasks.length, 1, 'bitta ID — nusxalanmaydi');
+  assert.equal(r.data.tasks[0].title, 'YANGI nom', 'server versiyasi qoladi');
+});
+
+test('first-merge: local-only item (offline add) is kept', () => {
+  const local = Core.blank();
+  local.tasks.push({ id: 't1', title: 'Server vazifa', date: '2026-12-15' });
+  local.notes.push({ id: 'offline', title: 'Oflayn eslatma' });
+  const serverData = Core.blank(); serverData.tasks.push({ id: 't1', title: 'Server vazifa', date: '2026-12-15' });
+  const r = sync.reconcile({ localData: local, baseHash: null, server: { data: serverData, updatedAt: 't' } });
+  assert.equal(r.data.notes.length, 1, 'oflayn qo‘shilgan eslatma yo‘qolmadi');
+});
+
+test('conflict-merge: local item WINS over server item with same id (active device)', () => {
+  const base = sync.hashData(Core.blank());
+  const local = Core.blank(); local.tasks.push({ id: 't1', title: 'MAHALLIY', date: '2026-12-15' });
+  const serverData = Core.blank(); serverData.tasks.push({ id: 't1', title: 'SERVER', date: '2026-12-15' });
+  const r = sync.reconcile({ localData: local, baseHash: base, server: { data: serverData, updatedAt: 't' } });
+  assert.equal(r.reason, 'conflict-merge');
+  assert.equal(r.data.tasks[0].title, 'MAHALLIY', 'joriy qurilma ustun');
+});
+
+test('merge: daily entries from both sides are combined', () => {
+  const local = Core.blank(); local.daily['2026-12-15'] = { water: 5 };
+  const serverData = Core.blank(); serverData.daily['2026-12-16'] = { water: 3 };
+  const r = sync.reconcile({ localData: local, baseHash: null, server: { data: serverData, updatedAt: 't' } });
+  assert.equal(r.data.daily['2026-12-15'].water, 5);
+  assert.equal(r.data.daily['2026-12-16'].water, 3);
+});
+
+test('merged data stays valid (Core.validate accepts it)', () => {
+  const local = Core.blank();
+  local.tasks.push({ id: 'a', title: 'A', date: '2026-12-15' });
+  local.notes.push({ id: 'b', title: 'B' });
+  const serverData = Core.blank();
+  serverData.tasks.push({ id: 'c', title: 'C', date: '2026-12-16' });
+  serverData.notes.push({ id: 'b', title: 'B server' });
+  const r = sync.reconcile({ localData: local, baseHash: null, server: { data: serverData, updatedAt: 't' } });
+  assert.doesNotThrow(() => Core.validate(JSON.parse(JSON.stringify(r.data))));
+  // Takror ID yo‘q.
+  const ids = r.data.notes.map((x) => x.id);
+  assert.equal(new Set(ids).size, ids.length, 'birlashmada takror ID yo‘q');
 });
 
 test('readMeta/writeMeta round-trips', () => {

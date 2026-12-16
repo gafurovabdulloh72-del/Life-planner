@@ -54,8 +54,8 @@ const COLLECTIONS = Core.collections;
 const int = (v) => Math.round(Number(v));
 const text = (v, max = 500) => String(v ?? '').trim().slice(0, max);
 
-function needDate(op, db) {
-  const d = op.date || Core.day();
+function needDate(op, today) {
+  const d = op.date || today || Core.day();
   if (!Core.validDate(d)) throw new Error(`Sana noto‘g‘ri: ${op.date}`);
   return d;
 }
@@ -69,7 +69,7 @@ function pushDailyNote(db, date, line) {
 /**
  * Bitta amalni bazaga qo'llaydi (ichki — belgi qo'yilmagan holda).
  */
-function applyOpInner(db, op) {
+function applyOpInner(db, op, today) {
   if (!op || typeof op !== 'object') throw new Error('Amal bo‘sh.');
   const kind = String(op.kind || '');
   if (!OP_KINDS.includes(kind)) throw new Error(`Noma’lum amal: ${kind}`);
@@ -83,7 +83,7 @@ function applyOpInner(db, op) {
       if (op.time) t.time = String(op.time);
       if (op.repeat && op.repeat !== 'none') {
         t.repeat = op.repeat;
-        t.date = t.date || Core.day();
+        t.date = t.date || today || Core.day();
         t.doneDates = [];
       }
       if (op.notes) t.notes = text(op.notes, 50000);
@@ -93,7 +93,7 @@ function applyOpInner(db, op) {
     }
 
     case 'task.done': {
-      const date = needDate(op, db);
+      const date = needDate(op, today);
       const candidates = db.tasks.filter(t => !t.date || Core.occurs(t, date) || t.date === date);
       const t = findByTitle(candidates.length ? candidates : db.tasks, op.match || op.title);
       if (!t) throw new Error(`"${op.match || op.title}" nomli vazifa topilmadi.`);
@@ -110,7 +110,7 @@ function applyOpInner(db, op) {
         id: Core.uid(),
         title,
         target: clamp(int(op.target || 1), 1, 100),
-        start: op.start && Core.validDate(op.start) ? op.start : Core.day(),
+        start: op.start && Core.validDate(op.start) ? op.start : (today || Core.day()),
         weekdays: (() => {
           const w = Array.isArray(op.weekdays) && op.weekdays.length
             ? [...new Set(op.weekdays.map(int))].filter(n => n >= 0 && n <= 6)
@@ -123,7 +123,7 @@ function applyOpInner(db, op) {
     }
 
     case 'habit.log': {
-      const date = needDate(op, db);
+      const date = needDate(op, today);
       let h = findByTitle(db.habits, op.match || op.title);
       let created = false;
       if (!h) {
@@ -138,7 +138,7 @@ function applyOpInner(db, op) {
       h.logs[date] = want;
       if (want === 0) delete h.logs[date];
       if (op.at) pushDailyNote(db, date, `${h.title}: ${op.at}`);
-      const streak = Core.streak(h, Core.day());
+      const streak = Core.streak(h, today || Core.day());
       return {
         ok: true,
         summary: `${h.title} — ${date} belgilandi${op.at ? ' (' + op.at + ')' : ''}` +
@@ -147,7 +147,7 @@ function applyOpInner(db, op) {
     }
 
     case 'daily.set': {
-      const date = needDate(op, db);
+      const date = needDate(op, today);
       const cur = { ...(db.daily[date] || {}) };
       const limits = { water: [0, 100], sleep: [0, 24], weight: [0, 500], mood: [0, 5] };
       const touched = [];
@@ -165,7 +165,7 @@ function applyOpInner(db, op) {
     }
 
     case 'transaction.add': {
-      const date = needDate(op, db);
+      const date = needDate(op, today);
       const type = op.type === 'income' ? 'income' : 'expense';
       const amount = int(op.amount);
       if (!Number.isFinite(amount) || amount < 1) throw new Error('Summani aniqlay olmadim.');
@@ -179,7 +179,7 @@ function applyOpInner(db, op) {
     }
 
     case 'workout.add': {
-      const date = needDate(op, db);
+      const date = needDate(op, today);
       const duration = clamp(int(op.duration || 30), 1, 1440);
       const title = text(op.title) || 'Mashg‘ulot';
       db.workouts.push({
@@ -192,7 +192,7 @@ function applyOpInner(db, op) {
     }
 
     case 'meal.add': {
-      const date = needDate(op, db);
+      const date = needDate(op, today);
       const title = text(op.title);
       if (!title) throw new Error('Ovqat nomi kerak.');
       const m = { id: Core.uid(), title, date, eaten: op.eaten === false ? false : true };
@@ -209,7 +209,7 @@ function applyOpInner(db, op) {
     }
 
     case 'book.log': {
-      const date = needDate(op, db);
+      const date = needDate(op, today);
       const b = findByTitle(db.books, op.match || op.title);
       if (!b) throw new Error(`"${op.match || op.title}" nomli kitob topilmadi.`);
       const pages = int(op.pages);
@@ -223,7 +223,7 @@ function applyOpInner(db, op) {
     }
 
     case 'journal.add': {
-      const date = needDate(op, db);
+      const date = needDate(op, today);
       const e = { id: Core.uid(), title: text(op.title) || date, date };
       for (const k of ['body', 'wins', 'gratitude', 'tomorrow']) if (op[k]) e[k] = text(op[k], 50000);
       if (!e.body && !e.wins && !e.gratitude && !e.tomorrow) throw new Error('Kundalik matni bo‘sh.');
@@ -253,7 +253,7 @@ function applyOpInner(db, op) {
     }
 
     case 'focus.add': {
-      const date = needDate(op, db);
+      const date = needDate(op, today);
       const minutes = clamp(int(op.minutes || 25), 1, 180);
       db.focusSessions.push({
         id: Core.uid(), title: text(op.label || op.title) || 'Fokus', date, minutes
@@ -297,9 +297,9 @@ function applyOpInner(db, op) {
  *
  * @returns {{ok:true, summary:string}} yoki xato tashlaydi.
  */
-export function applyOp(db, op, { source = 'telegram' } = {}) {
+export function applyOp(db, op, { source = 'telegram', today = Core.day() } = {}) {
   const before = Object.fromEntries(COLLECTIONS.map(k => [k, db[k].length]));
-  const result = applyOpInner(db, op);
+  const result = applyOpInner(db, op, today);
   const at = new Date().toISOString();
   for (const k of COLLECTIONS) {
     for (const r of db[k].slice(before[k])) {
@@ -311,10 +311,10 @@ export function applyOp(db, op, { source = 'telegram' } = {}) {
 }
 
 /** Amallar ro'yxatini ketma-ket qo'llaydi; xatolar yig'iladi, qolganlari davom etadi. */
-export function applyAll(db, ops) {
+export function applyAll(db, ops, { today = Core.day() } = {}) {
   const done = [], failed = [];
   for (const op of ops) {
-    try { done.push({ op, ...applyOp(db, op) }); }
+    try { done.push({ op, ...applyOp(db, op, { today }) }); }
     catch (e) { failed.push({ op, error: e.message }); }
   }
   return { done, failed };

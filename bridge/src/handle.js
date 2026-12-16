@@ -10,6 +10,7 @@ import { serverEnabled, confirmLink } from './server.js';
 import { interpret } from './interpret.js';
 import { applyAll } from './ops.js';
 import { dailyReport, weeklyReport } from './report.js';
+import { nowIn } from './schedule.js';
 import * as activity from './activity.js';
 import * as log from './log.js';
 
@@ -99,6 +100,8 @@ export async function handleText(cfg, state, raw, { transcribed = false, store =
   const st = store || makeLocalStore(cfg);
   const body = String(raw || '').trim();
   const cmd = body.toLowerCase().replace(/@\w+$/, '');
+  // "Bugun" har doim foydalanuvchi vaqt mintaqasida (host emas) hisoblanadi.
+  const today = nowIn(cfg.timezone).date;
 
   if (/^\/(start|yordam|help)$/.test(cmd)) return { text: HELP, parseMode: 'Markdown' };
   if (/^\/ulash(\s|$)/.test(cmd)) {
@@ -112,14 +115,14 @@ export async function handleText(cfg, state, raw, { transcribed = false, store =
     state.undoRef = null; state.lastBackup = '';
     return { text };
   }
-  if (/^\/bugun$/.test(cmd)) return { text: dailyReport(await st.read()), parseMode: 'Markdown' };
-  if (/^\/hafta$/.test(cmd)) return { text: weeklyReport(await st.read()), parseMode: 'Markdown' };
+  if (/^\/bugun$/.test(cmd)) return { text: dailyReport(await st.read(), today), parseMode: 'Markdown' };
+  if (/^\/hafta$/.test(cmd)) return { text: weeklyReport(await st.read(), today), parseMode: 'Markdown' };
   if (cmd.startsWith('/')) return { text: 'Bunday buyruq yo‘q. /yordam ni bosing.' };
   if (!body) return { text: 'Bo‘sh xabar.' };
 
   // 1) Bazani o'qiymiz (kontekst uchun), 2) modeldan amallarni olamiz, 3) saqlaymiz.
   const dbForContext = await st.read();
-  const parsed = await interpret(cfg, body, dbForContext);
+  const parsed = await interpret(cfg, body, dbForContext, { today });
 
   if (!parsed.ops.length) {
     activity.record(cfg, { voice: transcribed, text: body, question: parsed.question });
@@ -127,7 +130,7 @@ export async function handleText(cfg, state, raw, { transcribed = false, store =
     return { text: head + (parsed.question || 'Tushunmadim.'), parseMode: 'Markdown' };
   }
 
-  const { result, undoRef } = await st.commit(db => applyAll(db, parsed.ops));
+  const { result, undoRef } = await st.commit(db => applyAll(db, parsed.ops, { today }));
   if (result.done.length) {
     state.undoRef = undoRef;
     // Lokal rejimda eski imzо uchun yo'lni ham saqlaymiz.

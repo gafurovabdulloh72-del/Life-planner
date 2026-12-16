@@ -157,12 +157,33 @@ async function runSync() {
   }
   const meta = sync.readMeta(syncMetaFile);
   const server = { data: pull.json?.data ?? null, updatedAt: pull.json?.updatedAt ?? null };
-  const dec = sync.reconcile({ localData, baseHash: meta.baseHash || null, server });
+  let dec = sync.reconcile({ localData, baseHash: meta.baseHash || null, server });
+
+  // Server ma'lumotini mahalliy faylga yozishdan oldin (adopt/merge) yozuv
+  // navbatini kutamiz va faylni QAYTA o'qiymiz: pull davomida foydalanuvchi
+  // o'zgartirgan bo'lishi mumkin (yo'qolgan-yangilanish oynasi). Agar mahalliy
+  // o'zgargan bo'lsa — qarorni qayta hisoblaymiz (endi birlashtiriladi).
+  if (dec.action === 'adopt' || dec.action === 'merge') {
+    await writeChain;
+    let fresh;
+    try { fresh = read(); } catch { return; } // fayl buzilgan — keyingi siklda
+    if (sync.hashData(fresh) !== dec.localHash) {
+      localData = fresh;
+      dec = sync.reconcile({ localData, baseHash: meta.baseHash || null, server });
+    }
+  }
 
   if (dec.action === 'adopt') {
-    await writeChain;
     atomicWrite(server.data); // yozishdan oldin mahalliy zaxira oladi
     sync.writeMeta(syncMetaFile, { baseHash: dec.serverHash, baseUpdatedAt: server.updatedAt, lastSyncAt: Date.now() });
+    if (win && !win.isDestroyed()) win.webContents.send('data:external-change');
+  } else if (dec.action === 'merge') {
+    // Birlashtirilган ma'lumot: mahalliyga yozamiz VA serverga yuboramiz,
+    // ikkala tomon ham bir xil holatga keladi.
+    atomicWrite(dec.data); // yozishdan oldin mahalliy zaxira oladi
+    const put = await account.pushData(apiBase, session.token, dec.data);
+    if (!put.ok) throw Error(put.json?.error || 'Ma’lumotni yuborib bo‘lmadi.');
+    sync.writeMeta(syncMetaFile, { baseHash: dec.dataHash, baseUpdatedAt: put.json?.updatedAt || null, lastSyncAt: Date.now() });
     if (win && !win.isDestroyed()) win.webContents.send('data:external-change');
   } else if (dec.action === 'push') {
     const put = await account.pushData(apiBase, session.token, localData);
@@ -233,10 +254,14 @@ app.whenReady().then(() => {
 
   ipcMain.handle('auth:logout', safe(() => {
     session = null;
-    account.clearAccount(accountFile);
-    try { fs.unlinkSync(syncMetaFile); } catch {}
     stopSync();
     stopWatching();
+    account.clearAccount(accountFile);
+    try { fs.unlinkSync(syncMetaFile); } catch {}
+    // Mahalliy faylni tozalaymiz: sinxron metasiz qolgan eski ma'lumot keyingi
+    // kirishda (ayniqsa boshqa akkaunt bilan) serverdagi yangi ma'lumotni
+    // bosib ketmasin. Avval zaxira olinadi — hech narsa yo'qolmaydi.
+    try { atomicWrite(Core.blank(), true); } catch {}
     if (win) win.loadFile(path.join(__dirname,'ui/login.html'));
     return true;
   }));

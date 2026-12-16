@@ -1,6 +1,6 @@
 {
   "name": "life-planner-bridge",
-  "version": "1.0.10",
+  "version": "1.0.11",
   "private": true,
   "description": "Telegram ovozli xabar -> Life Planner ma'lumot bazasi ko'prigi",
   "type": "module",
