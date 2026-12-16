@@ -1059,6 +1059,44 @@ function remCfg(data) {
   };
 }
 
+const daysTo = (a, b) => Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 86400000);
+const isDate = (s) => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s);
+/** Byudjet/turkum/jamg'arma bo'yicha aqlli ogohlantirishlar (qisqa qatorlar). */
+function buildFinanceAlerts(data, today) {
+  const m = today.slice(0, 7);
+  const tx = Array.isArray(data.transactions) ? data.transactions : [];
+  const s = (data && data.settings) || {};
+  const spentByCat = {};
+  for (const t of tx) if (t.type === 'expense' && typeof t.date === 'string' && t.date.startsWith(m))
+    spentByCat[t.category || 'Boshqa'] = (spentByCat[t.category || 'Boshqa'] || 0) + (+t.amount || 0);
+  const expense = Object.values(spentByCat).reduce((a, b) => a + b, 0);
+  const lines = [];
+  const monthly = +s.monthlyBudget || 0;
+  if (monthly > 0) {
+    const pct = expense / monthly, p = Math.round(pct * 100);
+    if (expense > monthly) lines.push(`🔴 Oylik byudjet oshdi — ${p}% (${uzMoney(expense - monthly)} so‘m ortiqcha)`);
+    else if (pct >= 0.8) lines.push(`🟠 Oylik byudjet tugayapti — ${p}% (${uzMoney(monthly - expense)} so‘m qoldi)`);
+  }
+  const budgets = (s.budgets && typeof s.budgets === 'object') ? s.budgets : {};
+  for (const cat of Object.keys(budgets)) {
+    const b = +budgets[cat] || 0; if (b <= 0) continue;
+    const spent = spentByCat[cat] || 0, pct = spent / b, p = Math.round(pct * 100);
+    if (spent > b) lines.push(`🔴 ${cat}: byudjetdan oshdi — ${p}%`);
+    else if (pct >= 0.8) lines.push(`🟠 ${cat}: byudjet tugayapti — ${p}%`);
+  }
+  for (const g of (Array.isArray(data.savings) ? data.savings : [])) {
+    const target = +g.target || 0, current = +g.current || 0;
+    if (target <= 0 || current >= target || !isDate(g.date)) continue;
+    const savedPct = Math.round(current / target * 100);
+    if (today >= g.date) { lines.push(`🔴 Jamg‘arma «${g.title}»: muddat o‘tdi — ${savedPct}%`); continue; }
+    const start = (typeof g.createdAt === 'string' && isDate(g.createdAt.slice(0, 10))) ? g.createdAt.slice(0, 10) : today;
+    const total = daysTo(start, g.date); if (total <= 0) continue;
+    const timeFrac = Math.min(1, Math.max(0, daysTo(start, today)) / total);
+    if (timeFrac - current / target >= 0.2) lines.push(`🟠 Jamg‘arma «${g.title}»: rejadan orqada — ${savedPct}% (${daysTo(today, g.date)} kun qoldi)`);
+  }
+  return lines;
+}
+
 /** Ertalabki digest matni (aytadigan narsa bo'lmasa null). */
 function buildMorning(data, today, dom, cfg) {
   const tasks = Array.isArray(data.tasks) ? data.tasks : [];
@@ -1076,6 +1114,9 @@ function buildMorning(data, today, dom, cfg) {
     const pays = (Array.isArray(data.recurring) ? data.recurring : []).filter((p) => p.type === 'expense' && +p.dayOfMonth === dom);
     if (pays.length)
       parts.push('💳 Bugungi to‘lovlar:\n' + pays.slice(0, 6).map((p) => `• ${p.title} — ${uzMoney(p.amount)} so‘m`).join('\n'));
+    const fin = buildFinanceAlerts(data, today);
+    if (fin.length)
+      parts.push('💰 Moliya ogohlantirishlari:\n' + fin.slice(0, 6).map((l) => `• ${l}`).join('\n'));
   }
   const md = today.slice(5);
   const bdays = (Array.isArray(data.contacts) ? data.contacts : []).filter((c) => typeof c.birthday === 'string' && c.birthday.length >= 10 && c.birthday.slice(5) === md);

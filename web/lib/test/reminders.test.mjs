@@ -56,6 +56,21 @@ test('ertalab: vazifa + to‘lov + uchrashuv + kun rejasi bitta xabarda', async 
   assert.equal(tg.sent[0].chatId, '555');
 });
 
+test('ertalab: byudjet va jamg‘arma ogohlantirishlari qo‘shiladi', async () => {
+  const { db } = await setup((d) => {
+    d.settings.monthlyBudget = 1000000;
+    d.transactions = [{ id: Core.uid(), title: 'Xarid', type: 'expense', date: '2026-06-03', amount: 900000, category: 'Oziq-ovqat' }];
+    d.savings = [{ id: Core.uid(), title: 'Safar', target: 1000000, current: 50000, date: '2026-06-20', createdAt: '2026-01-01T00:00:00.000Z' }];
+  });
+  const tg = fakeTg();
+  const r = await runReminders({ db, tg, ai: null, at: MORNING, tz: 'UTC' });
+  assert.equal(r.sent, 1);
+  const txt = tg.sent[0].text;
+  assert.match(txt, /Moliya ogohlantirishlari/);
+  assert.match(txt, /Oylik byudjet tugayapti/);
+  assert.match(txt, /Safar/);
+});
+
 test('takror yubormaydi: ikkinchi chaqiruv bo‘sh', async () => {
   const { db } = await setup();
   const tg = fakeTg();

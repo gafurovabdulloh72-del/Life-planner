@@ -22,6 +22,27 @@ function monthList(m,n){return Array.from({length:n},(_,i)=>monthAdd(m,i-(n-1)))
 function catSpend(db,m,type='expense'){return db.transactions.filter(t=>t.type===type&&t.date?.startsWith(m)).reduce((a,t)=>(a[t.category||'Boshqa']=(a[t.category||'Boshqa']||0)+t.amount,a),{})}
 function budgetStatus(db,m){const s=db.settings||{};const budgets=s.budgets||{};const spentByCat=catSpend(db,m,'expense');const expense=Object.values(spentByCat).reduce((a,b)=>a+b,0);const byCat={};for(const cat of new Set([...Object.keys(budgets),...Object.keys(spentByCat)])){const b=+budgets[cat]||0;if(b<=0&&!spentByCat[cat])continue;byCat[cat]={budget:b,spent:spentByCat[cat]||0}}const monthlyBudget=+s.monthlyBudget||0;return {monthlyBudget,expense,remaining:monthlyBudget-expense,byCat}}
 function savingsTotal(db){const g=db.savings||[];return {saved:g.reduce((s,x)=>s+(+x.current||0),0),target:g.reduce((s,x)=>s+(+x.target||0),0)}}
+function daysBetween(a,b){return Math.round((date(b)-date(a))/86400000)}
+function financeAlerts(db,m,today){
+ m=m||day().slice(0,7);today=today||day();
+ const A=[];const bud=budgetStatus(db,m);
+ if(bud.monthlyBudget>0){const pct=bud.expense/bud.monthlyBudget,p=Math.round(pct*100);
+  if(bud.expense>bud.monthlyBudget)A.push({level:'danger',kind:'budget',title:'Oylik byudjet oshdi',detail:`${p}% sarflandi — ${bud.expense-bud.monthlyBudget} oshib ketdi`,pct:p});
+  else if(pct>=0.8)A.push({level:'warn',kind:'budget',title:'Oylik byudjet tugayapti',detail:`${p}% sarflandi — ${bud.remaining} qoldi`,pct:p});}
+ for(const cat of Object.keys(bud.byCat)){const b=bud.byCat[cat];if(!(b.budget>0))continue;const pct=b.spent/b.budget,p=Math.round(pct*100);
+  if(b.spent>b.budget)A.push({level:'danger',kind:'category',cat,title:`${cat}: byudjetdan oshdi`,detail:`${p}% — ${b.spent-b.budget} oshib ketdi`,pct:p});
+  else if(pct>=0.8)A.push({level:'warn',kind:'category',cat,title:`${cat}: byudjet tugayapti`,detail:`${p}% — ${b.budget-b.spent} qoldi`,pct:p});}
+ for(const g of (db.savings||[])){const target=+g.target||0,current=+g.current||0;if(target<=0||current>=target)continue;if(!validDate(g.date))continue;
+  const savedFrac=current/target,savedPct=Math.round(savedFrac*100);
+  if(today>=g.date){A.push({level:'danger',kind:'savings',id:g.id,title:`${g.title}: muddat o‘tdi`,detail:`${savedPct}% yig‘ilgan — ${target-current} yetishmadi`,pct:savedPct});continue;}
+  const start=(typeof g.createdAt==='string'&&validDate(g.createdAt.slice(0,10)))?g.createdAt.slice(0,10):today;
+  const total=daysBetween(start,g.date);if(total<=0)continue;const elapsed=Math.max(0,daysBetween(start,today)),timeFrac=Math.min(1,elapsed/total);
+  if(timeFrac-savedFrac>=0.2){const left=daysBetween(today,g.date);A.push({level:'warn',kind:'savings',id:g.id,title:`${g.title}: rejadan orqada`,detail:`${savedPct}% yig‘ilgan, muddatning ${Math.round(timeFrac*100)}% o‘tdi — ${left} kun qoldi`,pct:savedPct});}}
+ for(const r of (db.recurring||[])){const dom=+r.dayOfMonth;if(!(dom>=1))continue;if((db.transactions||[]).some(t=>t.recurringId===r.id&&String(t.date||'').startsWith(m)))continue;
+  const[y,mo]=m.split('-').map(Number);const lastDay=new Date(y,mo,0).getDate();const dd=Math.min(dom,lastDay);const payDate=`${m}-${String(dd).padStart(2,'0')}`;
+  if(payDate<today)continue;const left=daysBetween(today,payDate);if(left>5)continue;
+  const inc=r.type==='income';A.push({level:inc?'info':'warn',kind:'recurring',id:r.id,title:`${inc?'Daromad':'To‘lov'}: ${r.title}`,detail:left===0?`bugun — ${r.amount}`:`${left} kundan so‘ng (${dd}-kun) — ${r.amount}`,amount:r.amount,days:left});}
+ const order={danger:0,warn:1,info:2};return A.sort((a,b)=>order[a.level]-order[b.level]);}
 function validDate(s){if(typeof s!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(s))return false;const d=date(s);return !isNaN(d)&&day(d)===s}
 function validate(db){
 const fail=m=>{throw Error(m)};
@@ -95,5 +116,5 @@ if(db.settings.currency!=='UZS')fail('Bu versiyada so‘m ishlatiladi.');
 if(typeof db.focus.running!=='boolean'||!num(db.focus.remaining,0,10800)||!num(db.focus.duration,1,180)||(db.focus.running&&!num(db.focus.endAt,1,1e15))||!str(db.focus.label,500))fail('Taymer noto‘g‘ri.');
 return db;
 }
-return {collections,uid,day,date,add,week,days,blank,occurs,completed,toggleTask,scheduled,habitDone,streak,daily,dayStats,monthStats,monthAdd,monthList,catSpend,budgetStatus,savingsTotal,validate,validDate};
+return {collections,uid,day,date,add,week,days,blank,occurs,completed,toggleTask,scheduled,habitDone,streak,daily,dayStats,monthStats,monthAdd,monthList,catSpend,budgetStatus,savingsTotal,financeAlerts,daysBetween,validate,validDate};
 });
