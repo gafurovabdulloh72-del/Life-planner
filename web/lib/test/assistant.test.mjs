@@ -292,6 +292,14 @@ test('sxema: loyihaga bog‘langan vazifa (projectId) Core.validate dan o‘tadi
   assert.doesNotThrow(() => Core.validate(db));
 });
 
+test('sxema: kitobga bog‘langan o‘qish vazifasi (bookId) Core.validate dan o‘tadi', () => {
+  const db = Core.blank();
+  const bid = Core.uid();
+  db.books.push({ id: bid, title: 'Atomic Habits', total: 300, current: 0, status: 'reading', logs: [] });
+  db.tasks.push({ id: Core.uid(), title: 'O‘qish: Atomic Habits (~20 bet/kun)', date: Core.day(), repeat: 'daily', until: Core.add(Core.day(), 15), done: false, doneDates: [], bookId: bid, category: 'personal' });
+  assert.doesNotThrow(() => Core.validate(db));
+});
+
 test('sxema: haftalik tahlil (daily.weekReview) Core.validate dan o‘tadi', () => {
   const db = Core.blank();
   const ws = Core.week(Core.day());

@@ -69,6 +69,7 @@ for(const k of collections){
   for(const n of ['done','eaten','pinned','settled','active'])if(r[n]!==undefined&&typeof r[n]!=='boolean')fail(k+': holat noto‘g‘ri.');
   if(r.projectId&&!safeId(r.projectId))fail('Loyiha ID noto‘g‘ri.');
   if(r.goalId&&!safeId(r.goalId))fail('Maqsad ID noto‘g‘ri.');
+  if(r.bookId&&!safeId(r.bookId))fail('Kitob ID noto‘g‘ri.');
   if(['workouts','meals','transactions','journal','focusSessions'].includes(k)&&!validDate(r.date))fail(k+': sana kerak.');
   if(k==='tasks'){
    if(r.repeat&&!['none','daily','weekdays','weekly'].includes(r.repeat))fail('Takrorlash noto‘g‘ri.');
