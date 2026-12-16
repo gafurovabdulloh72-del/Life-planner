@@ -45,3 +45,5 @@
 .theme-dots{display:flex;align-items:center}
 .theme-dot{width:22px;height:22px;border-radius:50%;border:1.5px solid #ffffff22;flex:0 0 auto}
 .theme-dot.small{width:15px;height:15px;margin-left:-7px}
+
+.field .other-input{margin-top:9px}
