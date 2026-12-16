@@ -43,9 +43,15 @@ contextBridge.exposeInMainWorld('desktop', {
   },
   // Yangilanish
   updateState: () => ipcRenderer.invoke('update:state'),
+  updatePhase: () => ipcRenderer.invoke('update:phase'),
   checkUpdate: () => ipcRenderer.invoke('update:check'),
+  downloadUpdate: () => ipcRenderer.invoke('update:download'),
+  installUpdate: () => ipcRenderer.invoke('update:install'),
   openUpdate: () => ipcRenderer.invoke('update:open'),
   onUpdateAvailable: (cb) => {
     ipcRenderer.on('update:available', (_e, info) => cb(info));
+  },
+  onUpdatePhase: (cb) => {
+    ipcRenderer.on('update:phase', (_e, p) => cb(p));
   }
 });

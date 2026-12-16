@@ -163,7 +163,7 @@ async function exportBackup(){await saving;if(window.desktop){try{if(await windo
 let pendingImport=null;
 async function importBackup(){try{let data;if(window.desktop)data=await window.desktop.import();else data=await new Promise((resolve,reject)=>{const input=document.createElement('input');input.type='file';input.accept='.json,application/json';input.onchange=async()=>{try{const f=input.files[0];if(!f){resolve(null);return}if(f.size>30*1024*1024)throw Error('Fayl 30 MB dan katta.');resolve(JSON.parse(await f.text()))}catch(e){reject(e)}};input.addEventListener('cancel',()=>resolve(null));input.click()});if(!data)return;C.validate(data);pendingImport=data;modal('Zaxiradan tiklash',`<div class="modal-body"><p class="detail-text">Tanlangan nusxada ${data.tasks.length} vazifa, ${data.projects.length} loyiha va ${data.notes.length} qayd bor. Joriy ma’lumotlar ushbu nusxa bilan almashtiriladi.</p><p class="muted small mt">Hozirgi nusxani saqlab qo‘ymoqchi bo‘lsangiz, avval Eksport tugmasidan foydalaning.</p></div>`,btn('Bekor qilish','modal-close')+btn('Avval eksport','export','download')+btn('Tiklash','import-confirm','upload','primary'));}catch(e){toast('Nusxani ochib bo‘lmadi: '+e.message,false,true)}}
 async function restoreBackup(){if(!pendingImport)return;const incoming=pendingImport;try{C.validate(incoming);await saving;if(window.desktop)await window.desktop.restore(incoming);else{localStorage.setItem('life-planner-before-import',JSON.stringify(db));localStorage.setItem('life-planner-v1',JSON.stringify(incoming))}db=incoming;readOnly=false;errorMessage='';pendingImport=null;undoAction=null;closeModal();render();toast('Ma’lumotlar tiklandi.')}catch(e){toast('Tiklash amalga oshmadi: '+e.message,false,true)}}
-async function action(a,el){const id=el?.dataset?.id,type=el?.dataset?.type,value=el?.dataset?.value;if(a!=='profile-menu')closeProfileMenu();if(a==='profile-menu'){openProfileMenu();return}if(a==='telegram'){openTelegramModal();return}if(a==='telegram-disconnect'){const tg=window.desktop&&window.desktop.telegram;if(tg){try{await tg.disconnect();toast('Telegram bot uzildi.')}catch(e){toast('Uzilmadi: '+e.message,false,true)}await paintTg()}return}if(a==='telegram-ai-clear'){const tg=window.desktop&&window.desktop.telegram;if(tg){try{await tg.setAi('','','');toast('AI o‘chirildi.')}catch(e){toast('O‘chmadi: '+e.message,false,true)}await paintTg()}return}if(a==='update-open'){return window.desktop?.openUpdate().then(()=>toast('Yuklab olish sahifasi brauzerda ochildi.')).catch(e=>toast('Ochib bo\u2018lmadi: '+e.message,false,true))}if(a==='update-dismiss'){dismissUpdate();return}
+async function action(a,el){const id=el?.dataset?.id,type=el?.dataset?.type,value=el?.dataset?.value;if(a!=='profile-menu')closeProfileMenu();if(a==='profile-menu'){openProfileMenu();return}if(a==='telegram'){openTelegramModal();return}if(a==='telegram-disconnect'){const tg=window.desktop&&window.desktop.telegram;if(tg){try{await tg.disconnect();toast('Telegram bot uzildi.')}catch(e){toast('Uzilmadi: '+e.message,false,true)}await paintTg()}return}if(a==='telegram-ai-clear'){const tg=window.desktop&&window.desktop.telegram;if(tg){try{await tg.setAi('','','');toast('AI o‘chirildi.')}catch(e){toast('O‘chmadi: '+e.message,false,true)}await paintTg()}return}if(a==='update-install'){if(!window.desktop?.installUpdate)return;window.desktop.installUpdate().catch(e=>{if(!/Bekor/.test(e.message||''))toast('O\u2018rnatib bo\u2018lmadi: '+e.message,false,true)});return}if(a==='update-download'||a==='update-retry'){window.desktop?.downloadUpdate?.().catch(e=>toast('Yuklab bo\u2018lmadi: '+e.message,false,true));return}if(a==='update-open'){return window.desktop?.openUpdate().then(()=>toast('Yuklab olish sahifasi brauzerda ochildi.')).catch(e=>toast('Ochib bo\u2018lmadi: '+e.message,false,true))}if(a==='update-dismiss'){dismissUpdate();return}
 if(a==='sync-now'){if(window.desktop&&window.desktop.syncNow){window.desktop.syncNow();toast('Sinxronlanmoqda…')}return}if(a==='logout'){if(window.desktop&&window.desktop.auth)window.desktop.auth.logout();return}if(a==='open-settings'){openSettingsModal(el?.dataset.section);return}if(a==='settings-nav'){switchSettingsSection(el?.dataset.section);return}if(a==='theme-set'){const id=el?.dataset.theme;if(THEMES[id]){db.settings.theme=id;applyTheme(id);commit('Rang mavzusi o‘zgartirildi.');switchSettingsSection('appearance')}return}if(a.startsWith('nav:')){setPage(a.slice(4));return}if(a.startsWith('new:')){if(el?.dataset.date)selected=el.dataset.date;openEditor(a.slice(4),'',el?.dataset.kind?{type:el.dataset.kind}:{});return}
 switch(a){case'modal-close':closeModal();break;case'mobile-nav':$('.sidebar').classList.toggle('open');break;case'edit':openEditor(type,id);break;case'delete':confirmDelete(type,id);break;case'delete-confirm':executeDelete(type,id);break;case'undo':if(undoAction){undoAction();undoAction=null;$('#toasts').innerHTML=''}break;
 case'select-day':selected=el.dataset.date;render();break;case'day-prev':selected=C.add(selected,-1);render();break;case'day-next':selected=C.add(selected,1);render();break;case'day-today':selected=C.day();render();break;case'journal-day':selected=el.dataset.date;render();break;
@@ -243,11 +243,12 @@ document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLower
 async function init(){if(window.desktop&&window.desktop.auth){try{const s=await window.desktop.auth.status();accountUser=s&&s.user||null}catch{}}if(window.desktop&&window.desktop.onSyncStatus){try{syncInfo=await window.desktop.syncStatus()}catch{}window.desktop.onSyncStatus(s=>{syncInfo=s;updateSyncLine()})}try{if(window.desktop){const result=await window.desktop.load();if(result.error)throw Error(result.error);db=C.validate(result.data)}else{const stored=localStorage.getItem('life-planner-v1');if(stored)db=C.validate(JSON.parse(stored))}}catch(e){readOnly=true;errorMessage='Saqlangan ma’lumotni ochib bo‘lmadi. Sozlamalardan zaxirangizni tiklang. '+e.message;db=C.blank();db.settings.onboarded=true}applyTheme(db.settings&&db.settings.theme);render();if(!db.settings.onboarded)onboard();if(db.focus.running&&timerSeconds()<=0&&!readOnly)finishFocus(true);setInterval(()=>{timerPaint();if(db.focus.running&&timerSeconds()<=0&&!readOnly)finishFocus(true)},1000);
 if(window.desktop?.onExternalChange)window.desktop.onExternalChange(()=>reloadFromDisk());
  if(window.desktop?.onMigrated)window.desktop.onMigrated(from=>toast(`Ma\u2019lumotlaringiz \u201c${from}\u201d dan ko\u2018chirildi.`));
- if(window.desktop?.onUpdateAvailable){window.desktop.onUpdateAvailable(info=>showUpdate(info));window.desktop.updateState?.().then(i=>i&&showUpdate(i)).catch(()=>{})}}
+ if(window.desktop?.onUpdateAvailable){window.desktop.onUpdateAvailable(info=>showUpdate(info));window.desktop.updateState?.().then(i=>i&&showUpdate(i)).catch(()=>{})}
+ if(window.desktop?.onUpdatePhase){window.desktop.onUpdatePhase(p=>{updatePhase=p;paintUpdateBar()});window.desktop.updatePhase?.().then(p=>{if(p){updatePhase=p;paintUpdateBar()}}).catch(()=>{})}}
 
 /* --- Yangilanish ogohlantirishi ---
    Tarmoqni asosiy jarayon kuzatadi; bu yer faqat xabarni ko'rsatadi. */
-let updateInfo=null;
+let updateInfo=null,updatePhase=null;
 function showUpdate(info){
  if(!info||!info.version)return;
  if(!info.required&&localStorage.getItem('life-planner-skip-version')===info.version)return;
@@ -263,15 +264,40 @@ function paintUpdateBar(){
  const host=$('#update-bar');
  if(!host)return;
  if(!updateInfo){host.innerHTML='';return}
- const i=updateInfo;
+ const i=updateInfo,ph=updatePhase||{phase:'idle'};
+ // Faqat Mac ilovasi o'zini yangilay oladi; web yoki boshqa holatda saytga yo'naltiramiz.
+ const self=!!(window.desktop&&window.desktop.installUpdate);
+ let right,line,prog='';
+ if(!self){
+  right=btn('Yuklab olish','update-open','upload','primary small');
+  line=i.notes?esc(String(i.notes).slice(0,160)):('Hozirgi versiya: '+esc(i.currentVersion||''));
+ }else if(ph.phase==='downloading'){
+  const pct=Math.max(0,Math.min(100,Math.round((ph.progress||0)*100)));
+  right=btn('Yuklab olinmoqda… '+pct+'%','update-busy','','primary small','disabled');
+  line='Yangilanish fon rejimida yuklab olinmoqda.';
+  prog=`<div class="update-prog"><span style="width:${pct}%"></span></div>`;
+ }else if(ph.phase==='ready'){
+  right=btn('O‘rnatish va qayta ishga tushirish','update-install','check','primary small');
+  line='Tayyor. Bir bosishda o‘rnatiladi — bir marta Mac parolingiz so‘raladi, so‘ng ilova o‘zi qayta ochiladi.';
+ }else if(ph.phase==='installing'){
+  right=btn('O‘rnatilmoqda…','update-busy','','primary small','disabled');
+  line='Ilova yangilanmoqda va hozir qayta ishga tushadi…';
+ }else if(ph.phase==='error'){
+  right=btn('Qayta urinish','update-retry','refresh','primary small')+' '+btn('Saytdan','update-open','upload','small');
+  line=esc(ph.message||'Yuklab bo‘lmadi.');
+ }else{
+  right=btn('Hozir yuklab olish','update-download','upload','primary small');
+  line=i.notes?esc(String(i.notes).slice(0,160)):'Yangi versiya tayyorlanmoqda…';
+ }
  host.innerHTML=`<div class="update-bar${i.required?' required':''}" role="status">
   <span class="update-dot"></span>
   <div class="update-text">
-    <strong>Yangi versiya ${esc(i.version)} chiqdi</strong>
-    ${i.notes?`<small>${esc(String(i.notes).slice(0,160))}</small>`:`<small>Hozirgi versiya: ${esc(i.currentVersion||'')}</small>`}
+    <strong>Yangi versiya ${esc(i.version)} ${ph.phase==='ready'?'tayyor':'chiqdi'}</strong>
+    <small>${line}</small>
+    ${prog}
   </div>
-  ${btn('Yuklab olish','update-open','upload','primary small')}
-  ${i.required?'':ib('close','update-dismiss','Keyinroq')}
+  ${right}
+  ${(i.required||ph.phase==='installing')?'':ib('close','update-dismiss','Keyinroq')}
  </div>`;
 }
 
