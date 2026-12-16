@@ -1,4 +1,4 @@
-import { telegramConnectBot, telegramBotStatus, telegramDisconnectBot } from '../../lib/handlers.mjs';
+import { telegramConnectBot, telegramBotStatus, telegramDisconnectBot, telegramSetAi } from '../../lib/handlers.mjs';
 import { getToken, readBody, send, withDb, preflight, requireSecret, SECRET } from '../_lib.mjs';
 import { makeTg } from './_tg.mjs';
 
@@ -29,6 +29,11 @@ export default async function handler(req, res) {
   if (op === 'disconnect') {
     if (req.method !== 'POST') return send(res, { status: 405, json: { error: 'POST kerak.' } });
     return send(res, await withDb(db => telegramDisconnectBot({ db, token, secret: SECRET(), tg: makeTg() })));
+  }
+  if (op === 'ai') {
+    if (req.method !== 'POST') return send(res, { status: 405, json: { error: 'POST kerak.' } });
+    const body = await readBody(req);
+    return send(res, await withDb(db => telegramSetAi({ db, token, secret: SECRET(), body })));
   }
   send(res, { status: 404, json: { error: 'Noma’lum amal.' } });
 }
