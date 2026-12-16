@@ -509,6 +509,138 @@ export async function telegramSetAi({ db, token, secret, body }) {
   } };
 }
 
+/* ====================== Ilova ichidagi AI yordamchi ====================== */
+
+/** Suzuvchi yordamchi qo'llay oladigan amal turlari (ilova tomonda bajariladi). */
+export const ASSISTANT_ACTION_TYPES = [
+  'add_task', 'complete_task', 'add_expense', 'add_income', 'add_note', 'log_habit',
+  'set_water', 'add_water', 'set_sleep', 'set_weight', 'set_mood',
+  'add_workout', 'add_meal', 'add_goal', 'add_book', 'add_project', 'add_contact', 'start_focus'
+];
+
+/** Har bir bo'lim uchun yordamchiga qisqa yo'nalish. */
+const SECTION_HINTS = {
+  today: 'Bugungi reja: ochiq vazifalar, suv, odatlar. Kunni tartibga sol, ustuvorlik ber.',
+  tasks: 'Vazifalar. Kunni rejalashtir, ustuvorlik va vaqt taqsimotida yordam ber.',
+  calendar: 'Taqvim. Kelgusi rejalar va muddatlar bo‘yicha maslahat ber.',
+  focus: 'Fokus (Pomodoro). Diqqatni jamlash bo‘yicha maslahat; start_focus bilan taymerni sozla.',
+  projects: 'Loyihalar. Bosqichlar, keyingi qadam va muddat bo‘yicha yordam ber.',
+  goals: 'Maqsadlar. Aniq, o‘lchovli qadamlarga bo‘lishda yordam ber.',
+  habits: 'Odatlar. Barqarorlik va streak bo‘yicha maslahat; log_habit bilan belgila.',
+  workouts: 'Sport. Mashg‘ulot rejasi tuz va add_workout bilan qo‘sh.',
+  meals: 'Ovqatlanish. Kaloriya/protein bo‘yicha maslahat; add_meal bilan qayd et.',
+  health: 'Uyqu va holat. Uyqu, vazn, kayfiyat bo‘yicha maslahat ber.',
+  books: 'Kitoblar. O‘qish rejasi va tavsiyalar ber.',
+  transactions: 'Moliya. Xarajatlarni tahlil qil, byudjet bo‘yicha maslahat ber.',
+  journal: 'Kundalik. Mulohaza yuritishda yordam ber.',
+  notes: 'Qaydlar. G‘oyalarni tartibga solishda yordam ber.',
+  contacts: 'Yaqinlar. Aloqani uzmaslik bo‘yicha maslahat ber.',
+  review: 'Haftalik tahlil. Haftani sarhisob qilishda yordam ber.'
+};
+
+function assistantSystemPrompt(section, sectionTitle, today) {
+  const hint = SECTION_HINTS[section] || 'Umumiy yordam ber.';
+  return [
+    'Sen Life Planner ilovasi ichidagi suzuvchi AI yordamchisan. Foydalanuvchi o‘zbekcha yozadi.',
+    `Hozir foydalanuvchi "${sectionTitle}" bo‘limida. ${hint}`,
+    `Bugungi sana: ${today} (Asia/Tashkent).`,
+    '',
+    'Vazifang: shu bo‘lim bo‘yicha aniq, foydali maslahat yoki tahlil ber VA kerak bo‘lsa ilovada amal bajar.',
+    'Javob iliq, qisqa va aniq o‘zbekcha bo‘lsin — uzundan-uzoq emas.',
+    '',
+    'FAQAT JSON qaytar, boshqa hech narsa yozma. Format:',
+    '{"reply":"<o‘zbekcha javob>","actions":[...]}',
+    'Amal kerak bo‘lmasa actions bo‘sh ro‘yxat bo‘lsin. Faqat foydalanuvchi so‘ragan yoki aniq nazarda tutgan amalni yoz.',
+    '',
+    'Amal turlari:',
+    '- {"type":"add_task","title":"...","date":"YYYY-MM-DD"?,"time":"HH:MM"?}',
+    '- {"type":"complete_task","title":"..."}',
+    '- {"type":"add_expense","amount":<son>,"title":"...","category":"..."}',
+    '- {"type":"add_income","amount":<son>,"title":"...","category":"..."}',
+    '- {"type":"add_note","text":"..."}',
+    '- {"type":"log_habit","name":"<odat nomi>"}',
+    '- {"type":"set_water","cups":<son>} yoki {"type":"add_water","cups":<son>}',
+    '- {"type":"set_sleep","hours":<son>} | {"type":"set_weight","kg":<son>} | {"type":"set_mood","value":<1..5>}',
+    '- {"type":"add_workout","title":"...","duration":<daqiqa>,"kind":"..."?}',
+    '- {"type":"add_meal","title":"...","calories":<son>?,"protein":<son>?,"mealType":"..."?}',
+    '- {"type":"add_goal","title":"...","target":<son>?,"unit":"..."?}',
+    '- {"type":"add_book","title":"...","author":"..."?,"total":<son>?}',
+    '- {"type":"add_project","title":"...","status":"active|paused|done"?}',
+    '- {"type":"add_contact","title":"...","relation":"..."?,"phone":"..."?}',
+    '- {"type":"start_focus","minutes":<son>?,"label":"..."?}',
+    '',
+    'Pul: "170.000 so‘m"=170000, "15 ming"=15000, "2 mln"=2000000. amount — butun son (so‘m).',
+    'Misol: Sport bo‘limida "yugurishni boshlamoqchiman" desa — qisqa reja ber va add_workout taklif qil; Moliya bo‘limida berilgan xarajatlarni tahlil qil.'
+  ].join('\n');
+}
+
+/** Mijozdan/AI'dan kelgan amallarni tozalaydi (ilova tomonda qo'llanadi). */
+function sanitizeAssistantActions(actions) {
+  if (!Array.isArray(actions)) return [];
+  const out = [];
+  for (const a of actions.slice(0, 8)) {
+    if (!a || typeof a !== 'object') continue;
+    const type = String(a.type || '');
+    if (!ASSISTANT_ACTION_TYPES.includes(type)) continue;
+    const clean = { type };
+    for (const [k, v] of Object.entries(a)) {
+      if (k === 'type') continue;
+      if (typeof v === 'number' && Number.isFinite(v)) clean[k] = v;
+      else if (typeof v === 'string') clean[k] = v.slice(0, 500);
+    }
+    out.push(clean);
+  }
+  return out;
+}
+
+/**
+ * Ilova ichidagi suzuvchi yordamchi. Foydalanuvchining saqlangan AI kaliti bilan
+ * ishlaydi (Telegram bot kaliti bilan bir xil). Server amallarni BAJARMAYDI —
+ * faqat {reply, actions} qaytaradi; amallarni ilovaning o'zi qo'llaydi.
+ */
+export async function assistantChat({ db, token, secret, body, ai }) {
+  const user = await authUser({ db, token, secret });
+  if (!user) return { status: 401, json: { error: 'Tizimga kiring.' } };
+  const bot = await db.getBotByUser(user.id);
+  if (!bot || !bot.ai_api_key)
+    return { status: 200, json: { ok: false, needsKey: true,
+      reply: 'AI yordamchi hali ulanmagan. Profil menyusi → Telegram bot → AI bo‘limidan provayder va API kalitingizni kiriting.' } };
+  if (!ai) return { status: 500, json: { ok: false, error: 'AI mavjud emas.' } };
+
+  const message = String(body?.message || '').trim().slice(0, 4000);
+  if (!message) return { status: 400, json: { ok: false, error: 'Xabar bo‘sh.' } };
+  const section = String(body?.section || 'today').slice(0, 40);
+  const sectionTitle = String(body?.sectionTitle || section).slice(0, 80);
+  const context = String(body?.context || '').slice(0, 4000);
+  const history = Array.isArray(body?.history) ? body.history.slice(-6).map((h) => ({
+    role: h && h.role === 'ai' ? 'ai' : 'user',
+    text: String((h && h.text) || '').slice(0, 1500)
+  })) : [];
+
+  const today = todayIn('Asia/Tashkent');
+  const { provider, model } = botAi(bot);
+
+  const convo = history.map((h) => (h.role === 'ai' ? 'Yordamchi' : 'Foydalanuvchi') + ': ' + h.text).join('\n');
+  const userMsg = [
+    context ? 'Joriy bo‘lim ma‘lumoti:\n' + context : '',
+    convo ? 'Suhbat tarixi:\n' + convo : '',
+    'Foydalanuvchi: ' + message
+  ].filter(Boolean).join('\n\n');
+
+  const res = await ai.interpret({ provider, apiKey: bot.ai_api_key, model,
+    system: assistantSystemPrompt(section, sectionTitle, today), user: userMsg });
+  if (!res || !res.ok)
+    return { status: 200, json: { ok: false,
+      reply: 'AI xatosi: ' + ((res && res.error) || 'noma’lum') + '. Sozlamalardan AI provayderi/kalitini tekshiring.' } };
+
+  const parsed = parseAiJson(res.text);
+  if (!parsed)
+    return { status: 200, json: { ok: true, reply: (res.text || 'Tushunmadim.').slice(0, 4000), actions: [] } };
+  const reply = String(parsed.reply || '').trim().slice(0, 4000) || 'Tayyor.';
+  const actions = sanitizeAssistantActions(parsed.actions);
+  return { status: 200, json: { ok: true, reply, actions } };
+}
+
 /** Dastur: foydalanuvchining shaxsiy botini ulaydi (token + webhook). */
 export async function telegramConnectBot({ db, token, secret, body, tg, origin }) {
   const user = await authUser({ db, token, secret });

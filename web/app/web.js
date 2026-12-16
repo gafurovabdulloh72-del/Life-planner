@@ -232,6 +232,22 @@
       }
     },
 
+    // --- Ilova ichidagi suzuvchi AI yordamchi (saqlangan AI kaliti bilan) ---
+    async assistant(payload) {
+      const p = payload && typeof payload === 'object' ? payload : {};
+      try {
+        return await tgApi('/api/assistant', { method: 'POST', body: {
+          message: String(p.message || ''),
+          section: String(p.section || 'today'),
+          sectionTitle: String(p.sectionTitle || ''),
+          context: String(p.context || ''),
+          history: Array.isArray(p.history) ? p.history.slice(-6) : []
+        } });
+      } catch (e) {
+        return { ok: false, reply: 'Serverga ulanib bo‘lmadi. Internetni tekshiring.' };
+      }
+    },
+
     // --- Sinxron ---
     async syncStatus() { return sync; },
     async syncNow() { await checkRemote(true); },

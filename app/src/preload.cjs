@@ -27,6 +27,8 @@ contextBridge.exposeInMainWorld('desktop', {
     disconnect: () => ipcRenderer.invoke('telegram:disconnect'),
     setAi: (apiKey, model, provider) => ipcRenderer.invoke('telegram:set-ai', apiKey, model, provider)
   },
+  // Ilova ichidagi suzuvchi AI yordamchi (tarmoq asosiy jarayonda; kalit serverda).
+  assistant: (payload) => ipcRenderer.invoke('assistant:chat', payload),
   // Server bilan sinxronizatsiya holati
   syncStatus: () => ipcRenderer.invoke('sync:status'),
   syncNow: () => ipcRenderer.invoke('sync:now'),

@@ -1,6 +1,7 @@
-import { telegramConnectBot, telegramBotStatus, telegramDisconnectBot, telegramSetAi } from '../../lib/handlers.mjs';
+import { telegramConnectBot, telegramBotStatus, telegramDisconnectBot, telegramSetAi, assistantChat } from '../../lib/handlers.mjs';
 import { getToken, readBody, send, withDb, preflight, requireSecret, SECRET } from '../_lib.mjs';
 import { makeTg } from './_tg.mjs';
+import { makeAi } from './_ai.mjs';
 
 /**
  * Shaxsiy bot endpointlari (bitta funksiya, Hobby reja 12-funksiya limiti uchun).
@@ -34,6 +35,11 @@ export default async function handler(req, res) {
     if (req.method !== 'POST') return send(res, { status: 405, json: { error: 'POST kerak.' } });
     const body = await readBody(req);
     return send(res, await withDb(db => telegramSetAi({ db, token, secret: SECRET(), body })));
+  }
+  if (op === 'assistant') {
+    if (req.method !== 'POST') return send(res, { status: 405, json: { error: 'POST kerak.' } });
+    const body = await readBody(req);
+    return send(res, await withDb(db => assistantChat({ db, token, secret: SECRET(), body, ai: makeAi() })));
   }
   send(res, { status: 404, json: { error: 'Noma’lum amal.' } });
 }
