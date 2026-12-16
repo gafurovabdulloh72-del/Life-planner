@@ -8,6 +8,7 @@ import { handleText, undo } from '../src/handle.js';
 import { normalize } from '../src/interpret.js';
 import { dailyReport, weeklyReport } from '../src/report.js';
 import { loadConfig } from '../src/config.js';
+import { nowIn } from '../src/schedule.js';
 
 function env() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ld-h-'));
@@ -42,7 +43,10 @@ test('noma’lum buyruq', async () => {
 test('/bugun hisobot beradi', async () => {
   const { cfg, state } = env();
   const db = Core.blank();
-  db.tasks.push({ id: 't1', title: 'Ish', date: Core.day(), done: true, completedAt: Core.day() });
+  // Hisobot cfg.timezone (Asia/Tashkent) kunini ishlatadi; sinov UTC'da
+  // ishlaganda Core.day() tungi yarimda mos kelmaydi — bir xil kunni olamiz.
+  const today = nowIn(cfg.timezone).date;
+  db.tasks.push({ id: 't1', title: 'Ish', date: today, done: true, completedAt: today });
   write(cfg.dataFile, cfg.backupDir, db);
   const r = await handleText(cfg, state, '/bugun');
   assert.match(r.text, /kunlik hisobot/);
