@@ -70,6 +70,7 @@ for(const k of collections){
   if(r.projectId&&!safeId(r.projectId))fail('Loyiha ID noto‘g‘ri.');
   if(r.goalId&&!safeId(r.goalId))fail('Maqsad ID noto‘g‘ri.');
   if(r.bookId&&!safeId(r.bookId))fail('Kitob ID noto‘g‘ri.');
+  if(r.recurringId&&!safeId(r.recurringId))fail('Takroriy to‘lov ID noto‘g‘ri.');
   if(r.perDay!==undefined&&(typeof r.perDay!=='number'||!(r.perDay>=0)||r.perDay>100000))fail('Kunlik bet noto‘g‘ri.');
   if(['workouts','meals','transactions','journal','focusSessions'].includes(k)&&!validDate(r.date))fail(k+': sana kerak.');
   if(k==='tasks'){

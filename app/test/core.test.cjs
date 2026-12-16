@@ -46,6 +46,14 @@ test('validate — buzuq ma’lumotni rad etadi', () => {
   assert.throws(() => Core.validate(db), /ID/);
 });
 
+test('validate — buzuq recurringId rad etiladi', () => {
+  const db = Core.blank();
+  db.transactions.push({ id: 't1', title: 'Ijara', type: 'expense', amount: 1000, date: Core.day(), recurringId: 'bad id!' });
+  assert.throws(() => Core.validate(db), /Takroriy to‘lov ID/);
+  db.transactions[0].recurringId = 'r1';
+  assert.doesNotThrow(() => Core.validate(db));
+});
+
 test('streak — uzilishda to‘xtaydi', () => {
   const h = { id: 'h', title: 'T', target: 1, start: '2026-12-01', weekdays: [0,1,2,3,4,5,6],
     logs: { '2026-12-12': 1, '2026-12-13': 1, '2026-12-14': 1 } };
