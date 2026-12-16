@@ -1,11 +1,11 @@
 {
-  "version": "1.0.12",
-  "release": "1.0.12",
-  "notes": "Dastur endi o'zini avtomatik yangilaydi: yangi versiyani o'zi yuklab oladi, bir bosishda o'rnatiladi.",
-  "releaseNotes": "1.0.12 — Avtomatik yangilanish! Endi yangi versiya chiqsa, dastur uni o'zi fon rejimida yuklab oladi va xavfsizligini tekshiradi; pastda \"O'rnatish va qayta ishga tushirish\" tugmasi chiqadi — bosasiz, dastur o'zi o'rnatib qayta ochiladi (macOS bir marta parol so'raydi). Bundan tashqari: sinxronlash xatolari tuzatildi va \"Bugun\" sahifasiga natijalar dashboardi + 30 kunlik jarayon grafigi qo'shildi.",
-  "url": "https://lifeplanneruz.vercel.app/downloads/Life-Planner-1.0.12-Apple-Silicon.pkg",
+  "version": "1.0.14",
+  "release": "1.0.14",
+  "notes": "Aqlli kunlik rejalashtiruvchi: AI kuningizni vaqtli bloklarga bo'lib beradi. Yangilanish endi to'liq avtomatik o'rnatiladi.",
+  "releaseNotes": "1.0.14 — Aqlli kunlik rejalashtiruvchi! \"Bugun\" sahifasida AI bugungi vazifa, odat, sport va fokuslaringizni ko'rib, kuningizni ertalabdan kechgacha vaqtli bloklarga bo'ladi; blokni belgilasangiz bog'langan vazifa/odat ham bajariladi; \"Qayta rejalashtir\" kun davomida qolgan vaqtni qayta taqsimlaydi; kechqurun AI qisqa kun hisobotini beradi (mavjud AI kalitingizdan foydalanadi). Bundan tashqari: avtomatik yangilanish endi to'liq — yangi versiya chiqsa, dastur uni o'zi yuklab oladi va qisqa sanoqdan so'ng o'zi o'rnatadi (macOS bir marta parol so'raydi).",
+  "url": "https://lifeplanneruz.vercel.app/downloads/Life-Planner-1.0.14-Apple-Silicon.pkg",
   "publishedAt": "2026-12-16",
-  "size": 100822557,
-  "sha256": "d1ba77077456d0a4c4272d96452f2394c49a09f6305d00918ab9ab5303981f58",
+  "size": 100822392,
+  "sha256": "ae467a24b00917939fa15676738de792c6982f6198e25a0e317dc981af2e5bac",
   "required": false
 }
