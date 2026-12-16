@@ -226,3 +226,40 @@ test('sxema: noto‘g‘ri reja bloki rad etiladi', () => {
     plan: [{ id: Core.uid(), start: '25:99', title: 'Yomon vaqt', kind: 'task', done: false }] };
   assert.throws(() => Core.validate(db));
 });
+
+// --- 1.0.15 BUG FIX: model JSON ichida ekranlanmagan yangi qator ---
+test('yordamchi: "reply" ichidagi haqiqiy yangi qatorli JSON ham parse qilinadi (amal qaytadi)', async () => {
+  const db = await freshDb();
+  const token = await withKey(db);
+  // reply ichida HAQIQIY \n belgisi (ekranlanmagan) — eski parser bbuni null qilardi.
+  const badJson = '{\n"reply": "Xarajat qo‘shildi.\nBugungi rejani boshlang!",\n"actions": [\n{"type":"add_expense","amount":52000,"title":"Xarajat","category":"Boshqa"}\n]\n}';
+  const ai = fakeAi({ ok: true, text: badJson });
+  const r = await assistantChat({ db, token, secret: SECRET, body: { message: '52000 xarajat qo‘sh', section: 'transactions' }, ai });
+  assert.equal(r.json.ok, true);
+  assert.equal(r.json.actions.length, 1, 'amal ajratilishi kerak');
+  assert.equal(r.json.actions[0].type, 'add_expense');
+  assert.equal(r.json.actions[0].amount, 52000);
+  assert.ok(!/\{|\}/.test(r.json.reply), 'reply ichida xom JSON qavslari bo‘lmasin');
+  assert.match(r.json.reply, /Bugungi rejani/);
+});
+
+test('yordamchi: xom JSON hech qachon reply sifatida ko‘rsatilmaydi (parse butunlay buzilsa ham)', async () => {
+  const db = await freshDb();
+  const token = await withKey(db);
+  // actions buzuq (tirnoqsiz) — JSON parse umuman bo‘lmaydi, lekin reply bor.
+  const broken = '{"reply": "Tushundim, bajardim.", "actions": [ { type: add_expense } ] }';
+  const r = await assistantChat({ db, token, secret: SECRET, body: { message: 'xarajat', section: 'transactions' }, ai: fakeAi({ ok: true, text: broken }) });
+  assert.equal(r.json.ok, true);
+  assert.equal(r.json.reply, 'Tushundim, bajardim.', 'reply regex orqali ajratiladi');
+  assert.ok(!/"reply"|\[|\]/.test(r.json.reply), 'xom JSON ko‘rinmasligi kerak');
+});
+
+test('yordamchi: toza JSON avvalgidek ishlaydi (regressiya yo‘q)', async () => {
+  const db = await freshDb();
+  const token = await withKey(db);
+  const ai = fakeAi({ ok: true, text: '{"reply":"Tayyor","actions":[{"type":"add_task","title":"Non olish"}]}' });
+  const r = await assistantChat({ db, token, secret: SECRET, body: { message: 'non', section: 'tasks' }, ai });
+  assert.equal(r.json.ok, true);
+  assert.equal(r.json.reply, 'Tayyor');
+  assert.equal(r.json.actions.length, 1);
+});

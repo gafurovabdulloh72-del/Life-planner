@@ -331,13 +331,61 @@ function findHabit(data, name) {
 }
 
 /** AI javobidan JSON obyektni ajratib oladi (``` va ortiqcha matndan tozalab). */
+/**
+ * AI javobidan JSON obyektni ajratib oladi. Modellar ba'zan nuqsonli JSON
+ * chiqaradi — eng ko'p uchraydigani: satr qiymati ichida EKRANLANMAGAN yangi
+ * qator/tab (ko'p jumlali "reply"). Bu JSON.parse ni buzadi. Shuning uchun
+ * avval qattiq, keyin tuzatib urinamiz.
+ */
 function parseAiJson(text) {
   if (!text) return null;
-  let s = String(text).trim();
+  const s = String(text).trim();
   const i = s.indexOf('{'), j = s.lastIndexOf('}');
   if (i < 0 || j < 0 || j < i) return null;
-  s = s.slice(i, j + 1);
-  try { return JSON.parse(s); } catch { return null; }
+  const body = s.slice(i, j + 1);
+  const candidates = [body, escapeControlInStrings(body), looseJsonRepair(escapeControlInStrings(body))];
+  for (const c of candidates) {
+    try { return JSON.parse(c); } catch { /* keyingi nomzodni sinaymiz */ }
+  }
+  return null;
+}
+
+/** Satr qiymatlari ichidagi ekranlanmagan boshqaruv belgilarini (yangi qator, tab...) ekranlaydi. */
+function escapeControlInStrings(src) {
+  let out = '', inStr = false, esc = false;
+  for (let k = 0; k < src.length; k++) {
+    const ch = src[k];
+    if (esc) { out += ch; esc = false; continue; }
+    if (ch === '\\') { out += ch; esc = true; continue; }
+    if (ch === '"') { inStr = !inStr; out += ch; continue; }
+    if (inStr) {
+      if (ch === '\n') { out += '\\n'; continue; }
+      if (ch === '\r') { out += '\\r'; continue; }
+      if (ch === '\t') { out += '\\t'; continue; }
+      const code = ch.charCodeAt(0);
+      if (code < 0x20) { out += '\\u' + code.toString(16).padStart(4, '0'); continue; }
+    }
+    out += ch;
+  }
+  return out;
+}
+
+/** Oxirgi darajali tuzatish: maxsus bo'shliqlar, jingalak tirnoqlar, ortiqcha vergullar. */
+function looseJsonRepair(src) {
+  return src
+    .replace(/[   -   　﻿]/g, ' ')
+    .replace(/[“”„‟]/g, '"')
+    .replace(/[‘’‚‛ʼ]/g, "'")
+    .replace(/,(\s*[}\]])/g, '$1');
+}
+
+/** JSON butunlay parse bo'lmasa — "reply" matnini qo'pol regex bilan ajratib oladi (xom JSON ko'rinmasin). */
+function looseReplyFallback(text) {
+  const t = String(text || '');
+  if (!/\{[\s\S]*"reply"[\s\S]*\}/.test(t)) return null; // umuman JSON emas — matnni o'zini ko'rsatsa bo'ladi
+  const m = /"reply"\s*:\s*"((?:[^"\\]|\\.)*)"/.exec(t);
+  if (!m) return '';
+  try { return JSON.parse('"' + m[1] + '"'); } catch { return m[1].replace(/\\n/g, '\n').replace(/\\"/g, '"'); }
 }
 
 /** AI tizim ko'rsatmasi — erkin matnni rejalashtiruvchi amallarga aylantiradi. */
@@ -550,6 +598,7 @@ function assistantSystemPrompt(section, sectionTitle, today) {
     '',
     'FAQAT JSON qaytar, boshqa hech narsa yozma. Format:',
     '{"reply":"<o‘zbekcha javob>","actions":[...]}',
+    'MUHIM: toza, yaroqli JSON qaytar. "reply" ichida haqiqiy yangi qator ishlatma — bitta qatorda yoz (kerak bo‘lsa \\n). Barcha tirnoqlar oddiy " bo‘lsin.',
     'Amal kerak bo‘lmasa actions bo‘sh ro‘yxat bo‘lsin. Faqat foydalanuvchi so‘ragan yoki aniq nazarda tutgan amalni yoz.',
     '',
     'Amal turlari:',
@@ -648,8 +697,12 @@ export async function assistantChat({ db, token, secret, body, ai }) {
     if (!report) return { status: 200, json: { ok: false, reply: 'Hisobot tayyorlab bo‘lmadi.' } };
     return { status: 200, json: { ok: true, reply: report, report } };
   }
-  if (!parsed)
-    return { status: 200, json: { ok: true, reply: (res.text || 'Tushunmadim.').slice(0, 4000), actions: [] } };
+  if (!parsed) {
+    // JSON butunlay parse bo'lmadi — foydalanuvchiga XOM JSON ko'rsatmaymiz.
+    const loose = looseReplyFallback(res.text);
+    const reply = String(loose != null ? loose : (res.text || 'Tushunmadim.')).trim().slice(0, 4000) || 'Tushunmadim.';
+    return { status: 200, json: { ok: true, reply, actions: [] } };
+  }
   const reply = String(parsed.reply || '').trim().slice(0, 4000) || 'Tayyor.';
   const actions = sanitizeAssistantActions(parsed.actions);
   return { status: 200, json: { ok: true, reply, actions } };
