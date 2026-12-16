@@ -1,5 +1,5 @@
 'use strict';
-const APP_VER='1.0.19';
+const APP_VER='1.0.20';
 const TG_AI_DEFAULTS={claude:'claude-haiku-5-5',openai:'gpt-4o-mini',gemini:'gemini-2.5-flash'};
 const TG_AI_LABELS={claude:'Claude (Anthropic)',openai:'OpenAI (ChatGPT)',gemini:'Gemini (Google)'};
 const TG_AI_KEYHINT={claude:'sk-ant-… · console.anthropic.com',openai:'sk-… · platform.openai.com',gemini:'AIza… · aistudio.google.com'};
@@ -286,10 +286,29 @@ function dismissUpdate(){
 function paintUpdateBar(){
  const host=$('#update-bar');
  if(!host)return;
- if(!updateInfo){stopUpdCountdown();host.innerHTML='';return}
+ if(!updateInfo){stopUpdCountdown();host.dataset.sig='';host.innerHTML='';return}
  const i=updateInfo,ph=updatePhase||{phase:'idle'};
  // Faqat Mac ilovasi o'zini yangilay oladi; web yoki boshqa holatda saytga yo'naltiramiz.
  const self=!!(window.desktop&&window.desktop.installUpdate);
+ // Imzo bir xil bo'lsa (masalan yuklash % yoki sanoq har 300ms yangilansa) butun barni
+ // qayta chizmaymiz — faqat o'zgaruvchan qismlarni joyida yangilaymiz. Shunda miltillamaydi
+ // va progress chizig'i CSS transition bilan silliq siljiydi.
+ const sig=[self?'s':'w',ph.phase,i.version,i.required?'r':'',(self&&ph.phase==='ready'&&ph.autoInstallAt)?'a':''].join('|');
+ if(host.dataset.sig===sig&&host.firstChild){
+  if(self&&ph.phase==='downloading'){
+   const pct=Math.max(0,Math.min(100,Math.round((ph.progress||0)*100)));
+   const span=host.querySelector('.update-prog span');if(span)span.style.width=pct+'%';
+   const pc=host.querySelector('.update-pct');if(pc)pc.textContent=pct+'%';
+   return;
+  }
+  if(self&&ph.phase==='ready'&&ph.autoInstallAt){
+   const secs=Math.max(0,Math.ceil((ph.autoInstallAt-Date.now())/1000));
+   const cd=host.querySelector('.update-cd');if(cd)cd.textContent=secs;
+   return;
+  }
+  return;
+ }
+ host.dataset.sig=sig;
  let right,line,prog='';
  if(!self){
   stopUpdCountdown();
@@ -298,14 +317,14 @@ function paintUpdateBar(){
  }else if(ph.phase==='downloading'){
   stopUpdCountdown();
   const pct=Math.max(0,Math.min(100,Math.round((ph.progress||0)*100)));
-  right=btn('Yuklab olinmoqda… '+pct+'%','update-busy','','primary small','disabled');
-  line='Yangilanish fon rejimida yuklab olinmoqda.';
+  right=btn('Yuklab olinmoqda…','update-busy','','primary small','disabled');
+  line='Yangilanish fon rejimida yuklab olinmoqda. <span class="update-pct">'+pct+'%</span>';
   prog=`<div class="update-prog"><span style="width:${pct}%"></span></div>`;
  }else if(ph.phase==='ready'){
   if(ph.autoInstallAt){
    const secs=Math.max(0,Math.ceil((ph.autoInstallAt-Date.now())/1000));
    right=btn('Hozir o‘rnatish','update-install','check','primary small')+' '+btn('Keyinroq','update-cancel-auto','','small');
-   line=`Yangilanish ${secs} soniyadan so‘ng o‘zi o‘rnatiladi (Mac parolingiz bir marta so‘raladi). To‘xtatish uchun "Keyinroq".`;
+   line=`Yangilanish <span class="update-cd">${secs}</span> soniyadan so‘ng o‘zi o‘rnatiladi (Mac parolingiz bir marta so‘raladi). To‘xtatish uchun "Keyinroq".`;
    ensureUpdCountdown();
   }else{
    stopUpdCountdown();
