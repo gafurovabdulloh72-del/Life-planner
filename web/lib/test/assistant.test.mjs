@@ -264,6 +264,33 @@ test('sxema: noto‘g‘ri goalId rad etiladi', () => {
   assert.throws(() => Core.validate(db), /Maqsad ID/);
 });
 
+// ===== Haftalik tahlil (mode: review) =====
+test('tahlil: mode=review {review} qaytaradi', async () => {
+  const db = await freshDb();
+  const token = await withKey(db);
+  const ai = fakeAi({ ok: true, text: JSON.stringify({ reply: 'qisqa', review: 'Bu hafta vazifalar yaxshi ketdi. Keyingi hafta uyquga e’tibor bering.' }) });
+  const r = await assistantChat({ db, token, secret: SECRET, body: { mode: 'review', message: 'tahlil' }, ai });
+  assert.equal(r.status, 200);
+  assert.equal(r.json.ok, true);
+  assert.match(r.json.review, /uyquga/);
+});
+
+test('tahlil: JSON bo‘lmasa ham xom matndan tahlil tuzadi', async () => {
+  const db = await freshDb();
+  const token = await withKey(db);
+  const ai = fakeAi({ ok: true, text: 'Oddiy matn tahlil' });
+  const r = await assistantChat({ db, token, secret: SECRET, body: { mode: 'review', message: 'tahlil' }, ai });
+  assert.equal(r.json.ok, true);
+  assert.match(r.json.review, /Oddiy matn/);
+});
+
+test('sxema: haftalik tahlil (daily.weekReview) Core.validate dan o‘tadi', () => {
+  const db = Core.blank();
+  const ws = Core.week(Core.day());
+  db.daily[ws] = { water: 0, sleep: 0, mood: 0, weight: 0, weekReview: 'Zo‘r hafta.', weekReviewAt: new Date().toISOString() };
+  assert.doesNotThrow(() => Core.validate(db));
+});
+
 test('sxema: AI kun rejasi (daily.plan) Core.validate dan o‘tadi', () => {
   const db = Core.blank();
   const today = Core.day();

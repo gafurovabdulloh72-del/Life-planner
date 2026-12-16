@@ -98,6 +98,8 @@ for(const [d,v]of Object.entries(db.daily)){
  for(const [n,max]of [['water',100],['sleep',24],['weight',500],['mood',5]])if(v[n]!==undefined&&!num(v[n],0,max))fail('Kunlik raqam noto‘g‘ri.');
  if(v.note!==undefined&&!str(v.note))fail('Kunlik izoh noto‘g‘ri.');
  if(v.report!==undefined&&!str(v.report))fail('Kun hisoboti noto‘g‘ri.');
+ if(v.weekReview!==undefined&&!str(v.weekReview))fail('Haftalik tahlil noto‘g‘ri.');
+ if(v.weekReviewAt!==undefined&&!str(v.weekReviewAt,40))fail('Tahlil vaqti noto‘g‘ri.');
  if(v.planAt!==undefined&&!str(v.planAt,40))fail('Reja vaqti noto‘g‘ri.');
  if(v.plan!==undefined){
   if(!Array.isArray(v.plan)||v.plan.length>100)fail('Kun rejasi noto‘g‘ri.');
