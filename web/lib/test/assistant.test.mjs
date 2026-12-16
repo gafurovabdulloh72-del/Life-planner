@@ -284,6 +284,14 @@ test('tahlil: JSON bo‘lmasa ham xom matndan tahlil tuzadi', async () => {
   assert.match(r.json.review, /Oddiy matn/);
 });
 
+test('sxema: loyihaga bog‘langan vazifa (projectId) Core.validate dan o‘tadi', () => {
+  const db = Core.blank();
+  const pid = Core.uid();
+  db.projects.push({ id: pid, title: 'Sayt', status: 'active', milestones: [{ title: 'Dizayn', done: false }] });
+  db.tasks.push({ id: Core.uid(), title: 'Dizayn tayyorlash', date: Core.day(), repeat: 'none', done: false, projectId: pid, category: 'work' });
+  assert.doesNotThrow(() => Core.validate(db));
+});
+
 test('sxema: haftalik tahlil (daily.weekReview) Core.validate dan o‘tadi', () => {
   const db = Core.blank();
   const ws = Core.week(Core.day());
