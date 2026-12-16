@@ -34,6 +34,10 @@ async function sqliteDb(file) {
     CREATE TABLE IF NOT EXISTS password_resets (
       token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL, expires_at TEXT NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS telegram_bots (
+      user_id TEXT PRIMARY KEY, bot_token TEXT NOT NULL, bot_username TEXT,
+      secret TEXT NOT NULL, chat_id TEXT, created_at TEXT NOT NULL
+    );
   `);
   // Eski bazalarga token_version ustunini qo'shish (bo'lmasa).
   try { db.exec('ALTER TABLE users ADD COLUMN token_version INTEGER NOT NULL DEFAULT 0'); } catch {}
@@ -125,6 +129,28 @@ async function sqliteDb(file) {
       if (row.expires_at < now()) return null;
       return row.user_id;
     },
+    /* --- Shaxsiy Telegram bot (foydalanuvchining o'z boti) --- */
+    async saveBot({ userId, botToken, botUsername, secret }) {
+      // Qayta ulashda chat_id tozalanadi (yangi chat bog'lanadi).
+      db.prepare(`INSERT INTO telegram_bots (user_id,bot_token,bot_username,secret,chat_id,created_at)
+                  VALUES (?,?,?,?,NULL,?)
+                  ON CONFLICT(user_id) DO UPDATE SET bot_token=excluded.bot_token,
+                    bot_username=excluded.bot_username, secret=excluded.secret,
+                    chat_id=NULL, created_at=excluded.created_at`)
+        .run(userId, botToken, botUsername || null, secret, now());
+    },
+    async getBotByUser(userId) {
+      return db.prepare('SELECT * FROM telegram_bots WHERE user_id=?').get(userId) || null;
+    },
+    async getBotBySecret(secret) {
+      return db.prepare('SELECT * FROM telegram_bots WHERE secret=?').get(secret) || null;
+    },
+    async setBotChat(userId, chatId) {
+      db.prepare('UPDATE telegram_bots SET chat_id=? WHERE user_id=?').run(String(chatId), userId);
+    },
+    async deleteBotByUser(userId) {
+      db.prepare('DELETE FROM telegram_bots WHERE user_id=?').run(userId);
+    },
     close() { db.close(); }
   };
 }
@@ -146,6 +172,9 @@ async function postgresDb(url) {
     code TEXT PRIMARY KEY, user_id TEXT NOT NULL, expires_at TEXT NOT NULL)`;
   await sql`CREATE TABLE IF NOT EXISTS password_resets (
     token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL, expires_at TEXT NOT NULL)`;
+  await sql`CREATE TABLE IF NOT EXISTS telegram_bots (
+    user_id TEXT PRIMARY KEY, bot_token TEXT NOT NULL, bot_username TEXT,
+    secret TEXT NOT NULL, chat_id TEXT, created_at TEXT NOT NULL)`;
   return {
     kind: 'postgres',
     async createUser({ email, name, passwordHash }) {
@@ -233,6 +262,29 @@ async function postgresDb(url) {
       await sql`DELETE FROM password_resets WHERE token_hash=${tokenHash}`;
       if (row.expires_at < now()) return null;
       return row.user_id;
+    },
+    /* --- Shaxsiy Telegram bot (foydalanuvchining o'z boti) --- */
+    async saveBot({ userId, botToken, botUsername, secret }) {
+      // Qayta ulashda chat_id tozalanadi (yangi chat bog'lanadi).
+      await sql`INSERT INTO telegram_bots (user_id,bot_token,bot_username,secret,chat_id,created_at)
+                VALUES (${userId},${botToken},${botUsername || null},${secret},NULL,${now()})
+                ON CONFLICT (user_id) DO UPDATE SET bot_token=EXCLUDED.bot_token,
+                  bot_username=EXCLUDED.bot_username, secret=EXCLUDED.secret,
+                  chat_id=NULL, created_at=EXCLUDED.created_at`;
+    },
+    async getBotByUser(userId) {
+      const r = await sql`SELECT * FROM telegram_bots WHERE user_id=${userId}`;
+      return r[0] || null;
+    },
+    async getBotBySecret(secret) {
+      const r = await sql`SELECT * FROM telegram_bots WHERE secret=${secret}`;
+      return r[0] || null;
+    },
+    async setBotChat(userId, chatId) {
+      await sql`UPDATE telegram_bots SET chat_id=${String(chatId)} WHERE user_id=${userId}`;
+    },
+    async deleteBotByUser(userId) {
+      await sql`DELETE FROM telegram_bots WHERE user_id=${userId}`;
     },
     close() {}
   };

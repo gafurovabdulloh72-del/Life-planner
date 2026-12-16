@@ -111,9 +111,12 @@ function applyOpInner(db, op) {
         title,
         target: clamp(int(op.target || 1), 1, 100),
         start: op.start && Core.validDate(op.start) ? op.start : Core.day(),
-        weekdays: Array.isArray(op.weekdays) && op.weekdays.length
-          ? [...new Set(op.weekdays.map(int))].filter(n => n >= 0 && n <= 6)
-          : [0, 1, 2, 3, 4, 5, 6],
+        weekdays: (() => {
+          const w = Array.isArray(op.weekdays) && op.weekdays.length
+            ? [...new Set(op.weekdays.map(int))].filter(n => n >= 0 && n <= 6)
+            : [];
+          return w.length ? w : [0, 1, 2, 3, 4, 5, 6];
+        })(),
         logs: {}
       });
       return { ok: true, summary: `Yangi odat: ${title}` };

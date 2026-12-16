@@ -20,6 +20,12 @@ contextBridge.exposeInMainWorld('desktop', {
     logout: () => ipcRenderer.invoke('auth:logout'),
     enter: () => ipcRenderer.invoke('auth:enter')
   },
+  // Telegram bot — foydalanuvchining shaxsiy boti (tarmoq asosiy jarayonda).
+  telegram: {
+    status: () => ipcRenderer.invoke('telegram:status'),
+    connect: (botToken) => ipcRenderer.invoke('telegram:connect', botToken),
+    disconnect: () => ipcRenderer.invoke('telegram:disconnect')
+  },
   // Server bilan sinxronizatsiya holati
   syncStatus: () => ipcRenderer.invoke('sync:status'),
   syncNow: () => ipcRenderer.invoke('sync:now'),

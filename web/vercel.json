@@ -1,5 +1,13 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    { "source": "/api/telegram/connect", "destination": "/api/telegram/bot?op=connect" },
+    { "source": "/api/telegram/bot-status", "destination": "/api/telegram/bot?op=status" },
+    { "source": "/api/telegram/disconnect", "destination": "/api/telegram/bot?op=disconnect" },
+    { "source": "/api/telegram/link-code", "destination": "/api/telegram/link?op=code" },
+    { "source": "/api/telegram/status", "destination": "/api/telegram/link?op=status" },
+    { "source": "/api/telegram/unlink", "destination": "/api/telegram/link?op=unlink" }
+  ],
   "headers": [
     {
       "source": "/updates/(.*)",
