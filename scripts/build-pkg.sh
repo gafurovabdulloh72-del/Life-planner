@@ -2,6 +2,7 @@
 # Life Planner.app ni yig'adi va o'rnatuvchi .pkg yasaydi.
 # Faqat macOS (Apple Silicon) da ishlaydi.
 set -euo pipefail
+umask 022
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 APP_DIR="$REPO/app"
@@ -36,6 +37,10 @@ echo "==> Ilovani yig'ish ($VERSION, $ARCH)"
 
 mv "$OUT/$NAME-darwin-$ARCH/$NAME.app" "$OUT/root/Applications/$NAME.app"
 rm -rf "$OUT/$NAME-darwin-$ARCH"
+
+# Fayllar har qanday foydalanuvchi o'qiy olishi uchun ruxsatlarni normallashtiramiz
+# (aks holda root-only/600 bo'lib qolsa, ilova o'z faylini o'qiy olmay ochilmaydi).
+chmod -R u+rwX,go+rX "$OUT/root/Applications/$NAME.app"
 
 echo "==> O'rnatuvchi yasash"
 PKG="$OUT/Life-Planner-$VERSION-Apple-Silicon.pkg"

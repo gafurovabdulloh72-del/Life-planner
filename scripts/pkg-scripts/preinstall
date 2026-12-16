@@ -1,11 +1,11 @@
 #!/bin/sh
 set -eu
 if [ "$(/usr/bin/uname -m)" != "arm64" ]; then
- echo "Life Desk requires an Apple Silicon Mac (M-series)." >&2
+ echo "Life Planner requires an Apple Silicon Mac (M-series)." >&2
  exit 1
 fi
-if /usr/bin/pgrep -x "Life Desk" >/dev/null 2>&1; then
- echo "Please quit Life Desk before installing." >&2
+if /usr/bin/pgrep -x "Life Planner" >/dev/null 2>&1; then
+ echo "Please quit Life Planner before installing." >&2
  exit 1
 fi
 exit 0
