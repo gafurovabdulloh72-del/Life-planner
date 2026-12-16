@@ -1,5 +1,5 @@
 'use strict';
-const APP_VER='1.0.12';
+const APP_VER='1.0.13';
 const TG_AI_DEFAULTS={claude:'claude-haiku-5-5',openai:'gpt-4o-mini',gemini:'gemini-2.5-flash'};
 const TG_AI_LABELS={claude:'Claude (Anthropic)',openai:'OpenAI (ChatGPT)',gemini:'Gemini (Google)'};
 const TG_AI_KEYHINT={claude:'sk-ant-… · console.anthropic.com',openai:'sk-… · platform.openai.com',gemini:'AIza… · aistudio.google.com'};
@@ -36,7 +36,7 @@ const category=t=>`<span class="tag ${t==='health'?'olive-tag':t==='personal'?'r
 function toast(msg,undo=false,err=false){const el=document.createElement('div');el.className='toast'+(err?' error':'');el.innerHTML=`<span>${esc(msg)}</span>${undo?'<button data-action="undo">Qaytarish</button>':''}`;$('#toasts').append(el);const life=undo?11000:5000;setTimeout(()=>{if(!el.isConnected)return;el.classList.add('leaving');setTimeout(()=>el.remove(),240)},life)}
 function persist(){if(readOnly){toast('Ma’lumotlar himoyalangan. Avval zaxiradan tiklang.',false,true);return Promise.resolve()}const snapshot=JSON.parse(JSON.stringify(db));saveFailed=false;const mark=$('#save-status');if(mark)mark.textContent='Saqlanmoqda…';saving=saving.then(async()=>{C.validate(snapshot);if(window.desktop)await window.desktop.save(snapshot);else localStorage.setItem('life-planner-v1',JSON.stringify(snapshot));if(!saveFailed){if(!readOnly)errorMessage='';const el=$('#save-status');if(el){el.textContent='Shu qurilmada saqlandi';el.classList.remove('error')}}}).catch(e=>{saveFailed=true;errorMessage='Saqlash amalga oshmadi. Zaxira nusxasini eksport qiling. '+e.message;toast(errorMessage,false,true);const el=$('#save-status');if(el){el.textContent='Saqlashda xato';el.classList.add('error')}});return saving}
 function commit(msg){persist();render();if(msg)toast(msg)}
-function setPage(p){if(!pageInfo[p])return;closeProfileMenu();if(p==='settings'){openSettingsModal();return}page=p;query='';render();window.scrollTo({top:0,behavior:'instant'})}
+function setPage(p){if(!pageInfo[p])return;closeProfileMenu();if(p==='settings'){openSettingsModal();return}page=p;query='';render();window.scrollTo({top:0,behavior:'instant'});if(typeof asstSync==='function')asstSync()}
 function stat(label,value,foot,ico,pct=null,cls=''){return `<div class="panel stat"><div class="stat-top">${label}${icon(ico)}</div><div class="stat-value">${value}</div><div class="stat-foot">${foot}</div>${pct!==null?`<div class="stat-bar ${cls}"><span style="width:${pct}%"></span></div>`:''}</div>`}
 function empty(title,desc,ico='grid',action='',label='Qo‘shish'){return `<div class="empty"><div class="empty-icon">${icon(ico)}</div><h3>${title}</h3><p>${desc}</p>${action?btn(label,action,'plus','small'):''}</div>`}
 function panelHead(title,action='',label='Barchasi',ico='arrow'){return `<div class="panel-head"><h2>${title}</h2>${action?`<button class="section-link" data-action="${action}">${label}${icon(ico)}</button>`:''}</div>`}
@@ -163,7 +163,7 @@ async function exportBackup(){await saving;if(window.desktop){try{if(await windo
 let pendingImport=null;
 async function importBackup(){try{let data;if(window.desktop)data=await window.desktop.import();else data=await new Promise((resolve,reject)=>{const input=document.createElement('input');input.type='file';input.accept='.json,application/json';input.onchange=async()=>{try{const f=input.files[0];if(!f){resolve(null);return}if(f.size>30*1024*1024)throw Error('Fayl 30 MB dan katta.');resolve(JSON.parse(await f.text()))}catch(e){reject(e)}};input.addEventListener('cancel',()=>resolve(null));input.click()});if(!data)return;C.validate(data);pendingImport=data;modal('Zaxiradan tiklash',`<div class="modal-body"><p class="detail-text">Tanlangan nusxada ${data.tasks.length} vazifa, ${data.projects.length} loyiha va ${data.notes.length} qayd bor. Joriy ma’lumotlar ushbu nusxa bilan almashtiriladi.</p><p class="muted small mt">Hozirgi nusxani saqlab qo‘ymoqchi bo‘lsangiz, avval Eksport tugmasidan foydalaning.</p></div>`,btn('Bekor qilish','modal-close')+btn('Avval eksport','export','download')+btn('Tiklash','import-confirm','upload','primary'));}catch(e){toast('Nusxani ochib bo‘lmadi: '+e.message,false,true)}}
 async function restoreBackup(){if(!pendingImport)return;const incoming=pendingImport;try{C.validate(incoming);await saving;if(window.desktop)await window.desktop.restore(incoming);else{localStorage.setItem('life-planner-before-import',JSON.stringify(db));localStorage.setItem('life-planner-v1',JSON.stringify(incoming))}db=incoming;readOnly=false;errorMessage='';pendingImport=null;undoAction=null;closeModal();render();toast('Ma’lumotlar tiklandi.')}catch(e){toast('Tiklash amalga oshmadi: '+e.message,false,true)}}
-async function action(a,el){const id=el?.dataset?.id,type=el?.dataset?.type,value=el?.dataset?.value;if(a!=='profile-menu')closeProfileMenu();if(a==='profile-menu'){openProfileMenu();return}if(a==='telegram'){openTelegramModal();return}if(a==='telegram-disconnect'){const tg=window.desktop&&window.desktop.telegram;if(tg){try{await tg.disconnect();toast('Telegram bot uzildi.')}catch(e){toast('Uzilmadi: '+e.message,false,true)}await paintTg()}return}if(a==='telegram-ai-clear'){const tg=window.desktop&&window.desktop.telegram;if(tg){try{await tg.setAi('','','');toast('AI o‘chirildi.')}catch(e){toast('O‘chmadi: '+e.message,false,true)}await paintTg()}return}if(a==='update-open'){return window.desktop?.openUpdate().then(()=>toast('Yuklab olish sahifasi brauzerda ochildi.')).catch(e=>toast('Ochib bo\u2018lmadi: '+e.message,false,true))}if(a==='update-dismiss'){dismissUpdate();return}
+async function action(a,el){const id=el?.dataset?.id,type=el?.dataset?.type,value=el?.dataset?.value;if(a!=='profile-menu')closeProfileMenu();if(a==='profile-menu'){openProfileMenu();return}if(a==='telegram'){openTelegramModal();return}if(a==='telegram-disconnect'){const tg=window.desktop&&window.desktop.telegram;if(tg){try{await tg.disconnect();toast('Telegram bot uzildi.')}catch(e){toast('Uzilmadi: '+e.message,false,true)}await paintTg()}return}if(a==='telegram-ai-clear'){const tg=window.desktop&&window.desktop.telegram;if(tg){try{await tg.setAi('','','');toast('AI o‘chirildi.')}catch(e){toast('O‘chmadi: '+e.message,false,true)}await paintTg()}return}if(a==='update-install'){if(!window.desktop?.installUpdate)return;window.desktop.installUpdate().catch(e=>{if(!/Bekor/.test(e.message||''))toast('O\u2018rnatib bo\u2018lmadi: '+e.message,false,true)});return}if(a==='update-download'||a==='update-retry'){window.desktop?.downloadUpdate?.().catch(e=>toast('Yuklab bo\u2018lmadi: '+e.message,false,true));return}if(a==='update-open'){return window.desktop?.openUpdate().then(()=>toast('Yuklab olish sahifasi brauzerda ochildi.')).catch(e=>toast('Ochib bo\u2018lmadi: '+e.message,false,true))}if(a==='update-dismiss'){dismissUpdate();return}
 if(a==='sync-now'){if(window.desktop&&window.desktop.syncNow){window.desktop.syncNow();toast('Sinxronlanmoqda…')}return}if(a==='logout'){if(window.desktop&&window.desktop.auth)window.desktop.auth.logout();return}if(a==='open-settings'){openSettingsModal(el?.dataset.section);return}if(a==='settings-nav'){switchSettingsSection(el?.dataset.section);return}if(a==='theme-set'){const id=el?.dataset.theme;if(THEMES[id]){db.settings.theme=id;applyTheme(id);commit('Rang mavzusi o‘zgartirildi.');switchSettingsSection('appearance')}return}if(a.startsWith('nav:')){setPage(a.slice(4));return}if(a.startsWith('new:')){if(el?.dataset.date)selected=el.dataset.date;openEditor(a.slice(4),'',el?.dataset.kind?{type:el.dataset.kind}:{});return}
 switch(a){case'modal-close':closeModal();break;case'mobile-nav':$('.sidebar').classList.toggle('open');break;case'edit':openEditor(type,id);break;case'delete':confirmDelete(type,id);break;case'delete-confirm':executeDelete(type,id);break;case'undo':if(undoAction){undoAction();undoAction=null;$('#toasts').innerHTML=''}break;
 case'select-day':selected=el.dataset.date;render();break;case'day-prev':selected=C.add(selected,-1);render();break;case'day-next':selected=C.add(selected,1);render();break;case'day-today':selected=C.day();render();break;case'journal-day':selected=el.dataset.date;render();break;
@@ -243,11 +243,12 @@ document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLower
 async function init(){if(window.desktop&&window.desktop.auth){try{const s=await window.desktop.auth.status();accountUser=s&&s.user||null}catch{}}if(window.desktop&&window.desktop.onSyncStatus){try{syncInfo=await window.desktop.syncStatus()}catch{}window.desktop.onSyncStatus(s=>{syncInfo=s;updateSyncLine()})}try{if(window.desktop){const result=await window.desktop.load();if(result.error)throw Error(result.error);db=C.validate(result.data)}else{const stored=localStorage.getItem('life-planner-v1');if(stored)db=C.validate(JSON.parse(stored))}}catch(e){readOnly=true;errorMessage='Saqlangan ma’lumotni ochib bo‘lmadi. Sozlamalardan zaxirangizni tiklang. '+e.message;db=C.blank();db.settings.onboarded=true}applyTheme(db.settings&&db.settings.theme);render();if(!db.settings.onboarded)onboard();if(db.focus.running&&timerSeconds()<=0&&!readOnly)finishFocus(true);setInterval(()=>{timerPaint();if(db.focus.running&&timerSeconds()<=0&&!readOnly)finishFocus(true)},1000);
 if(window.desktop?.onExternalChange)window.desktop.onExternalChange(()=>reloadFromDisk());
  if(window.desktop?.onMigrated)window.desktop.onMigrated(from=>toast(`Ma\u2019lumotlaringiz \u201c${from}\u201d dan ko\u2018chirildi.`));
- if(window.desktop?.onUpdateAvailable){window.desktop.onUpdateAvailable(info=>showUpdate(info));window.desktop.updateState?.().then(i=>i&&showUpdate(i)).catch(()=>{})}}
+ if(window.desktop?.onUpdateAvailable){window.desktop.onUpdateAvailable(info=>showUpdate(info));window.desktop.updateState?.().then(i=>i&&showUpdate(i)).catch(()=>{})}
+ if(window.desktop?.onUpdatePhase){window.desktop.onUpdatePhase(p=>{updatePhase=p;paintUpdateBar()});window.desktop.updatePhase?.().then(p=>{if(p){updatePhase=p;paintUpdateBar()}}).catch(()=>{})}}
 
 /* --- Yangilanish ogohlantirishi ---
    Tarmoqni asosiy jarayon kuzatadi; bu yer faqat xabarni ko'rsatadi. */
-let updateInfo=null;
+let updateInfo=null,updatePhase=null;
 function showUpdate(info){
  if(!info||!info.version)return;
  if(!info.required&&localStorage.getItem('life-planner-skip-version')===info.version)return;
@@ -263,15 +264,40 @@ function paintUpdateBar(){
  const host=$('#update-bar');
  if(!host)return;
  if(!updateInfo){host.innerHTML='';return}
- const i=updateInfo;
+ const i=updateInfo,ph=updatePhase||{phase:'idle'};
+ // Faqat Mac ilovasi o'zini yangilay oladi; web yoki boshqa holatda saytga yo'naltiramiz.
+ const self=!!(window.desktop&&window.desktop.installUpdate);
+ let right,line,prog='';
+ if(!self){
+  right=btn('Yuklab olish','update-open','upload','primary small');
+  line=i.notes?esc(String(i.notes).slice(0,160)):('Hozirgi versiya: '+esc(i.currentVersion||''));
+ }else if(ph.phase==='downloading'){
+  const pct=Math.max(0,Math.min(100,Math.round((ph.progress||0)*100)));
+  right=btn('Yuklab olinmoqda… '+pct+'%','update-busy','','primary small','disabled');
+  line='Yangilanish fon rejimida yuklab olinmoqda.';
+  prog=`<div class="update-prog"><span style="width:${pct}%"></span></div>`;
+ }else if(ph.phase==='ready'){
+  right=btn('O‘rnatish va qayta ishga tushirish','update-install','check','primary small');
+  line='Tayyor. Bir bosishda o‘rnatiladi — bir marta Mac parolingiz so‘raladi, so‘ng ilova o‘zi qayta ochiladi.';
+ }else if(ph.phase==='installing'){
+  right=btn('O‘rnatilmoqda…','update-busy','','primary small','disabled');
+  line='Ilova yangilanmoqda va hozir qayta ishga tushadi…';
+ }else if(ph.phase==='error'){
+  right=btn('Qayta urinish','update-retry','refresh','primary small')+' '+btn('Saytdan','update-open','upload','small');
+  line=esc(ph.message||'Yuklab bo‘lmadi.');
+ }else{
+  right=btn('Hozir yuklab olish','update-download','upload','primary small');
+  line=i.notes?esc(String(i.notes).slice(0,160)):'Yangi versiya tayyorlanmoqda…';
+ }
  host.innerHTML=`<div class="update-bar${i.required?' required':''}" role="status">
   <span class="update-dot"></span>
   <div class="update-text">
-    <strong>Yangi versiya ${esc(i.version)} chiqdi</strong>
-    ${i.notes?`<small>${esc(String(i.notes).slice(0,160))}</small>`:`<small>Hozirgi versiya: ${esc(i.currentVersion||'')}</small>`}
+    <strong>Yangi versiya ${esc(i.version)} ${ph.phase==='ready'?'tayyor':'chiqdi'}</strong>
+    <small>${line}</small>
+    ${prog}
   </div>
-  ${btn('Yuklab olish','update-open','upload','primary small')}
-  ${i.required?'':ib('close','update-dismiss','Keyinroq')}
+  ${right}
+  ${(i.required||ph.phase==='installing')?'':ib('close','update-dismiss','Keyinroq')}
  </div>`;
 }
 
@@ -292,4 +318,265 @@ async function reloadFromDisk(){
   toast('Telegramdan yangilandi');
  }catch(e){toast('Yangilab bo\u2018lmadi: '+e.message,false,true)}
 }
+/* ===================== Suzuvchi AI yordamchi (o'ng past) ===================== */
+let asstOpen=false,asstBusy=false,asstMounted=false;
+let asstMsgs=[]; /* {role:'ai'|'user', text, actions?} */
+const ASST_ICON='<svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M10 3.5l1.7 4.3 4.3 1.7-4.3 1.7L10 15.5l-1.7-4.3L4 9.5l4.3-1.7z"/><path d="M17.5 13.5l.9 2.3 2.3.9-2.3.9-.9 2.3-.9-2.3-2.3-.9 2.3-.9z"/></svg>';
+
+/** Yordamchiga pul miqdorini tozalab beradi (mijoz tomoni). */
+function asstMoney(v){
+ if(typeof v==='number'&&Number.isFinite(v))return Math.round(v)>0?Math.round(v):null;
+ let s=String(v==null?'':v).toLowerCase().trim();if(!s)return null;
+ let mult=1;if(/mln|million/.test(s))mult=1e6;else if(/\d\s*(ming|k)\b/.test(s))mult=1e3;
+ const digits=s.replace(/[^\d]/g,'');if(!digits)return null;
+ let n=parseInt(digits,10);if(!Number.isFinite(n))return null;
+ if(mult>1&&n<1000)n=n*mult;return n>0?n:null;
+}
+const asstInt=(v,min,max,dflt)=>{let n=Math.round(Number(v));if(!Number.isFinite(n))n=dflt;return Math.max(min,Math.min(max,n));};
+const asstStr=(v,max=500)=>String(v==null?'':v).trim().slice(0,max);
+
+/** Joriy bo'lim bo'yicha qisqa kontekst (AI ga yuboriladi — butun baza emas). */
+function buildAssistantContext(sec){
+ const today=C.day(),L=[];
+ const openTasks=db.tasks.filter(t=>C.occurs(t,today)&&!C.completed(t,today)).map(t=>t.title);
+ const d=C.daily(db,today);
+ if(sec==='today'||sec==='tasks'||sec==='calendar'){
+  L.push('Bugungi ochiq vazifalar ('+openTasks.length+'): '+(openTasks.slice(0,20).join('; ')||'yo‘q'));
+  L.push('Suv: '+(d.water||0)+'/'+(db.settings.waterGoal||8)+' stakan');
+  const habs=db.habits.filter(h=>C.scheduled(h,today));
+  L.push('Bugungi odatlar: '+(habs.map(h=>h.title+(C.habitDone(h,today)?'✓':'')).join(', ')||'yo‘q'));
+ }else if(sec==='transactions'){
+  const m=selected.slice(0,7),ms=C.monthStats(db,m),cat=C.catSpend(db,m,'expense'),bs=C.budgetStatus(db,m);
+  L.push('Oy: '+m);
+  L.push('Daromad: '+fmtMoney(ms.income)+' · Xarajat: '+fmtMoney(ms.expense));
+  const top=Object.entries(cat).sort((a,b)=>b[1]-a[1]).slice(0,8).map(([k,v])=>k+': '+fmtMoney(v));
+  L.push('Xarajat turkumlari: '+(top.join(' · ')||'yo‘q'));
+  if(bs.monthlyBudget>0)L.push('Oylik byudjet: '+fmtMoney(bs.monthlyBudget)+' · qoldi: '+fmtMoney(bs.remaining));
+ }else if(sec==='workouts'){
+  const wk=C.week(today),mins=db.workouts.filter(w=>w.date>=wk&&w.done).reduce((s,w)=>s+(+w.duration||0),0);
+  const last=db.workouts.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')).slice(0,6).map(w=>w.date+' '+(w.kind||'')+' '+(w.duration||0)+'daq');
+  L.push('Shu hafta sport: '+mins+' daqiqa');
+  L.push('Oxirgi mashg‘ulotlar: '+(last.join(' · ')||'yo‘q'));
+ }else if(sec==='meals'){
+  const tm=db.meals.filter(m=>m.date===today);
+  const cals=tm.reduce((s,m)=>s+(+m.calories||0),0),prot=tm.reduce((s,m)=>s+(+m.protein||0),0);
+  L.push('Bugungi ovqatlar: '+(tm.map(m=>m.title).join(', ')||'yo‘q'));
+  L.push('Kaloriya: '+cals+(db.settings.calorieGoal?'/'+db.settings.calorieGoal:'')+' · Protein: '+prot+'g');
+ }else if(sec==='habits'){
+  L.push('Odatlar: '+(db.habits.map(h=>h.title+' (streak '+C.streak(h,today)+')').join(' · ')||'yo‘q'));
+ }else if(sec==='goals'){
+  L.push('Maqsadlar: '+(db.goals.map(g=>g.title+' '+(g.current||0)+'/'+(g.target||0)+(g.unit?' '+g.unit:'')).join(' · ')||'yo‘q'));
+ }else if(sec==='projects'){
+  L.push('Loyihalar: '+(db.projects.map(p=>p.title+' ['+(p.status||'active')+']').join(' · ')||'yo‘q'));
+ }else if(sec==='books'){
+  L.push('Kitoblar: '+(db.books.map(b=>b.title+' '+(b.current||0)+'/'+(b.total||0)+' ['+(b.status||'')+']').join(' · ')||'yo‘q'));
+ }else if(sec==='health'){
+  L.push('Bugun: uyqu '+(d.sleep||0)+' soat · vazn '+(d.weight||0)+' kg · kayfiyat '+(d.mood||0)+'/5');
+  L.push('Uyqu maqsadi: '+(db.settings.sleepGoal||8)+' soat');
+ }else if(sec==='focus'){
+  const fm=db.focusSessions.filter(f=>f.date===today).reduce((s,f)=>s+(+f.minutes||0),0);
+  L.push('Bugungi fokus: '+fm+' daqiqa · standart sessiya: '+(db.settings.focusMinutes||25)+' daq');
+ }else if(sec==='contacts'){
+  L.push('Yaqinlar: '+(db.contacts.map(c=>c.title+(c.relation?' ('+c.relation+')':'')).join(', ')||'yo‘q'));
+ }else if(sec==='journal'){
+  const j=db.journal.find(x=>x.date===today);L.push('Bugungi kundalik: '+(j?'yozilgan':'hali yozilmagan'));
+ }else if(sec==='review'){
+  const st=C.dayStats(db,today);
+  L.push('Bugun: vazifa '+st.done+'/'+st.tasks+' · odat '+st.habitsDone+'/'+st.habits+' · sport '+st.workouts+' daq · fokus '+st.focus+' daq');
+ }else{
+  L.push('Bugungi ochiq vazifalar: '+(openTasks.slice(0,10).join('; ')||'yo‘q'));
+ }
+ return L.join('\n');
+}
+
+/** AI qaytargan amallarni ilovaga qo'llaydi. @returns {string[]} bajarilganlar */
+function applyAssistantActions(actions){
+ if(!Array.isArray(actions)||!actions.length)return [];
+ const today=C.day();
+ const clone=JSON.parse(JSON.stringify(db));
+ const done=[];let goFocus=false;
+ const ensureDaily=d=>{if(!clone.daily||typeof clone.daily!=='object'||Array.isArray(clone.daily))clone.daily={};if(!clone.daily[d]||typeof clone.daily[d]!=='object')clone.daily[d]={water:0,sleep:0,mood:0,weight:0};return clone.daily[d];};
+ const findHabit=name=>{const q=asstStr(name).toLowerCase();if(!q)return null;return (clone.habits||[]).find(h=>{const t=String(h.title||'').toLowerCase();return t===q||t.includes(q)||q.includes(t);})||null;};
+ for(const a of actions){
+  if(!a||typeof a!=='object')continue;
+  const type=String(a.type||'');
+  try{
+   if(type==='add_task'){
+    const title=asstStr(a.title);if(!title)continue;
+    const date=C.validDate(a.date)?a.date:today;
+    const time=(typeof a.time==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(a.time))?a.time:'';
+    const category=cats[a.category]?a.category:'personal';
+    clone.tasks.push({id:C.uid(),title,date,time,category,priority:'normal',repeat:'none',done:false,doneDates:[],createdAt:new Date().toISOString()});
+    done.push('➕ Vazifa: '+title+(date!==today?' ('+date+')':''));
+   }else if(type==='complete_task'){
+    const q=asstStr(a.title).toLowerCase();
+    const open=clone.tasks.filter(t=>C.occurs(t,today)&&!C.completed(t,today));
+    const t=open.find(x=>String(x.title||'').toLowerCase().includes(q))||(q?null:open[0]);
+    if(t){C.toggleTask(t,today);done.push('✅ Bajarildi: '+t.title);}
+   }else if(type==='add_expense'||type==='add_income'){
+    const amount=asstMoney(a.amount!=null?a.amount:a.title);if(!amount)continue;
+    const isInc=type==='add_income';
+    const title=asstStr(a.title)||(isInc?'Daromad':'Xarajat');
+    const category=asstStr(a.category,50)||'Boshqa';
+    clone.transactions.push({id:C.uid(),title,type:isInc?'income':'expense',amount,date:today,category,createdAt:new Date().toISOString()});
+    done.push((isInc?'💰 Daromad: ':'💸 Xarajat: ')+fmtMoney(amount)+' — '+title);
+   }else if(type==='add_note'){
+    const text=asstStr(a.text!=null?a.text:a.title,5000);if(!text)continue;
+    clone.notes.push({id:C.uid(),title:text.split('\n')[0].slice(0,80),body:text,category:'G‘oya',createdAt:new Date().toISOString()});
+    done.push('📝 Qayd qo‘shildi');
+   }else if(type==='log_habit'){
+    const h=findHabit(a.name!=null?a.name:a.title);if(!h){done.push('⚠️ Odat topilmadi: '+asstStr(a.name||a.title));continue;}
+    if(!h.logs||typeof h.logs!=='object')h.logs={};
+    h.logs[today]=asstInt((h.logs[today]||0)+1,0,100,1);
+    done.push('🔥 Odat: '+h.title);
+   }else if(type==='set_water'||type==='add_water'){
+    const d=ensureDaily(today),cups=asstInt(a.cups,0,100,0);
+    d.water=type==='add_water'?asstInt((d.water||0)+cups,0,100,0):cups;
+    done.push('💧 Suv: '+d.water+' stakan');
+   }else if(type==='set_sleep'){const d=ensureDaily(today);d.sleep=asstInt(a.hours,0,24,0);done.push('😴 Uyqu: '+d.sleep+' soat');
+   }else if(type==='set_weight'){const d=ensureDaily(today);d.weight=asstInt(a.kg,0,500,0);done.push('⚖️ Vazn: '+d.weight+' kg');
+   }else if(type==='set_mood'){const d=ensureDaily(today);d.mood=asstInt(a.value,0,5,0);done.push('🙂 Kayfiyat: '+d.mood+'/5');
+   }else if(type==='add_workout'){
+    const title=asstStr(a.title)||'Mashg‘ulot';const duration=asstInt(a.duration,1,1440,30);
+    const kind=asstStr(a.kind,50)||'Kuch';
+    clone.workouts.push({id:C.uid(),title,date:today,time:'',kind,duration,done:true,createdAt:new Date().toISOString()});
+    done.push('🏋️ Sport: '+title+' ('+duration+' daq)');
+   }else if(type==='add_meal'){
+    const title=asstStr(a.title)||'Taom';const mealType=asstStr(a.mealType,50)||'Tushlik';
+    const meal={id:C.uid(),title,date:today,time:'',mealType,eaten:true,createdAt:new Date().toISOString()};
+    const cal=asstInt(a.calories,0,100000,0);if(cal)meal.calories=cal;
+    const pr=asstInt(a.protein,0,100000,0);if(pr)meal.protein=pr;
+    clone.meals.push(meal);done.push('🍽️ Ovqat: '+title);
+   }else if(type==='add_goal'){
+    const title=asstStr(a.title);if(!title)continue;
+    const target=asstInt(a.target,1,1e12,1);
+    clone.goals.push({id:C.uid(),title,category:'personal',target,current:0,unit:asstStr(a.unit,50)||'',milestones:[],createdAt:new Date().toISOString()});
+    done.push('🎯 Maqsad: '+title);
+   }else if(type==='add_book'){
+    const title=asstStr(a.title);if(!title)continue;
+    const total=asstInt(a.total,1,1e9,200);
+    clone.books.push({id:C.uid(),title,author:asstStr(a.author)||'',status:'planned',total,current:0,logs:[],createdAt:new Date().toISOString()});
+    done.push('📚 Kitob: '+title);
+   }else if(type==='add_project'){
+    const title=asstStr(a.title);if(!title)continue;
+    const status=['active','paused','done'].includes(a.status)?a.status:'active';
+    clone.projects.push({id:C.uid(),title,client:'',status,priority:'normal',milestones:[],createdAt:new Date().toISOString()});
+    done.push('📁 Loyiha: '+title);
+   }else if(type==='add_contact'){
+    const title=asstStr(a.title);if(!title)continue;
+    clone.contacts.push({id:C.uid(),title,relation:asstStr(a.relation,50)||'Boshqa',phone:asstStr(a.phone,50)||'',createdAt:new Date().toISOString()});
+    done.push('👤 Inson: '+title);
+   }else if(type==='start_focus'){
+    if(clone.focus&&(clone.focus.running))continue;
+    const mins=asstInt(a.minutes,1,180,db.settings.focusMinutes||25);
+    clone.focus={running:false,duration:mins,remaining:mins*60,endAt:null,label:asstStr(a.label)||''};
+    goFocus=true;done.push('⏱️ Fokus taymeri '+mins+' daqiqaga tayyor');
+   }
+  }catch(e){/* bitta amal yiqilsa — qolganlari davom etadi */}
+ }
+ if(!done.length)return [];
+ try{C.validate(clone);}catch(e){toast('Amalni qo‘llab bo‘lmadi: '+e.message,false,true);return [];}
+ db=clone;commit();
+ if(goFocus)setPage('focus');
+ return done;
+}
+
+function asstMsgHTML(m){
+ const body=esc(m.text).replace(/\n/g,'<br>');
+ let acts='';
+ if(m.role==='ai'&&m.done&&m.done.length)acts='<div class="asst-actions">'+m.done.map(d=>'<div class="asst-act">'+esc(d)+'</div>').join('')+'</div>';
+ return '<div class="asst-msg '+m.role+'"><div class="asst-bubble">'+body+acts+'</div></div>';
+}
+function renderAsstMsgs(){
+ const list=$('#asst-list');if(!list)return;
+ if(!asstMsgs.length){
+  const title=pageInfo[page]?.title||'bo‘lim';
+  list.innerHTML='<div class="asst-welcome">'+ASST_ICON+'<p><strong>AI yordamchi</strong></p><p class="muted small">“'+esc(title)+'” bo‘limi bo‘yicha savol bering yoki ish buyuring. Masalan: maslahat so‘rang, vazifa qo‘shdiring, xarajatlaringizni tahlil qildiring.</p></div>';
+ }else{
+  list.innerHTML=asstMsgs.map(asstMsgHTML).join('')+(asstBusy?'<div class="asst-msg ai"><div class="asst-bubble asst-typing"><span></span><span></span><span></span></div></div>':'');
+ }
+ renderAsstChips();
+ list.scrollTop=list.scrollHeight;
+}
+function asstChips(){
+ const m={
+  today:['Kunimni rejalashtir','Eng muhim 3 ishni ayt'],
+  tasks:['Vazifalarimni ustuvorlashtir','Ertaga uchun reja ber'],
+  transactions:['Xarajatlarimni tahlil qil','Qayerda tejashim mumkin?'],
+  workouts:['Haftalik sport reja tuz','Bugun uchun mashq ber'],
+  meals:['Sog‘lom tushlik taklif qil','Protein yetadimi?'],
+  habits:['Yangi odat tavsiya et','Streakni qanday saqlayman?'],
+  goals:['Maqsadimni qadamlarga bo‘l','Keyingi qadam nima?'],
+  projects:['Loyihani bosqichlarga bo‘l','Keyingi qadamni ayt'],
+  books:['O‘qish rejasi tuz','Kitob tavsiya et'],
+  health:['Uyqumni yaxshilash','Bugungi holatim haqida'],
+  focus:['Diqqatni qanday jamlayman?','25 daqiqa fokus boshla'],
+  journal:['Bugun nima yozsam?','Mulohaza uchun savol ber'],
+  contacts:['Kim bilan bog‘lanay?','Aloqani qanday saqlayman?'],
+  review:['Haftamni sarhisob qil','Nimani yaxshilashim kerak?']
+ };
+ return m[page]||['Nima qila olasan?','Kunimni rejalashtir'];
+}
+function renderAsstChips(){
+ const host=$('#asst-chips');if(!host)return;
+ if(asstMsgs.length){host.innerHTML='';return;}
+ host.innerHTML=asstChips().map(c=>'<button type="button" class="asst-chip" data-asst-chip="'+esc(c)+'">'+esc(c)+'</button>').join('');
+}
+
+async function sendAssistant(text){
+ const msg=String(text||'').trim();if(!msg||asstBusy)return;
+ const asst=window.desktop&&window.desktop.assistant;
+ asstMsgs.push({role:'user',text:msg});
+ asstBusy=true;renderAsstMsgs();
+ const inp=$('#asst-input');if(inp){inp.value='';inp.style.height='auto';}
+ if(!asst){asstBusy=false;asstMsgs.push({role:'ai',text:'AI yordamchi hozircha faqat Mac ilovasida ishlaydi.'});renderAsstMsgs();return;}
+ const payload={
+  message:msg,section:page,sectionTitle:pageInfo[page]?.title||page,
+  context:buildAssistantContext(page),
+  history:asstMsgs.slice(-7,-1).map(m=>({role:m.role,text:m.text}))
+ };
+ let r;
+ try{r=await asst(payload);}catch(e){r={ok:false,reply:'Xatolik: '+(e.message||'noma’lum')};}
+ asstBusy=false;
+ const reply=(r&&r.reply)||'Javob olinmadi.';
+ const actions=(r&&r.ok&&Array.isArray(r.actions))?r.actions:[];
+ let done=[];
+ if(actions.length)done=applyAssistantActions(actions);
+ asstMsgs.push({role:'ai',text:reply,done});
+ renderAsstMsgs();
+}
+
+function asstSync(){const sub=$('#asst-sub');if(sub)sub.textContent=asstOpen?(pageInfo[page]?.title||''):'';if(asstOpen)renderAsstMsgs();}
+function openAssistant(){asstOpen=true;const w=$('#asst-wrap');if(w){w.classList.add('open');$('#asst-fab')?.setAttribute('aria-expanded','true');asstSync();setTimeout(()=>$('#asst-input')?.focus(),60);}}
+function closeAssistant(){asstOpen=false;const w=$('#asst-wrap');if(w){w.classList.remove('open');$('#asst-fab')?.setAttribute('aria-expanded','false');}}
+function toggleAssistant(){asstOpen?closeAssistant():openAssistant();}
+
+function mountAssistant(){
+ if(asstMounted||document.getElementById('asst-wrap'))return;asstMounted=true;
+ const wrap=document.createElement('div');wrap.id='asst-wrap';wrap.className='asst-wrap';
+ wrap.innerHTML=
+  '<div class="asst-panel" role="dialog" aria-label="AI yordamchi">'
+  +'<div class="asst-head"><div class="asst-head-l">'+ASST_ICON+'<div><strong>AI yordamchi</strong><small id="asst-sub" class="muted"></small></div></div>'
+  +'<button class="icon-btn" data-asst="close" aria-label="Yopish">'+icon('close')+'</button></div>'
+  +'<div class="asst-list" id="asst-list"></div>'
+  +'<div class="asst-chips" id="asst-chips"></div>'
+  +'<form class="asst-input-row" id="asst-form"><textarea id="asst-input" rows="1" placeholder="Savol bering yoki buyuring…" aria-label="Xabar"></textarea>'
+  +'<button class="asst-send" type="submit" aria-label="Yuborish">'+icon('send')+'</button></form>'
+  +'</div>'
+  +'<button class="asst-fab" id="asst-fab" data-asst="toggle" aria-label="AI yordamchi" aria-expanded="false">'+ASST_ICON+'</button>';
+ document.body.appendChild(wrap);
+
+ wrap.addEventListener('click',e=>{
+  const b=e.target.closest('[data-asst]');if(b){const v=b.dataset.asst;if(v==='toggle')toggleAssistant();else if(v==='close')closeAssistant();return;}
+  const chip=e.target.closest('[data-asst-chip]');if(chip){sendAssistant(chip.dataset.asstChip);}
+ });
+ $('#asst-form').addEventListener('submit',e=>{e.preventDefault();sendAssistant($('#asst-input').value);});
+ const inp=$('#asst-input');
+ inp.addEventListener('input',()=>{inp.style.height='auto';inp.style.height=Math.min(120,inp.scrollHeight)+'px';});
+ inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendAssistant(inp.value);}});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&asstOpen)closeAssistant();});
+ const sub=$('#asst-sub');if(sub)sub.textContent='';
+}
+
 init();
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",mountAssistant);else mountAssistant();
