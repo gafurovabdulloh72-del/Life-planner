@@ -167,3 +167,7 @@
 .advice-reopen{display:inline-flex;align-items:center;gap:7px;margin-bottom:22px;font-size:12px;color:#bfe0e4;background:rgba(var(--accent-bright-rgb),0.12);border:1px solid #b2cbd030;border-radius:20px;padding:8px 15px;transition:background .18s ease}
 .advice-reopen:hover{background:rgba(var(--accent-bright-rgb),0.2)}
 .advice-reopen .icon{width:15px;height:15px}
+.read-row{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid rgba(var(--accent-rgb),0.1)}
+.read-row:last-child{border-bottom:none}
+.read-row .grow{min-width:0}
+.progress.sm{height:5px;margin:6px 0 2px}

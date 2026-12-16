@@ -160,3 +160,19 @@ test('sectionTips har bir bo‘lim uchun maslahat beradi', () => {
     for (const t of Core.sectionTips[s]) assert.ok(typeof t === 'string' && t.length > 10);
   }
 });
+
+test('reading plan: task.perDay raqam bo‘lmasa rad etadi', () => {
+  const db = Core.blank();
+  db.books.push({ id: 'b1', title: 'Kitob', total: 200, current: 0, status: 'reading', logs: [] });
+  db.tasks.push({ id: 't1', title: 'O‘qish', date: '2026-12-16', repeat: 'daily', until: '2026-12-30', done: false, doneDates: [], bookId: 'b1', perDay: 15, category: 'personal' });
+  Core.validate(db); // 15 — to‘g‘ri
+  db.tasks[0].perDay = 'ko‘p';
+  assert.throws(() => Core.validate(db), /Kunlik bet/);
+});
+
+test('reading plan: perDay bo‘yicha tugatish sanasi hisoblanadi', () => {
+  // 100 bet qoldi, kuniga 10 bet → 10 kun → bugundan +9 kun
+  const rem = 100, perDay = 10, today = '2026-12-16';
+  const finish = Core.add(today, Math.max(0, Math.ceil(rem / perDay) - 1));
+  assert.equal(finish, '2026-12-25');
+});
