@@ -1,6 +1,6 @@
 {
   "name": "life-planner-web",
-  "version": "1.0.23",
+  "version": "1.0.24",
   "private": true,
   "type": "module",
   "description": "Life Planner sayti va akkaunt API'si (Vercel)",

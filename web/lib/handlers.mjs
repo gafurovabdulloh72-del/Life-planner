@@ -674,7 +674,7 @@ export async function assistantChat({ db, token, secret, body, ai }) {
   const audio = sanitizeAudio(body?.audio);
   // Ovoz bo'lsa — matn bo'sh bo'lishi mumkin (ovozning o'zi buyruq).
   if (!message && !audio) return { status: 400, json: { ok: false, error: 'Xabar bo‘sh.' } };
-  const mode = ['plan', 'report', 'breakdown', 'review'].includes(String(body?.mode || '')) ? String(body.mode) : 'chat';
+  const mode = ['plan', 'report', 'breakdown', 'review', 'finance'].includes(String(body?.mode || '')) ? String(body.mode) : 'chat';
   const section = String(body?.section || 'today').slice(0, 40);
   const sectionTitle = String(body?.sectionTitle || section).slice(0, 80);
   const context = String(body?.context || '').slice(0, 4000);
@@ -706,6 +706,7 @@ export async function assistantChat({ db, token, secret, body, ai }) {
     : mode === 'report' ? dayReportSystemPrompt(today)
     : mode === 'breakdown' ? goalBreakdownSystemPrompt(today)
     : mode === 'review' ? weeklyReviewSystemPrompt(today)
+    : mode === 'finance' ? financeReviewSystemPrompt(today)
     : assistantSystemPrompt(section, sectionTitle, today);
   const res = await ai.interpret({ provider, apiKey: bot.ai_api_key, model, system, user: userMsg, audio });
   if (!res || !res.ok)
@@ -735,6 +736,11 @@ export async function assistantChat({ db, token, secret, body, ai }) {
     const review = String((parsed && (parsed.review || parsed.reply)) || res.text || '').trim().slice(0, 4000);
     if (!review) return { status: 200, json: { ok: false, reply: 'Haftalik tahlil tayyorlab bo‘lmadi.' } };
     return { status: 200, json: { ok: true, reply: review, review } };
+  }
+  if (mode === 'finance') {
+    const text = String((parsed && (parsed.review || parsed.reply)) || res.text || '').trim().slice(0, 4000);
+    if (!text) return { status: 200, json: { ok: false, reply: 'Moliya tahlilini tayyorlab bo‘lmadi.' } };
+    return { status: 200, json: { ok: true, reply: text, review: text } };
   }
   if (!parsed) {
     // JSON butunlay parse bo'lmadi — foydalanuvchiga XOM JSON ko'rsatmaymiz.
@@ -839,6 +845,18 @@ function goalBreakdownSystemPrompt(today) {
     'FAQAT JSON qaytar, boshqa hech narsa yozma. Format:',
     '{"reply":"<1-2 jumlali iliq o‘zbekcha izoh>","milestones":[{"title":"<bosqich nomi>"}],"tasks":[{"title":"<qisqa vazifa nomi>","date":"YYYY-MM-DD","repeat":"none|daily|weekdays|weekly","until":"YYYY-MM-DD","milestone":"<bosqich nomi>","priority":"low|normal|high"}]}',
     'Jami vazifalar 6-20 oralig‘ida. Barcha sanalar bugun yoki undan keyin, muddatdan oshmasin. Nomlar qisqa va o‘zbekcha.'
+  ].join('\n');
+}
+
+function financeReviewSystemPrompt(today) {
+  return [
+    'Sen Life Planner ilovasidagi shaxsiy moliya maslahatchisisan. Foydalanuvchi o‘zbekcha yozadi.',
+    `Bugungi sana: ${today} (Asia/Tashkent).`,
+    'Senga foydalanuvchining tanlangan oydagi moliyasi beriladi: daromad, xarajat, oy qoldig‘i, byudjet holati, xarajat turkumlari (eng kattalari), jamg‘arma.',
+    'Vazifang: qisqa va aniq tahlil ber — pul qayerga ketdi, qaysi turkum eng ko‘p, byudjetga nisbatan holat qanday. So‘ng tejash yoki muvozanat uchun 2-3 ta real, bajariladigan maslahat ber (o‘zbek kontekstida, so‘mda).',
+    'Ayblama, qo‘llab-quvvatlovchi va amaliy bo‘l. Raqamlarga asoslan. 5-8 jumla.',
+    '',
+    'FAQAT JSON qaytar: {"reply":"<qisqa javob>","review":"<to‘liq moliya tahlili matni, o‘zbekcha>"}'
   ].join('\n');
 }
 

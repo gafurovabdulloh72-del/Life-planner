@@ -1,8 +1,8 @@
 {
   "version": "1.0.18",
-  "release": "1.0.23",
-  "notes": "Kitob uchun o'qish rejasi: Kitoblar bo'limida \"O'qish rejasi\" tugmasi — tugatish sanasini kiritsangiz, dastur qolgan sahifalarni kunlarga bo'lib, har kunga o'qish vazifasi qo'shadi. Vazifalar Bugun va Vazifalar bo'limida ko'rinadi. AI kaliti shart emas.",
-  "releaseNotes": "1.0.23 — Kitob uchun o'qish rejasi. Kitoblar bo'limida har bir kitob uchun \"O'qish rejasi\" tugmasi paydo bo'ldi: qachongacha tugatmoqchi ekaningizni kiritsangiz, dastur qolgan sahifalarni qolgan kunlarga teng bo'lib, har kunga avtomatik o'qish vazifasi qo'shadi (masalan, kuniga ~20 bet). Bu vazifalar Bugun va Vazifalar bo'limida ko'rinadi, shunda kitobni o'z vaqtida tugatasiz. Bu funksiya AI kalitisiz ham ishlaydi. Saytdagi brauzer versiyasida (/app/) mavjud; dastur (Mac) versiyasi keyingi o'rnatishda qo'shiladi.",
+  "release": "1.0.24",
+  "notes": "AI oylik moliya tahlili: Moliya bo'limida \"AI oylik tahlil\" tugmasi — AI tanlangan oyingizdagi daromad, xarajat, byudjet va turkumlarni ko'rib, pul qayerga ketgani haqida tahlil va tejash bo'yicha aniq maslahatlar beradi. Saytdagi /app/ da ishlaydi.",
+  "releaseNotes": "1.0.24 — AI oylik moliya tahlili. Moliya bo'limida \"AI oylik tahlil\" tugmasi paydo bo'ldi: AI tanlangan oyingizdagi daromad, xarajat, oy qoldig'i, byudjet holati va eng katta xarajat turkumlarini ko'rib chiqib, pulingiz qayerga ketganini tushuntiradi va tejash yoki muvozanat uchun 2-3 ta aniq maslahat beradi. Ishlashi uchun Profil → Telegram bot → AI bo'limidan provayder va kalit ulangan bo'lsin. Saytdagi brauzer versiyasida (/app/) mavjud; dastur (Mac) versiyasi keyingi o'rnatishda qo'shiladi.",
   "url": "https://lifeplanneruz.vercel.app/downloads/Life-Planner-1.0.18-Apple-Silicon.pkg",
   "publishedAt": "2026-12-16",
   "size": 100832763,
