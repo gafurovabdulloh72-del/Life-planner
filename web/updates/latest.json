@@ -1,8 +1,8 @@
 {
   "version": "1.0.14",
-  "release": "1.0.14",
-  "notes": "Aqlli kunlik rejalashtiruvchi: AI kuningizni vaqtli bloklarga bo'lib beradi. Yangilanish endi to'liq avtomatik o'rnatiladi.",
-  "releaseNotes": "1.0.14 — Aqlli kunlik rejalashtiruvchi! \"Bugun\" sahifasida AI bugungi vazifa, odat, sport va fokuslaringizni ko'rib, kuningizni ertalabdan kechgacha vaqtli bloklarga bo'ladi; blokni belgilasangiz bog'langan vazifa/odat ham bajariladi; \"Qayta rejalashtir\" kun davomida qolgan vaqtni qayta taqsimlaydi; kechqurun AI qisqa kun hisobotini beradi (mavjud AI kalitingizdan foydalanadi). Bundan tashqari: avtomatik yangilanish endi to'liq — yangi versiya chiqsa, dastur uni o'zi yuklab oladi va qisqa sanoqdan so'ng o'zi o'rnatadi (macOS bir marta parol so'raydi).",
+  "release": "1.0.15",
+  "notes": "AI yordamchi tuzatildi: \"52 000 xarajat qo'sh\" kabi buyruqlar endi to'g'ri bajariladi.",
+  "releaseNotes": "1.0.15 — AI yordamchi xatosi tuzatildi. Ilgari \"52 000 xarajat qo'sh\" deganingizda AI javobi xom matn (JSON) sifatida ko'rinib, xarajat qo'shilmay qolardi. Endi AI buyruqlarini ishonchli o'qiydi va amallarni (xarajat/daromad qo'shish va h.k.) to'g'ri bajaradi — ham dasturda, ham saytdagi brauzer versiyasida. Bu serverdagi tuzatish, qayta o'rnatish shart emas.",
   "url": "https://lifeplanneruz.vercel.app/downloads/Life-Planner-1.0.14-Apple-Silicon.pkg",
   "publishedAt": "2026-12-16",
   "size": 100822392,
