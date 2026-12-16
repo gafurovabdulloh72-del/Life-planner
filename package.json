@@ -1,6 +1,6 @@
 {
   "name": "life-planner-workspace",
-  "version": "1.0.20",
+  "version": "1.0.21",
   "private": true,
   "description": "Life Planner ilovasi va uning Telegram ko'prigi",
   "workspaces": [
