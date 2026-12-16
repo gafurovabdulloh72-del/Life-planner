@@ -1,12 +1,14 @@
 /**
- * Yangilanishni tekshirish. Faqat asosiy jarayonda ishlaydi, shuning uchun
- * interfeysning "internetga chiqmaslik" qoidasi (CSP connect-src 'none') buzilmaydi.
+ * Yangilanishni tekshirish va yuklab olish. Faqat asosiy jarayonda ishlaydi,
+ * shuning uchun interfeysning "internetga chiqmaslik" qoidasi
+ * (CSP connect-src 'none') buzilmaydi.
  *
- * Ilova hech narsani o'zi yuklab olmaydi va o'rnatmaydi — faqat xabar beradi va
- * foydalanuvchi bosganda yuklab olish sahifasini brauzerda ochadi.
+ * Yangi versiya chiqsa, ilova .pkg faylini fon rejimida o'zi yuklab oladi va
+ * sha256 bilan tekshiradi; keyin bir bosishda o'rnatadi va qayta ishga tushadi.
  */
 const fs = require('node:fs');
 const path = require('node:path');
+const crypto = require('node:crypto');
 
 const DEFAULT_INTERVAL_MS = 30_000;
 
@@ -63,6 +65,8 @@ function loadSettings(appRoot) {
     feedUrl: process.env.LIFE_DESK_UPDATE_URL || cfg.feedUrl || '',
     intervalMs: Math.max(10_000, +cfg.intervalMs || DEFAULT_INTERVAL_MS),
     enabled: cfg.enabled !== false,
+    // Yangi versiya chiqsa .pkg ni fon rejimida avtomatik yuklab olish (standart: ha).
+    autoDownload: cfg.autoDownload !== false,
     // Feed boshqa hostda (Vercel) bo'lsa ham .pkg GitHub'da turadi.
     // Yuklab olish havolasi faqat shu hostlardan biriga ishora qilishi mumkin.
     downloadHosts: (Array.isArray(cfg.downloadHosts) && cfg.downloadHosts.length)
@@ -116,4 +120,63 @@ async function check(settings, currentVersion, state = {}) {
   return { status: 'available', ...feed, currentVersion };
 }
 
-module.exports = { check, compareVersions, parseVersion, validateFeed, loadSettings, DEFAULT_INTERVAL_MS };
+/**
+ * Yangilanish .pkg faylini yuklab oladi, sha256 va hajmini tekshiradi.
+ * feed — check() qaytargan, allaqachon tasdiqlangan obyekt (url https, host ruxsatli).
+ * destPath — tayyor fayl qayerga yoziladi. onProgress(0..1, olingan, jami) chaqiriladi.
+ * Muvaffaqiyatda { path, sha256, size }; aks holda xato otiladi va yarim fayl o'chiriladi.
+ */
+async function download(feed, destPath, { onProgress, signal } = {}) {
+  if (!feed || !feed.url) throw new Error('Yuklab olish havolasi yo‘q.');
+  const u = new URL(feed.url);
+  const loopback = u.hostname === '127.0.0.1' || u.hostname === 'localhost';
+  if (u.protocol !== 'https:' && !(u.protocol === 'http:' && loopback)) {
+    throw new Error('Havola https bo‘lishi shart.');
+  }
+
+  const res = await fetch(feed.url, { redirect: 'follow', signal });
+  if (!res.ok || !res.body) throw new Error(`Yuklab bo‘lmadi (server ${res.status}).`);
+
+  const total = (Number.isFinite(feed.size) && feed.size > 0)
+    ? feed.size
+    : (Number(res.headers.get('content-length')) || 0);
+
+  const tmp = destPath + '.part';
+  try { fs.unlinkSync(tmp); } catch {}
+  const out = fs.createWriteStream(tmp, { mode: 0o600 });
+  const hash = crypto.createHash('sha256');
+  let received = 0;
+
+  const reader = res.body.getReader();
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      const buf = Buffer.from(value);
+      received += buf.length;
+      hash.update(buf);
+      if (!out.write(buf)) await new Promise((r) => out.once('drain', r));
+      if (onProgress && total) {
+        try { onProgress(Math.min(1, received / total), received, total); } catch {}
+      }
+    }
+  } finally {
+    out.end();
+  }
+  await new Promise((resolve, reject) => {
+    out.on('finish', resolve);
+    out.on('error', reject);
+  });
+
+  const fail = (msg) => { try { fs.unlinkSync(tmp); } catch {} throw new Error(msg); };
+  if (total && received !== total) fail('Yuklangan hajm kutilganidan farq qiladi.');
+  const digest = hash.digest('hex');
+  if (feed.sha256 && digest.toLowerCase() !== String(feed.sha256).toLowerCase()) {
+    fail('Fayl butunligi tekshiruvidan o‘tmadi (sha256 mos emas).');
+  }
+  try { fs.unlinkSync(destPath); } catch {}
+  fs.renameSync(tmp, destPath);
+  return { path: destPath, sha256: digest, size: received };
+}
+
+module.exports = { check, compareVersions, parseVersion, validateFeed, loadSettings, download, DEFAULT_INTERVAL_MS };

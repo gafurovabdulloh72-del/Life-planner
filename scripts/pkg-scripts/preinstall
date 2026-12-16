@@ -1,11 +1,9 @@
 #!/bin/sh
 set -eu
 if [ "$(/usr/bin/uname -m)" != "arm64" ]; then
- echo "Life Desk requires an Apple Silicon Mac (M-series)." >&2
+ echo "Life Planner requires an Apple Silicon Mac (M-series)." >&2
  exit 1
 fi
-if /usr/bin/pgrep -x "Life Desk" >/dev/null 2>&1; then
- echo "Please quit Life Desk before installing." >&2
- exit 1
-fi
+# Note: we intentionally do NOT block on the app running. The app can install
+# its own update while running (it relaunches itself afterwards).
 exit 0

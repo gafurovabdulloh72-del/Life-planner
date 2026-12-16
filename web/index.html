@@ -30,6 +30,7 @@ h1,h2,h3,p{margin:0}
 :focus-visible{outline:2px solid var(--teal);outline-offset:3px;border-radius:6px}
 
 /* ---- Sticky header ---- */
+.topnav{display:flex;align-items:center;gap:10px}
 .topbar{position:sticky;top:0;z-index:50;display:flex;align-items:center;justify-content:space-between;
   gap:14px;padding:11px clamp(16px,5vw,46px);
   background:linear-gradient(180deg,rgba(16,37,50,.92),rgba(16,37,50,.74));
@@ -135,12 +136,20 @@ footer .dot{margin:0 8px;opacity:.5}
     </span>
     <span class="nm">life<span>planner</span></span>
   </a>
-  <a class="btn primary sm" id="dlTop" href="#top">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <path d="M12 3v12m0 0 4-4m-4 4-4-4M4 19h16"/>
-    </svg>
-    Yuklab olish
-  </a>
+  <nav class="topnav">
+    <a class="btn sm" id="dlTop" href="#top">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 3v12m0 0 4-4m-4 4-4-4M4 19h16"/>
+      </svg>
+      Yuklab olish
+    </a>
+    <a class="btn primary sm" href="/app/">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="3" y="4" width="18" height="14" rx="2"/><path d="M3 9h18M8 21h8"/>
+      </svg>
+      Brauzerda ochish
+    </a>
+  </nav>
 </header>
 
 <main id="top">
@@ -155,17 +164,22 @@ footer .dot{margin:0 8px;opacity:.5}
     </div>
     <h1 id="h-title">life<span>planner</span></h1>
     <div class="tag">YOUR LIFE. IN ORDER.</div>
-    <p>Shaxsiy hayot va ish rejalashtirgichi. Kun rejangiz, odatlaringiz va maqsadlaringiz — osoyishta, chiroyli, bir joyda. Telegram orqali ovozli xabar tashlang, yozuv kompyuterdagi dasturda paydo bo‘ladi.</p>
+    <p>Shaxsiy hayot va ish rejalashtirgichi. Kun rejangiz, odatlaringiz va maqsadlaringiz — osoyishta, chiroyli, bir joyda. Brauzerda to‘g‘ridan-to‘g‘ri oching yoki Mac ilovasini yuklab oling — ikkisi ham bitta hisob ostida sinxronlanadi. Telegram orqali ovozli xabar tashlang, yozuv hamma joyda paydo bo‘ladi.</p>
     <div class="hero-actions">
-      <a class="btn primary" id="dl" href="#">
+      <a class="btn primary" href="/app/">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="14" rx="2"/><path d="M3 9h18M8 21h8"/>
+        </svg>
+        Brauzerda ochish
+      </a>
+      <a class="btn" id="dl" href="#">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M12 3v12m0 0 4-4m-4 4-4-4M4 19h16"/>
         </svg>
-        Yuklab olish
+        Mac uchun yuklab olish
       </a>
-      <a class="btn" href="#features">Imkoniyatlar</a>
     </div>
-    <div class="meta">Life Planner v<span id="ver">—</span> · macOS, Apple Silicon</div>
+    <div class="meta">Brauzerda ishlaydi · Mac ilovasi v<span id="ver">—</span> (Apple Silicon)</div>
     <img class="shot" src="/hero-app.png" alt="Life Planner dasturining ko‘rinishi — kun rejasi, vazifalar va statistikalar" width="900" loading="lazy">
   </section>
 

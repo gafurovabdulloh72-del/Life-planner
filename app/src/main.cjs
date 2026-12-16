@@ -1,6 +1,7 @@
 const { app, BrowserWindow, ipcMain, dialog, Menu, shell, Notification } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
+const { execFile } = require('node:child_process');
 const Core = require('./ui/core.js');
 const account = require('./account.cjs');
 const sync = require('./sync.cjs');
@@ -362,13 +363,123 @@ app.whenReady().then(() => {
   ipcMain.handle('bridge:status', safe(() => readSide('bridge-status.json', null)));
   ipcMain.handle('bridge:activity', safe(() => readSide('bridge-activity.json', [])));
 
-  // --- Yangilanishni kuzatish ----------------------------------------------
-  // Tarmoqqa faqat shu yer chiqadi. Interfeys hamon oflayn (CSP connect-src 'none').
-  // Ilova hech narsani o'zi yuklab olmaydi va o'rnatmaydi — faqat xabar beradi.
+  // --- Yangilanishni kuzatish va o'rnatish ---------------------------------
+  // Tarmoqqa faqat shu yer chiqadi (interfeys hamon oflayn, CSP connect-src 'none').
+  // Yangi versiya chiqsa, .pkg fon rejimida avtomatik yuklab olinadi va sha256
+  // bilan tekshiriladi; keyin foydalanuvchi bir bosib o'rnatadi. Imzolanmagan
+  // ilova /Applications ga yozishi uchun macOS bir marta admin parol so'raydi.
   const updater = require('./update.cjs');
   const updateSettings = updater.loadSettings(__dirname);
   const updateState = {};
-  let lastUpdate = null;
+  const updatesDir = path.join(root, 'Updates');
+  try { fs.mkdirSync(updatesDir, { recursive: true, mode: 0o700 }); } catch {}
+
+  let lastUpdate = null;        // check() ning oxirgi "available" natijasi
+  let downloaded = null;        // { version, path } — tayyor, tekshirilgan .pkg
+  let dlAbort = null;           // davom etayotgan yuklashni to'xtatish uchun
+  let installing = false;
+  const canSelfInstall = process.platform === 'darwin';
+  // phase: idle | downloading | ready | installing | error
+  let phase = { phase: 'idle' };
+
+  const setPhase = (p, extra = {}) => {
+    phase = { phase: p, ...extra };
+    if (win && !win.isDestroyed()) win.webContents.send('update:phase', phase);
+  };
+
+  const cleanupUpdatesDir = (keep) => {
+    try {
+      for (const f of fs.readdirSync(updatesDir)) {
+        if (keep && f === path.basename(keep)) continue;
+        if (f.endsWith('.pkg') || f.endsWith('.part')) {
+          try { fs.unlinkSync(path.join(updatesDir, f)); } catch {}
+        }
+      }
+    } catch {}
+  };
+
+  async function startDownload() {
+    if (!canSelfInstall) throw Error('Avtomatik o‘rnatish faqat macOS (Apple Silicon) uchun.');
+    if (!lastUpdate || lastUpdate.status !== 'available') throw Error('Yangilanish topilmadi.');
+    const feed = lastUpdate;
+    if (downloaded && downloaded.version === feed.version && fs.existsSync(downloaded.path)) {
+      setPhase('ready', { version: feed.version });
+      return { ready: true, version: feed.version };
+    }
+    if (phase.phase === 'downloading') return { downloading: true };
+
+    const dest = path.join(updatesDir, `Life-Planner-${feed.version}.pkg`);
+    cleanupUpdatesDir();
+    dlAbort = new AbortController();
+    setPhase('downloading', { version: feed.version, progress: 0 });
+    try {
+      let lastEmit = 0;
+      const r = await updater.download(feed, dest, {
+        signal: dlAbort.signal,
+        onProgress: (p) => {
+          const now = Date.now();
+          if (now - lastEmit > 300 || p >= 1) { lastEmit = now; setPhase('downloading', { version: feed.version, progress: p }); }
+        }
+      });
+      downloaded = { version: feed.version, path: r.path };
+      cleanupUpdatesDir(r.path);
+      setPhase('ready', { version: feed.version });
+      if (Notification.isSupported()) {
+        new Notification({
+          title: `Life Planner ${feed.version} tayyor`,
+          body: 'O‘rnatish uchun ilovadagi tugmani bosing.'
+        }).show();
+      }
+      return { ready: true, version: feed.version };
+    } catch (e) {
+      downloaded = null;
+      const msg = e.name === 'AbortError' ? 'Yuklash to‘xtatildi.' : e.message;
+      setPhase('error', { version: feed.version, message: msg });
+      throw Error(msg);
+    } finally {
+      dlAbort = null;
+    }
+  }
+
+  // AppleScript satri uchun matnni xavfsiz o'rash.
+  const osaStr = (s) => '"' + String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"';
+
+  async function installNow() {
+    if (!canSelfInstall) throw Error('Avtomatik o‘rnatish faqat macOS uchun.');
+    if (!downloaded || !fs.existsSync(downloaded.path)) throw Error('Avval yangilanishni yuklab oling.');
+    if (installing) return { installing: true };
+    installing = true;
+    setPhase('installing', { version: downloaded.version });
+    const pkg = downloaded.path;
+    // installer ni root huquqi bilan ishga tushiramiz — bitta tizim parol oynasi
+    // chiqadi, o'rnatuvchi sehrgari (wizard) bosqichlarisiz o'rnatadi.
+    const script =
+      'do shell script "/usr/sbin/installer -pkg " & quoted form of ' + osaStr(pkg) +
+      ' & " -target /" with prompt ' + osaStr('Life Planner yangilanishini o‘rnatish') +
+      ' with administrator privileges';
+    try {
+      await new Promise((resolve, reject) => {
+        execFile('/usr/bin/osascript', ['-e', script], { timeout: 180000 }, (err, _out, stderr) => {
+          if (err) {
+            if (/User canceled|-128/.test(String(stderr) + String(err.message))) {
+              return reject(Object.assign(Error('Bekor qilindi.'), { canceled: true }));
+            }
+            return reject(Error((String(stderr).trim() || err.message || 'O‘rnatib bo‘lmadi.').slice(0, 300)));
+          }
+          resolve();
+        });
+      });
+    } catch (e) {
+      installing = false;
+      setPhase(e.canceled ? 'ready' : 'error', { version: downloaded.version, message: e.canceled ? undefined : e.message });
+      throw e;
+    }
+    // Muvaffaqiyat: yangi nusxani ishga tushirib, joriy jarayonni yopamiz.
+    try { fs.unlinkSync(pkg); } catch {}
+    app.relaunch();
+    app.exit(0);
+    return { ok: true };
+  }
 
   const runUpdateCheck = async () => {
     try {
@@ -376,13 +487,21 @@ app.whenReady().then(() => {
       if (r.status === 'available') {
         const isNew = !lastUpdate || lastUpdate.version !== r.version;
         lastUpdate = r;
-        if (!win || win.isDestroyed()) return r;
-        win.webContents.send('update:available', r);
-        if (isNew && Notification.isSupported()) {
-          new Notification({
-            title: `Life Planner ${r.version} chiqdi`,
-            body: r.notes ? String(r.notes).slice(0, 180) : 'Yangilash uchun ilovani oching.'
-          }).show();
+        if (win && !win.isDestroyed()) win.webContents.send('update:available', r);
+        if (isNew) {
+          if (downloaded && downloaded.version !== r.version) downloaded = null;
+          if (Notification.isSupported()) {
+            new Notification({
+              title: `Life Planner ${r.version} chiqdi`,
+              body: (canSelfInstall && updateSettings.autoDownload)
+                ? 'Yangilanish fon rejimida yuklab olinmoqda…'
+                : (r.notes ? String(r.notes).slice(0, 180) : 'Yangilash uchun ilovani oching.')
+            }).show();
+          }
+          if (canSelfInstall && updateSettings.autoDownload && !installing
+              && !(downloaded && downloaded.version === r.version) && phase.phase !== 'downloading') {
+            startDownload().catch(() => {});
+          }
         }
       } else if (r.status === 'current') {
         lastUpdate = null;
@@ -395,6 +514,9 @@ app.whenReady().then(() => {
 
   ipcMain.handle('update:check', safe(() => runUpdateCheck()));
   ipcMain.handle('update:state', safe(() => lastUpdate));
+  ipcMain.handle('update:phase', safe(() => phase));
+  ipcMain.handle('update:download', safe(() => startDownload()));
+  ipcMain.handle('update:install', safe(() => installNow()));
   ipcMain.handle('update:open', safe(() => {
     // Faqat tekshirilgan https havolasi ochiladi, boshqasi emas.
     if (!lastUpdate?.url) throw Error('Yangilanish havolasi yo\u2018q.');
@@ -406,7 +528,7 @@ app.whenReady().then(() => {
   if (updateSettings.enabled && updateSettings.feedUrl) {
     setTimeout(runUpdateCheck, 4000);
     const timer = setInterval(runUpdateCheck, updateSettings.intervalMs);
-    app.on('before-quit', () => clearInterval(timer));
+    app.on('before-quit', () => { clearInterval(timer); if (dlAbort) try { dlAbort.abort(); } catch {} });
   }
 
   const create = () => {
