@@ -1,11 +1,11 @@
 {
-  "version": "1.0.4",
-  "release": "1.0.4",
-  "notes": "Yon panelda versiya raqami ko'rsatiladi.",
-  "releaseNotes": "1.0.4 — Yon panel pastida dastur versiyasi ko'rinadi.",
-  "url": "https://lifeplanneruz.vercel.app/downloads/Life-Planner-1.0.4-Apple-Silicon.pkg",
+  "version": "1.0.9",
+  "release": "1.0.9",
+  "notes": "Telegram botga AI, yangi Sozlamalar oynasi, rang mavzulari va moliya yangilanishi.",
+  "releaseNotes": "1.0.9 — Telegram botga AI: Claude/OpenAI/Gemini tanlovi va ovozli xabar; yangi Sozlamalar oynasi va rang mavzulari; moliyada summa avto-format va 'Boshqa' turkum.",
+  "url": "https://lifeplanneruz.vercel.app/downloads/Life-Planner-1.0.9-Apple-Silicon.pkg",
   "publishedAt": "2026-12-16",
-  "size": 100798781,
-  "sha256": "ac7baa01658f19286731c2ef3887264d8b42cae60ed47a53e2178f9f2a86baf1",
+  "size": 100816561,
+  "sha256": "efb2e1d903a8e0486527c1c5e31388d0a722b93b765c1a3fcf51436760d8b219",
   "required": false
 }
