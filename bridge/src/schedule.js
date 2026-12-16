@@ -31,19 +31,36 @@ export function nowIn(timezone, at = new Date()) {
   };
 }
 
+/** YYYY-MM-DD sanasini kun bo'yicha suradi (UTC — DST ta'sir qilmaydi). */
+function shiftDate(dateStr, deltaDays) {
+  const [y, m, d] = String(dateStr).split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d) + deltaDays * 86400000);
+  return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}-${String(dt.getUTCDate()).padStart(2, '0')}`;
+}
+
 /**
- * Hisobot yuborish vaqti keldimi? Kuniga bir marta ishlaydi:
- * `lastSent` oxirgi yuborilgan sana (YYYY-MM-DD).
+ * Hisobot yuborish vaqti keldimi? `lastSent` — oxirgi yuborilgan sana.
+ * Kunlik: shu kun ichida bir marta. Haftalik: shu haftadagi belgilangan kun;
+ * bot o'sha kuni uxlab qolsa, uyg'ongach (keyingi kunlarda ham) baribir
+ * bir marta yuboriladi — hisobot tushib qolmaydi.
  */
 export function isDue(spec, timezone, lastSent, at = new Date()) {
   const sch = parseSchedule(spec);
   if (!sch) return false;
   const now = nowIn(timezone, at);
-  if (lastSent === now.date) return false;
-  if (sch.weekday !== null && sch.weekday !== now.weekday) return false;
   const nowMin = now.hour * 60 + now.minute;
   const dueMin = sch.hour * 60 + sch.minute;
-  // Vaqt kelgan bo'lsa yuboramiz; kompyuter uxlab qolgan bo'lsa,
-  // uyg'ongach shu kun ichida bir marta baribir yuboriladi.
-  return nowMin >= dueMin;
+
+  // Kunlik hisobot (hafta kuni ko'rsatilmagan).
+  if (sch.weekday === null) {
+    if (lastSent === now.date) return false;
+    return nowMin >= dueMin;
+  }
+
+  // Haftalik: shu haftadagi belgilangan kun (eng oxirgi o'tgani).
+  const back = (now.weekday - sch.weekday + 7) % 7;   // 0 = bugun
+  const occ = shiftDate(now.date, -back);             // belgilangan kun sanasi
+  if (lastSent && lastSent >= occ) return false;       // allaqachon yuborilgan
+  if (back === 0 && nowMin < dueMin) return false;     // bugun, lekin vaqti hali kelmagan
+  return true;                                         // bugun vaqti keldi yoki o'tkazib yuborilgan kun
 }
