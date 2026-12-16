@@ -63,3 +63,12 @@
 .note-color-emerald{border-left:3px solid #3fa67e}
 .note-color-violet{border-left:3px solid #8f7fd6}
 .note-color-aqua{border-left:3px solid #5fa4ac}
+.cols-5{grid-template-columns:repeat(auto-fit,minmax(158px,1fr))}
+.month-progress{margin-bottom:22px}
+.month-progress .grid{gap:10px 26px}
+.spark-head{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#c2d4d7;margin:16px 0 7px}
+.spark-head .icon{width:15px;height:15px;vertical-align:-3px;margin-right:6px;color:#aecdd3}
+.spark-head strong{font-size:13px;font-variant-numeric:tabular-nums}
+.spark{display:flex;align-items:flex-end;gap:2px;height:46px}
+.spark-bar{flex:1;min-width:0;align-self:flex-end;min-height:2px;border-radius:3px 3px 0 0;background:var(--teal);opacity:.92}
+.spark-bar.rose{background:var(--rose)}
