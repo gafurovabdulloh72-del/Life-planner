@@ -154,3 +154,7 @@
 .alert-row.warn .icon,.alert-row.warn .alert-pct{color:#e4c489}
 .alert-row.info{border-color:#5fa4ac55;background:rgba(var(--accent-rgb),0.12)}
 .alert-row.info .icon,.alert-row.info .alert-pct{color:#a7d0d5}
+.read-row{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid rgba(var(--accent-rgb),0.1)}
+.read-row:last-child{border-bottom:none}
+.read-row .grow{min-width:0}
+.progress.sm{height:5px;margin:6px 0 2px}
