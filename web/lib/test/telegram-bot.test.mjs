@@ -271,6 +271,47 @@ test('webhook: AI odatni log_habit bilan belgilaydi', async () => {
   assert.doesNotThrow(() => Core.validate(data));
 });
 
+test('webhook: buyruq so‘zi bilan boshlangan erkin matn ham AI ga boradi (shablon emas)', async () => {
+  const db = await freshDb();
+  const token = await newUser(db);
+  const bot = await connectAndGetBot(db, token);
+  await telegramSetAi({ db, token, secret: SECRET, body: { apiKey: 'sk-ant-abc1234567' } });
+  const freshBot = await db.getBotByUser(await uidOf(token));
+  // "bugun" so‘zi bilan boshlanadi — ilgari shablon "Bugun uchun vazifa yo‘q" qaytar edi.
+  const ai = fakeAi({ ok: true, text: JSON.stringify({
+    actions: [{ type: 'add_expense', amount: 170000, title: 'Haftalik ovqat', category: 'Oziq-ovqat' }],
+    reply: 'Yozib qo‘ydim, 170 000 so‘m ovqatga.'
+  }) });
+  const tg = fakeTg();
+  const r = await telegramBotWebhook({ db, headerSecret: freshBot.secret, tg, ai, body: { message: { chat: { id: 111 }, text: 'bugun 170.000 so‘mga 1 haftalik ovqat oldim' } } });
+  assert.equal(r.status, 200);
+  assert.equal(ai.calls.length, 1, 'buyruq so‘ziga qaramay AI chaqirildi');
+  const last = tg.calls.sendMessage.at(-1).text;
+  assert.doesNotMatch(last, /Bugun uchun vazifa yo‘q/);
+  const data = JSON.parse((await db.getData(freshBot.user_id)).data);
+  assert.equal(data.transactions.length, 1);
+  assert.equal(data.transactions[0].type, 'expense');
+  assert.equal(data.transactions[0].amount, 170000);
+  assert.doesNotThrow(() => Core.validate(data));
+});
+
+test('webhook: AI matndagi summani o‘zi ajratadi (add_expense amount: "15 ming")', async () => {
+  const db = await freshDb();
+  const token = await newUser(db);
+  const bot = await connectAndGetBot(db, token);
+  await telegramSetAi({ db, token, secret: SECRET, body: { apiKey: 'sk-ant-abc1234567' } });
+  const freshBot = await db.getBotByUser(await uidOf(token));
+  const ai = fakeAi({ ok: true, text: JSON.stringify({
+    actions: [{ type: 'add_expense', amount: '15 ming', title: 'Taksi', category: 'Transport' }],
+    reply: 'Taksi — 15 000 so‘m.'
+  }) });
+  const tg = fakeTg();
+  await telegramBotWebhook({ db, headerSecret: freshBot.secret, tg, ai, body: { message: { chat: { id: 111 }, text: 'taksiga 15 ming berdim' } } });
+  const data = JSON.parse((await db.getData(freshBot.user_id)).data);
+  assert.equal(data.transactions[0].amount, 15000);
+  assert.doesNotThrow(() => Core.validate(data));
+});
+
 test('set-ai: provayder (gemini) saqlanadi va standart modeli qaytadi', async () => {
   const db = await freshDb();
   const token = await newUser(db);
