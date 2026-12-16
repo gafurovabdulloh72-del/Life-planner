@@ -1,8 +1,8 @@
 {
   "version": "1.0.18",
-  "release": "1.0.18",
-  "notes": "Ovoz bilan boshqarish: AI yordamchi oynasidagi mikrofon tugmasini bosib, gapirib vazifa, xarajat, eslatma yoki kundalik yozuvi qo'shing va savol bering. Ovoz uchun Sozlamalardan Gemini yoki OpenAI tanlang.",
-  "releaseNotes": "1.0.18 — Ovoz bilan boshqarish. Endi AI yordamchi oynasida mikrofon tugmasi bor: bosib gapiring, dastur o'zbekcha nutqingizni tushunib vazifa/xarajat/eslatma/kundalik qo'shadi yoki savolga javob beradi. Natija amal va qisqa tasdiq bilan ko'rsatiladi. Saytdagi brauzer versiyasida (/app/) ham ishlaydi. Eslatma: ovoz uchun Profil → Telegram bot → AI bo'limidan provayderni Gemini (o'zbekcha uchun eng yaxshi) yoki OpenAI qiling.",
+  "release": "1.0.19",
+  "notes": "Maqsadlar bo'limida yangi \"AI bo'lib ber\" tugmasi: AI katta maqsadni bosqich va aniq kunlik/haftalik vazifalarga bo'lib, muddatga qarab jadvalga joylaydi. Vazifalar Vazifalar va Bugun bo'limiga tushadi, maqsad progressi ko'rinadi. Hozircha saytdagi /app/ da; dastur versiyasi keyinroq.",
+  "releaseNotes": "1.0.19 — Maqsadni kunlik qadamga bo'lish. Maqsadlar bo'limida har bir maqsad uchun \"AI bo'lib ber\" tugmasi paydo bo'ldi: AI maqsadingizni bosqichlarga (milestone) va aniq kunlik/haftalik vazifalarga bo'lib, muddatga qarab jadvalga joylaydi. Bu vazifalar avtomatik Vazifalar va Bugun bo'limiga tushadi, maqsad progressi bosqichlar asosida ko'rinadi. Ishlashi uchun Profil → Telegram bot → AI bo'limidan provayder va kalit ulangan bo'lsin. Hozircha saytdagi brauzer versiyasida (/app/) ishlaydi; dastur (Mac) versiyasi keyingi o'rnatishda qo'shiladi.",
   "url": "https://lifeplanneruz.vercel.app/downloads/Life-Planner-1.0.18-Apple-Silicon.pkg",
   "publishedAt": "2026-12-16",
   "size": 100832763,
