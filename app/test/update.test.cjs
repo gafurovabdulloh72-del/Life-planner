@@ -106,3 +106,22 @@ test('manzil buzuq bo‘lsa xato qaytadi', async () => {
   const r = await check({ enabled: true, feedUrl: 'bu manzil emas' }, '1.0.0');
   assert.equal(r.status, 'error');
 });
+
+test('loadSettings: autoInstall standart yoqilgan, kechikish cheklanadi', () => {
+  const os = require('node:os'); const fsx = require('node:fs'); const pth = require('node:path');
+  const dir = fsx.mkdtempSync(pth.join(os.tmpdir(), 'lp-cfg-'));
+  const { loadSettings } = require('../src/update.cjs');
+  // standart
+  fsx.writeFileSync(pth.join(dir, 'update.json'), JSON.stringify({ feedUrl: 'https://a.example/x.json' }));
+  let s = loadSettings(dir);
+  assert.equal(s.autoInstall, true);
+  assert.equal(s.autoInstallDelayMs, 10000);
+  // o'chirilgan + juda kichik kechikish -> 3000 ga qisiladi
+  fsx.writeFileSync(pth.join(dir, 'update.json'), JSON.stringify({ feedUrl: 'https://a.example/x.json', autoInstall: false, autoInstallDelayMs: 100 }));
+  s = loadSettings(dir);
+  assert.equal(s.autoInstall, false);
+  assert.equal(s.autoInstallDelayMs, 3000);
+  // juda katta -> 300000 ga qisiladi
+  fsx.writeFileSync(pth.join(dir, 'update.json'), JSON.stringify({ feedUrl: 'https://a.example/x.json', autoInstallDelayMs: 9999999 }));
+  assert.equal(loadSettings(dir).autoInstallDelayMs, 300000);
+});
