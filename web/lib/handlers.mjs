@@ -260,6 +260,16 @@ const TG_HELP = [
   'Yoki oddiy gapiring: "erta turdim", "3 stakan suv ichdim", "ertaga onamga qo‘ng‘iroq qilish" — AI tushunadi.'
 ].join('\n');
 
+const TG_HELP_AI = [
+  'Shunchaki o‘z so‘zingiz bilan yozing yoki ovozli xabar yuboring — men tushunaman va ilovaga yozib qo‘yaman. Masalan:',
+  '• "bugun 170 ming so‘mga ovqat oldim" → xarajat',
+  '• "maosh tushdi 5 mln" → daromad',
+  '• "erta turdim", "3 stakan suv ichdim", "7 soat uxladim"',
+  '• "ertaga soat 9 da shifokorga borish" → vazifa',
+  '',
+  'Yozganlaringiz ilovada va saytda ko‘rinadi. /yordam — shu eslatma.'
+].join('\n');
+
 /* ------------------------------ AI yordamchi ----------------------------- */
 // Qo'llab-quvvatlanadigan provayderlar va ularning standart modellari.
 export const AI_PROVIDERS = ['claude', 'openai', 'gemini'];
@@ -287,6 +297,21 @@ function clampNum(v, min, max) {
   const n = Math.round(Number(v));
   if (!Number.isFinite(n)) return null;
   return Math.max(min, Math.min(max, n));
+}
+/** Pul miqdorini tozalaydi: "170.000 so'm" / "123 456" / "15k" → butun son. */
+function parseMoney(v) {
+  if (typeof v === 'number' && Number.isFinite(v)) return Math.round(v) > 0 ? Math.round(v) : null;
+  let s = String(v == null ? '' : v).toLowerCase().trim();
+  if (!s) return null;
+  let mult = 1;
+  if (/mln|million/.test(s)) mult = 1e6;
+  else if (/\d\s*(ming|k)\b/.test(s)) mult = 1e3;
+  const digits = s.replace(/[^\d]/g, ''); // bo'sh joy, nuqta, vergul, apostrof — ajratgich
+  if (!digits) return null;
+  let n = parseInt(digits, 10);
+  if (!Number.isFinite(n)) return null;
+  if (mult > 1 && n < 1000) n = n * mult;
+  return n > 0 ? n : null;
 }
 /** daily[sana] obyektini kafolatlaydi. */
 function ensureDaily(data, d) {
@@ -335,9 +360,15 @@ function aiSystemPrompt(today) {
     '- {"type":"set_weight","kg":<son>}  // bugungi vazn',
     '- {"type":"set_mood","value":<1..5>}  // bugungi kayfiyat',
     '- {"type":"add_note","text":"<matn>"}  // qayd qo‘shadi',
+    '- {"type":"add_expense","amount":<son>,"title":"<nima uchun>","category":"<turkum>"}  // xarajat (pul chiqimi)',
+    '- {"type":"add_income","amount":<son>,"title":"<manba>","category":"<turkum>"}  // daromad (pul kirimi)',
+    '',
+    'Pul: "170.000 so‘m" = 170000, "15 ming" = 15000, "2 mln" = 2000000. amount — faqat butun son (so‘mda).',
+    'Xarajat turkumlari: Oziq-ovqat, Transport, Uy, Sog‘liq, Kiyim, Ko‘ngilochar, Ta’lim, Boshqa. Daromad: Maosh, Biznes, Boshqa.',
     '',
     'Qoidalar: faqat foydalanuvchi aniq aytgan amalni yoz. Hech narsa talab qilinmasa actions bo‘sh bo‘lsin.',
-    '"ertaga" = bugundan keyingi kun. Javob (reply) iliq, qisqa va o‘zbekcha bo‘lsin.'
+    '"ertaga" = bugundan keyingi kun. "ovqat/mahsulot/taksi/benzin sotib oldim, pul berdim, xarajat" = add_expense; "maosh oldim, daromad, pul keldi" = add_income.',
+    'MUHIM: reply har doim tirik, tabiiy, do‘stona o‘zbekcha gap bo‘lsin — shablon yoki buyruqlar ro‘yxati EMAS. Foydalanuvchining gapiga odamdek javob ber.'
   ].join('\n');
 }
 
@@ -394,6 +425,16 @@ function applyAiActions(data, actions, today) {
       if (!Array.isArray(data.notes)) data.notes = [];
       data.notes.push({ id: crypto.randomUUID(), title: text.split('\n')[0].slice(0, 80), body: text, createdAt: new Date().toISOString() });
       changed = true; done.push('📝 Qayd qo‘shildi');
+    } else if (type === 'add_expense' || type === 'add_income') {
+      const amount = parseMoney(a.amount != null ? a.amount : a.title);
+      if (!amount) { done.push('⚠️ Summani aniqlab bo‘lmadi'); continue; }
+      const isIncome = type === 'add_income';
+      const title = String(a.title || (isIncome ? 'Daromad' : 'Xarajat')).trim().slice(0, 500) || (isIncome ? 'Daromad' : 'Xarajat');
+      const category = String(a.category || 'Boshqa').trim().slice(0, 50) || 'Boshqa';
+      if (!Array.isArray(data.transactions)) data.transactions = [];
+      data.transactions.push({ id: crypto.randomUUID(), title, type: isIncome ? 'income' : 'expense', amount, date: today, category });
+      changed = true;
+      done.push((isIncome ? '💰 Daromad' : '💸 Xarajat') + ': ' + amount.toLocaleString('ru-RU').replace(/,/g, ' ') + ' so‘m — ' + title + ' (' + category + ')');
     }
   }
   return { changed, done };
@@ -556,6 +597,11 @@ export async function telegramBotWebhook({ db, body, headerSecret, tg, ai }) {
     const lower = text.toLowerCase();
     const firstWord = lower.split(/\s+/)[0] || '';
     const voice = msg.voice || msg.audio || null;
+    const aiOn = !!bot.ai_api_key;
+    // Faqat aniq buyruqlar (slash yoki + qo'shish) buyruq sifatida ishlanadi.
+    const isHelp = ['/start', '/yordam', '/help'].includes(firstWord)
+      || (!aiOn && ['start', 'yordam', 'help', 'salom'].includes(firstWord));
+    const isQuickAdd = text.startsWith('+') || firstWord === '/qosh' || (!aiOn && firstWord === 'qosh');
     let reply;
     let changed = false;
 
@@ -568,7 +614,10 @@ export async function telegramBotWebhook({ db, body, headerSecret, tg, ai }) {
       } else {
         reply = 'Ovozli xabarni tushunish uchun AI kerak. Ilovadagi Telegram bot bo‘limida AI (Gemini yoki OpenAI) ulang.';
       }
-    } else if (text.startsWith('+') || firstWord === '/qosh' || firstWord === 'qosh') {
+    } else if (isHelp) {
+      const greet = ['/start', 'start'].includes(firstWord) ? 'Salom! Men sizning shaxsiy Life Planner botingizman.\n\n' : '';
+      reply = greet + (aiOn ? TG_HELP_AI : TG_HELP);
+    } else if (isQuickAdd) {
       const rest = text.startsWith('+')
         ? text.slice(1).trim()
         : text.slice(firstWord.length).trim();
@@ -580,10 +629,15 @@ export async function telegramBotWebhook({ db, body, headerSecret, tg, ai }) {
         changed = true;
         reply = 'Qo‘shildi: ' + title;
       }
-    } else if (['/start', 'start', 'salom'].includes(firstWord)) {
-      reply = 'Salom! Men sizning shaxsiy Life Planner botingizman.\n\n' + TG_HELP;
-    } else if (['/yordam', 'yordam', 'help'].includes(firstWord)) {
-      reply = TG_HELP;
+    } else if (aiOn) {
+      // AI yoqilgan — BARCHA erkin matn AI orqali (shablon emas, tabiiy javob).
+      const aiRes = await aiHandle({ data, text, today, bot, ai, tg });
+      if (aiRes) {
+        reply = aiRes.reply;
+        if (aiRes.changed) changed = true;
+      } else {
+        reply = 'Tushunmadim. /yordam deb yozing.';
+      }
     } else if (firstWord === 'bugun') {
       const list = data.tasks.filter(t => occursOn(t, today));
       const habitsToday = data.habits.filter(h => habitScheduledOn(h, today));
@@ -616,14 +670,8 @@ export async function telegramBotWebhook({ db, body, headerSecret, tg, ai }) {
       }
       reply = `Shu hafta (7 kun): ${done}/${total} vazifa bajarildi.\nOdatlar: ${data.habits.length} ta.`;
     } else {
-      // Tanilmagan matn — AI yoqilgan bo'lsa, unga topshiramiz.
-      const aiRes = await aiHandle({ data, text, today, bot, ai, tg });
-      if (aiRes) {
-        reply = aiRes.reply;
-        if (aiRes.changed) changed = true;
-      } else {
-        reply = 'Tushunmadim. /yordam deb yozing.';
-      }
+      // AI o'chiq va buyruq tanilmadi.
+      reply = 'Tushunmadim. "+ <matn>" bilan vazifa qo‘shing yoki ilovada AI ulang. /yordam';
     }
 
     if (changed) await db.saveData(bot.user_id, JSON.stringify(data));
