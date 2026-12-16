@@ -49,6 +49,7 @@ contextBridge.exposeInMainWorld('desktop', {
   checkUpdate: () => ipcRenderer.invoke('update:check'),
   downloadUpdate: () => ipcRenderer.invoke('update:download'),
   installUpdate: () => ipcRenderer.invoke('update:install'),
+  cancelAutoInstall: () => ipcRenderer.invoke('update:cancel-auto'),
   openUpdate: () => ipcRenderer.invoke('update:open'),
   onUpdateAvailable: (cb) => {
     ipcRenderer.on('update:available', (_e, info) => cb(info));

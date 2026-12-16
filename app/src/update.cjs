@@ -67,6 +67,10 @@ function loadSettings(appRoot) {
     enabled: cfg.enabled !== false,
     // Yangi versiya chiqsa .pkg ni fon rejimida avtomatik yuklab olish (standart: ha).
     autoDownload: cfg.autoDownload !== false,
+    // Yuklab olingach dasturni O'ZI o'rnatsin (standart: ha) — foydalanuvchi tugma bosmaydi.
+    autoInstall: cfg.autoInstall !== false,
+    // O'rnatishdan oldingi "Keyinroq" sanog'i (ms). 3s..5daq orasida; standart 10s.
+    autoInstallDelayMs: Math.min(300_000, Math.max(3_000, +cfg.autoInstallDelayMs || 10_000)),
     // Feed boshqa hostda (Vercel) bo'lsa ham .pkg GitHub'da turadi.
     // Yuklab olish havolasi faqat shu hostlardan biriga ishora qilishi mumkin.
     downloadHosts: (Array.isArray(cfg.downloadHosts) && cfg.downloadHosts.length)
