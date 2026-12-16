@@ -263,3 +263,36 @@ test('yordamchi: toza JSON avvalgidek ishlaydi (regressiya yo‘q)', async () =>
   assert.equal(r.json.reply, 'Tayyor');
   assert.equal(r.json.actions.length, 1);
 });
+
+/* ----------------------- Ovoz bilan boshqarish ------------------------- */
+const B64 = Buffer.from('fake-opus-voice-bytes').toString('base64');
+
+test('yordamchi: ovoz bo‘lsa matn bo‘sh bo‘lishi mumkin (400 emas) va audio AI\'ga uzatiladi', async () => {
+  const db = await freshDb();
+  const token = await withKey(db, 'gemini', 'gemini-2.5-flash');
+  const ai = fakeAi({ ok: true, text: '{"reply":"Non olishni qo‘shdim.","actions":[{"type":"add_task","title":"Non olish"}]}' });
+  const r = await assistantChat({ db, token, secret: SECRET, body: { section: 'tasks', audio: { data: B64, mime: 'audio/webm' } }, ai });
+  assert.equal(r.status, 200);
+  assert.equal(r.json.ok, true);
+  assert.equal(r.json.actions.length, 1);
+  assert.ok(ai.calls[0].audio, 'audio interpret\'ga uzatildi');
+  assert.equal(ai.calls[0].audio.data, B64);
+});
+
+test('yordamchi: Claude provayderi ovozni rad etadi (Gemini/OpenAI taklif qiladi)', async () => {
+  const db = await freshDb();
+  const token = await withKey(db, 'claude');
+  const ai = fakeAi({ ok: true, text: '{}' });
+  const r = await assistantChat({ db, token, secret: SECRET, body: { audio: { data: B64, mime: 'audio/ogg' } }, ai });
+  assert.equal(r.json.ok, false);
+  assert.match(r.json.reply, /Gemini|OpenAI/);
+  assert.equal(ai.calls.length, 0, 'AI chaqirilmasligi kerak');
+});
+
+test('yordamchi: yaroqsiz audio (juda katta) e\'tiborsiz qoldiriladi — bo‘sh xabar 400', async () => {
+  const db = await freshDb();
+  const token = await withKey(db, 'gemini');
+  const big = 'A'.repeat(6_000_001);
+  const r = await assistantChat({ db, token, secret: SECRET, body: { audio: { data: big, mime: 'audio/webm' } }, ai: fakeAi({ ok: true, text: '{}' }) });
+  assert.equal(r.status, 400, 'katta audio tashlab yuboriladi, matn ham yo‘q → bo‘sh');
+});

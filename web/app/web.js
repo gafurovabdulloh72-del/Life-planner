@@ -242,7 +242,10 @@
           section: String(p.section || 'today'),
           sectionTitle: String(p.sectionTitle || ''),
           context: String(p.context || ''),
-          history: Array.isArray(p.history) ? p.history.slice(-6) : []
+          history: Array.isArray(p.history) ? p.history.slice(-6) : [],
+          audio: (p.audio && typeof p.audio === 'object' && p.audio.data)
+            ? { data: String(p.audio.data).slice(0, 6000000), mime: String(p.audio.mime || 'audio/webm') }
+            : undefined
         } });
       } catch (e) {
         return { ok: false, reply: 'Serverga ulanib bo‘lmadi. Internetni tekshiring.' };

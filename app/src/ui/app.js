@@ -1,5 +1,5 @@
 'use strict';
-const APP_VER='1.0.17';
+const APP_VER='1.0.18';
 const TG_AI_DEFAULTS={claude:'claude-haiku-5-5',openai:'gpt-4o-mini',gemini:'gemini-2.5-flash'};
 const TG_AI_LABELS={claude:'Claude (Anthropic)',openai:'OpenAI (ChatGPT)',gemini:'Gemini (Google)'};
 const TG_AI_KEYHINT={claude:'sk-ant-… · console.anthropic.com',openai:'sk-… · platform.openai.com',gemini:'AIza… · aistudio.google.com'};
@@ -100,7 +100,7 @@ function notesView(){const parse=n=>(n.tags||'').split(',').map(t=>t.trim()).fil
 function contactsView(){const today=C.day();const dueList=db.contacts.filter(c=>{if(c.date&&c.date<=today)return true;if(+c.cadence>0&&c.lastContact&&C.add(c.lastContact,+c.cadence)<=today)return true;return false});const nextBday=c=>{if(!c.birthday)return null;const t=C.date(today),y=t.getFullYear();for(const yy of [y,y+1]){const b=new Date(yy,C.date(c.birthday).getMonth(),C.date(c.birthday).getDate(),12);const diff=Math.ceil((b-t)/86400000);if(diff>=0&&diff<=30)return diff}return null};const bdays=db.contacts.map(c=>({c,d:nextBday(c)})).filter(x=>x.d!==null).sort((a,b)=>a.d-b.d);return head('Yaqinlar va aloqalar','Siz uchun muhim insonlarga vaqt ajrating.',btn('Inson qo‘shish','new:contacts','plus','primary'),'14 / MUNOSABATLAR')+(db.contacts.length?`${(dueList.length||bdays.length)?`<div class="grid cols-2">${dueList.length?`<div class="panel">${panelHead('Bog‘lanish vaqti keldi')}${dueList.map(c=>`<div class="mini-row"><div class="avatar">${esc(c.title.charAt(0).toUpperCase())}</div><div class="grow"><h3>${esc(c.title)}</h3><p>${c.lastContact?'Oxirgi aloqa: '+fmtDate(c.lastContact):'Aloqa qayd etilmagan'}</p></div>${btn('Gaplashdim','contact-log','check','small',`data-id="${c.id}"`)}</div>`).join('')}</div>`:''}${bdays.length?`<div class="panel">${panelHead('Yaqin tug‘ilgan kunlar')}${bdays.map(({c,d})=>`<div class="mini-row"><div class="avatar">${esc(c.title.charAt(0).toUpperCase())}</div><div class="grow"><h3>${esc(c.title)}</h3><p>${fmtDate(c.birthday)} · ${d===0?'bugun!':d+' kundan keyin'}</p></div></div>`).join('')}</div>`:''}</div>`:''}<div class="grid cols-3">${db.contacts.map(c=>`<div class="panel"><div class="card-top"><div class="avatar">${esc(c.title.charAt(0).toUpperCase())}</div>${cardActions('contacts',c.id)}</div><h2 class="card-title">${esc(c.title)}</h2><p class="card-description">${esc(c.relation||'')} ${c.phone?' · '+esc(c.phone):''}</p>${c.birthday?`<p class="card-description">Tug‘ilgan kun: ${fmtDate(c.birthday)}</p>`:''}${+c.cadence>0?`<p class="card-description">Har ${c.cadence} kunda bog‘lanish</p>`:''}<p class="card-description">${esc(c.notes)}</p><div class="card-footer"><span>${c.lastContact?'Oxirgi aloqa: '+fmtDate(c.lastContact):'Aloqa qayd etilmagan'}</span>${btn('Gaplashdim','contact-log','check','small',`data-id="${c.id}"`)}</div>${c.date?`<p class="muted small mt">Keyingi aloqa: ${fmtDate(c.date,true)}</p>`:''}</div>`).join('')}</div>`:empty('Siz uchun muhim insonlar','Oila, do‘stlar va muhim aloqalaringizni qayd eting.','users','new:contacts','Inson qo‘shish'))}
 function focusView(){const sessions=db.focusSessions.slice().sort((a,b)=>(b.createdAt||b.date).localeCompare(a.createdAt||a.date)),total=sessions.filter(f=>f.date===C.day()).reduce((s,f)=>s+f.minutes,0);const wk=C.days(C.week(selected),7),dayFocus=d=>db.focusSessions.filter(f=>f.date===d).reduce((s,f)=>s+f.minutes,0);const weekTotal=wk.reduce((s,d)=>s+dayFocus(d),0),maxF=Math.max(1,...wk.map(dayFocus)),avg=sessions.length?Math.round(sessions.reduce((s,f)=>s+f.minutes,0)/sessions.length):0;return head('Fokus','Diqqatni jamlang. Keyin dam olishga ham vaqt ajrating.','','15 / DIQQAT')+`<div class="grid dashboard"><div class="stack">${timerCard(true)}<div class="panel">${panelHead('Haftalik fokus')}<div class="chart-bars" style="height:150px">${wk.map(d=>{const m=dayFocus(d);return `<div class="chart-col"><small>${m||''}</small><div class="bars"><div class="bar" style="width:26px;height:${percent(m,maxF)}%" title="${d}: ${m} daq"></div></div><small>${dow[C.date(d).getDay()]}</small></div>`}).join('')}</div><p class="muted small mt">Shu hafta jami ${Math.round(weekTotal)} daqiqa.</p></div></div><div class="stack"><div class="grid cols-2">${stat('Bugungi fokus',`${Math.round(total)} <small>daq</small>`,`${sessions.filter(f=>f.date===C.day()).length} ta sessiya`,'clock')}${stat('O‘rtacha sessiya',`${avg} <small>daq</small>`,`${sessions.length} ta jami`,'chart')}</div><div class="panel"><h3>Tanaffus ham rejaning bir qismi.</h3><p class="card-description">Taymer tugaganda shu oynada xabar chiqadi. Dastur ochiq bo‘lsa, tizim ruxsatiga qarab bildirishnoma ham keladi.</p></div><div class="panel">${panelHead('Fokus tarixi')}${sessions.length?sessions.slice(0,30).map(f=>`<div class="mini-row">${icon('clock')}<div class="grow"><h3>${esc(f.title||'Fokus sessiyasi')}</h3><p>${fmtDate(f.date)} · ${f.minutes} daqiqa</p></div>${ib('trash','delete','Sessiyani o‘chirish',`data-type="focusSessions" data-id="${f.id}"`)}</div>`).join(''):empty('Hali fokus sessiyasi yo‘q','Taymerni boshlang va birinchi sessiyani yakunlang.','clock')}</div></div></div>`}
 function reviewView(){const ds=C.days(C.week(selected),7),stats=ds.map(d=>C.dayStats(db,d)),sum=k=>stats.reduce((s,v)=>s+v[k],0),planned=sum('tasks'),done=sum('done'),habitP=sum('habits'),habitD=sum('habitsDone'),log=ds.filter(d=>C.daily(db,d).sleep>0),sleep=log.length?(log.reduce((s,d)=>s+C.daily(db,d).sleep,0)/log.length).toFixed(1):'—';return head('Haftalik tahlil','Natijalarni ko‘ring va keyingi haftani ongli boshlang.',dateControl(),'16 / ORTGA NAZAR')+`<p class="muted small mb">${fmtDate(ds[0],true)} — ${fmtDate(ds[6],true)} · Bo‘sh kunlar uyqu o‘rtachasiga qo‘shilmaydi.</p><div class="grid cols-4 stats">${stat('Vazifalar',`${done} <small>/ ${planned}</small>`,'shu haftaga belgilangan','tasks',percent(done,planned))}${stat('Fokus',`${Math.round(sum('focus'))} <small>daq</small>`,'saqlangan sessiyalar','clock')}${stat('O‘qish',`${sum('pages')} <small>sahifa</small>`,'qayd etilgan o‘qishlar','book')}${stat('Harakat',`${sum('workouts')} <small>daq</small>`,'bajarilgan mashg‘ulotlar','sport')}</div><div class="grid cols-3"><div class="panel">${panelHead('Vazifalar bajarilishi')}<div class="score-circle" style="--p:${percent(done,planned)}%"><div><strong>${percent(done,planned)}%</strong><small>haftalik natija</small></div></div><p class="muted small" style="text-align:center">${done} ta yakunlandi · ${Math.max(0,planned-done)} ta qolgan</p></div><div class="panel">${panelHead('Kunlar bo‘yicha')}<div class="chart-bars">${stats.map((s,i)=>`<div class="chart-col"><small>${s.done}/${s.tasks}</small><div class="bars"><div class="bar" style="height:${percent(s.done,Math.max(1,...stats.map(s=>s.tasks)))}%"></div></div><small>${dow[C.date(ds[i]).getDay()]}</small></div>`).join('')}</div></div><div class="panel">${panelHead('Hayot balansi')}<div class="mini-row">${icon('habit')}<div class="grow"><h3>Odatlar</h3><p>${habitD} / ${habitP} bajarildi</p></div><strong>${percent(habitD,habitP)}%</strong></div><div class="mini-row">${icon('moon')}<div class="grow"><h3>O‘rtacha uyqu</h3><p>${log.length} kun qayd etilgan</p></div><strong>${sleep} s</strong></div><div class="mini-row">${icon('pen')}<div class="grow"><h3>Kundalik</h3><p>haftalik sahifalar</p></div><strong>${db.journal.filter(j=>ds.includes(j.date)).length}</strong></div><div class="mini-row">${icon('wallet')}<div class="grow"><h3>Moliya</h3><p>shu hafta kirim − chiqim</p></div><strong class="${db.transactions.filter(t=>ds.includes(t.date)).reduce((s,t)=>s+(t.type==='income'?t.amount:-t.amount),0)>=0?'good':'rose'}">${fmtMoney(db.transactions.filter(t=>ds.includes(t.date)).reduce((s,t)=>s+(t.type==='income'?t.amount:-t.amount),0))}</strong></div></div></div><div class="panel mt"><h2>Keyingi hafta uchun bir qadam</h2><p class="card-description">Nima yaxshi ishladi? Nimani yengillashtirish kerak? Keyingi haftada eng muhim bitta natija nima?</p><div class="flex mt">${btn('Fikrlarni yozish','new:notes','pen')}${btn('Reja qo‘shish','new:tasks','plus','primary')}</div></div>`}
-function settingsView(){return head('Sozlamalar','Shaxsiy makoningizni o‘zingizga moslang.','','17 / LIFE PLANNER')+`<div class="grid cols-2"><div class="panel">${panelHead('Shaxsiy sozlamalar')}<form id="settings-form"><div class="settings-row"><div><h3>Ismingiz</h3><p>Bosh sahifadagi murojaat.</p></div><input name="name" value="${esc(db.settings.name)}" maxlength="50" required></div><div class="settings-row"><div><h3>Suv uchun shaxsiy maqsad</h3><p>Stakan soni, 1 stakan = 250 ml.</p></div><input name="waterGoal" type="number" min="1" max="40" value="${db.settings.waterGoal}" required></div><div class="settings-row"><div><h3>Uyqu uchun shaxsiy maqsad</h3><p>O‘zingiz tanlagan soat.</p></div><input name="sleepGoal" type="number" min="1" max="24" step="0.5" value="${db.settings.sleepGoal}" required></div><div class="settings-row"><div><h3>Fokus davomiyligi</h3><p>Yangi taymer uchun, daqiqa.</p></div><input name="focusMinutes" type="number" min="1" max="180" value="${db.settings.focusMinutes}" required></div><div class="mt">${btn('Saqlash','settings-save','check','primary','type="submit"')}</div></form></div><div class="stack">${window.desktop&&window.desktop.auth?`<div class="panel">${panelHead('Hisob')}<div class="settings-row"><div><h3>${esc(accountUser&&accountUser.name?accountUser.name:'Hisobingiz')}</h3><p>${esc(accountUser&&accountUser.email?accountUser.email:'Serverga ulangan')}</p></div></div><p class="muted small mt" id="sync-line">${esc(syncText())}</p><div class="flex mt">${btn('Sinxronlash','sync-now','refresh')}${btn('Chiqish','logout','logout')}</div></div>`:''}<div class="panel">${panelHead('Zaxira nusxasi')}<p class="card-description">Ma’lumotlar shu qurilmada saqlanadi. Boshqa qurilmaga o‘tishda JSON nusxasini eksport qilib, u yerda tiklang.</p><div class="flex wrap mt">${btn('Eksport','export','download','primary')}${btn('Tiklash','import','upload')}${window.desktop?btn('Avtomatik nusxalar','backups','folder'):''}</div><p class="muted small mt">Tiklash joriy ma’lumotlarni tanlangan nusxa bilan almashtiradi. Mac ilovasi yozishdan oldin soatlik zaxira yaratadi va so‘nggi 60 nusxani saqlaydi.</p></div><div class="panel">${panelHead('Ko‘rinish')}<div class="palette">${['#85CED1','#1F2F4F','#FAFAF7'].map(c=>`<div class="swatch" style="background:${c}" title="${c}"></div>`).join('')}</div><p class="card-description">Aqua · to‘q ko‘k · toza oq — sokin va zamonaviy.</p></div><div class="panel">${panelHead('Qisqa tugmalar')}<div class="settings-row"><span class="small">Qidirish</span><kbd>⌘ K</kbd></div><div class="settings-row"><span class="small">Yangi vazifa</span><kbd>⌘ N</kbd></div><div class="settings-row"><span class="small">Oynani yopish</span><kbd>Esc</kbd></div></div></div></div><div class="footer-note">Life Planner · ${APP_VER} · Internet va obuna talab qilinmaydi.</div>`}
+function settingsView(){return head('Sozlamalar','Shaxsiy makoningizni o‘zingizga moslang.','','18 / LIFE PLANNER')+`<div class="grid cols-2"><div class="panel">${panelHead('Shaxsiy sozlamalar')}<form id="settings-form"><div class="settings-row"><div><h3>Ismingiz</h3><p>Bosh sahifadagi murojaat.</p></div><input name="name" value="${esc(db.settings.name)}" maxlength="50" required></div><div class="settings-row"><div><h3>Suv uchun shaxsiy maqsad</h3><p>Stakan soni, 1 stakan = 250 ml.</p></div><input name="waterGoal" type="number" min="1" max="40" value="${db.settings.waterGoal}" required></div><div class="settings-row"><div><h3>Uyqu uchun shaxsiy maqsad</h3><p>O‘zingiz tanlagan soat.</p></div><input name="sleepGoal" type="number" min="1" max="24" step="0.5" value="${db.settings.sleepGoal}" required></div><div class="settings-row"><div><h3>Fokus davomiyligi</h3><p>Yangi taymer uchun, daqiqa.</p></div><input name="focusMinutes" type="number" min="1" max="180" value="${db.settings.focusMinutes}" required></div><div class="mt">${btn('Saqlash','settings-save','check','primary','type="submit"')}</div></form></div><div class="stack">${window.desktop&&window.desktop.auth?`<div class="panel">${panelHead('Hisob')}<div class="settings-row"><div><h3>${esc(accountUser&&accountUser.name?accountUser.name:'Hisobingiz')}</h3><p>${esc(accountUser&&accountUser.email?accountUser.email:'Serverga ulangan')}</p></div></div><p class="muted small mt" id="sync-line">${esc(syncText())}</p><div class="flex mt">${btn('Sinxronlash','sync-now','refresh')}${btn('Chiqish','logout','logout')}</div></div>`:''}<div class="panel">${panelHead('Zaxira nusxasi')}<p class="card-description">Ma’lumotlar shu qurilmada saqlanadi. Boshqa qurilmaga o‘tishda JSON nusxasini eksport qilib, u yerda tiklang.</p><div class="flex wrap mt">${btn('Eksport','export','download','primary')}${btn('Tiklash','import','upload')}${window.desktop?btn('Avtomatik nusxalar','backups','folder'):''}</div><p class="muted small mt">Tiklash joriy ma’lumotlarni tanlangan nusxa bilan almashtiradi. Mac ilovasi yozishdan oldin soatlik zaxira yaratadi va so‘nggi 60 nusxani saqlaydi.</p></div><div class="panel">${panelHead('Ko‘rinish')}<div class="palette">${['#85CED1','#1F2F4F','#FAFAF7'].map(c=>`<div class="swatch" style="background:${c}" title="${c}"></div>`).join('')}</div><p class="card-description">Aqua · to‘q ko‘k · toza oq — sokin va zamonaviy.</p></div><div class="panel">${panelHead('Qisqa tugmalar')}<div class="settings-row"><span class="small">Qidirish</span><kbd>⌘ K</kbd></div><div class="settings-row"><span class="small">Yangi vazifa</span><kbd>⌘ N</kbd></div><div class="settings-row"><span class="small">Oynani yopish</span><kbd>Esc</kbd></div></div></div></div><div class="footer-note">Life Planner · ${APP_VER} · Internet va obuna talab qilinmaydi.</div>`}
 // ===== Rang mavzulari =====
 const THEMES={aqua:{name:'Aqua',a:'95,164,172',b:'133,206,209'},violet:{name:'Siyohrang',a:'143,127,214',b:'182,168,244'},emerald:{name:'Zumrad',a:'63,166,126',b:'116,214,172'},amber:{name:'Amber',a:'201,156,80',b:'238,194,122'},rose:{name:'Marjon',a:'191,97,122',b:'233,151,173'}};
 function applyTheme(id){const t=THEMES[id]||THEMES.aqua;const r=document.documentElement;r.style.setProperty('--accent-rgb',t.a);r.style.setProperty('--accent-bright-rgb',t.b)}
@@ -357,7 +357,9 @@ async function reloadFromDisk(){
 /* ===================== Suzuvchi AI yordamchi (o'ng past) ===================== */
 let asstOpen=false,asstBusy=false,asstMounted=false,aiPlanBusy=false;
 let asstMsgs=[]; /* {role:'ai'|'user', text, actions?} */
+let asstRec=null,asstRecChunks=[],asstRecTimer=null; /* ovoz yozish holati */
 const ASST_ICON='<svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M10 3.5l1.7 4.3 4.3 1.7-4.3 1.7L10 15.5l-1.7-4.3L4 9.5l4.3-1.7z"/><path d="M17.5 13.5l.9 2.3 2.3.9-2.3.9-.9 2.3-.9-2.3-2.3-.9 2.3-.9z"/></svg>';
+const MIC_ICON='<svg viewBox="0 0 24 24" class="icon" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><line x1="12" y1="18" x2="12" y2="21"/><line x1="8" y1="21" x2="16" y2="21"/></svg>';
 
 /** Yordamchiga pul miqdorini tozalab beradi (mijoz tomoni). */
 function asstMoney(v){
@@ -659,18 +661,22 @@ function renderAsstChips(){
  host.innerHTML=asstChips().map(c=>'<button type="button" class="asst-chip" data-asst-chip="'+esc(c)+'">'+esc(c)+'</button>').join('');
 }
 
-async function sendAssistant(text){
- const msg=String(text||'').trim();if(!msg||asstBusy)return;
+async function sendAssistant(text){return asstSend({text:String(text||'')});}
+
+async function asstSend({text,audio}){
+ const msg=String(text||'').trim();
+ if((!msg&&!audio)||asstBusy)return;
  const asst=window.desktop&&window.desktop.assistant;
- asstMsgs.push({role:'user',text:msg});
+ asstMsgs.push({role:'user',text:audio?(msg||'🎤 Ovozli buyruq'):msg});
  asstBusy=true;renderAsstMsgs();
  const inp=$('#asst-input');if(inp){inp.value='';inp.style.height='auto';}
- if(!asst){asstBusy=false;asstMsgs.push({role:'ai',text:'AI yordamchi hozircha faqat Mac ilovasida ishlaydi.'});renderAsstMsgs();return;}
+ if(!asst){asstBusy=false;asstMsgs.push({role:'ai',text:'AI yordamchi hisobingizga ulangan ilovada ishlaydi. Avval tizimga kiring.'});renderAsstMsgs();return;}
  const payload={
   message:msg,section:page,sectionTitle:pageInfo[page]?.title||page,
   context:buildAssistantContext(page),
   history:asstMsgs.slice(-7,-1).map(m=>({role:m.role,text:m.text}))
  };
+ if(audio)payload.audio=audio;
  let r;
  try{r=await asst(payload);}catch(e){r={ok:false,reply:'Xatolik: '+(e.message||'noma’lum')};}
  asstBusy=false;
@@ -680,6 +686,57 @@ async function sendAssistant(text){
  if(actions.length)done=applyAssistantActions(actions);
  asstMsgs.push({role:'ai',text:reply,done});
  renderAsstMsgs();
+}
+
+/* ------------------------- Ovoz bilan boshqarish ------------------------- */
+function asstMicSupported(){return !!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.MediaRecorder);}
+function asstPickMime(){
+ const opts=['audio/webm;codecs=opus','audio/ogg;codecs=opus','audio/webm','audio/mp4'];
+ for(const m of opts){try{if(window.MediaRecorder.isTypeSupported(m))return m;}catch{}}
+ return '';
+}
+function setMicUi(recording){
+ const b=$('#asst-mic');if(!b)return;
+ b.classList.toggle('rec',!!recording);
+ b.setAttribute('aria-label',recording?'Yozishni to‘xtatish':'Ovoz bilan ayting');
+ b.title=recording?'To‘xtatish':'Ovoz bilan ayting';
+}
+async function asstToggleMic(){
+ if(asstRec){asstStopMic();return;}
+ if(asstBusy)return;
+ if(!asstMicSupported()){toast('Bu qurilmada mikrofon mavjud emas.',false,true);return;}
+ let stream;
+ try{stream=await navigator.mediaDevices.getUserMedia({audio:true});}
+ catch(e){toast('Mikrofonga ruxsat berilmadi.',false,true);return;}
+ const mime=asstPickMime();
+ let rec;try{rec=new MediaRecorder(stream,mime?{mimeType:mime}:undefined);}
+ catch(e){try{rec=new MediaRecorder(stream);}catch(_){stream.getTracks().forEach(t=>t.stop());toast('Yozib bo‘lmadi.',false,true);return;}}
+ asstRec=rec;asstRecChunks=[];
+ rec.ondataavailable=e=>{if(e.data&&e.data.size)asstRecChunks.push(e.data);};
+ rec.onstop=async()=>{
+  const tracks=stream.getTracks();tracks.forEach(t=>t.stop());
+  clearTimeout(asstRecTimer);asstRecTimer=null;asstRec=null;setMicUi(false);
+  const chunks=asstRecChunks;asstRecChunks=[];
+  if(!chunks.length)return;
+  const blob=new Blob(chunks,{type:chunks[0].type||mime||'audio/webm'});
+  if(blob.size<1200){toast('Ovoz juda qisqa — qaytadan urinib ko‘ring.',false,true);return;}
+  if(blob.size>5_000_000){toast('Ovoz juda uzun (maks. ~1 daqiqa).',false,true);return;}
+  const data=await asstBlobToB64(blob);
+  if(!data)return;
+  asstSend({audio:{data,mime:(blob.type||'audio/webm').split(';')[0]}});
+ };
+ rec.start();setMicUi(true);
+ // Xavfsizlik uchun 60 soniyadan keyin avtomatik to'xtaydi.
+ asstRecTimer=setTimeout(()=>{asstStopMic();},60000);
+}
+function asstStopMic(){if(asstRec&&asstRec.state!=='inactive'){try{asstRec.stop();}catch{}}else{setMicUi(false);}}
+function asstBlobToB64(blob){
+ return new Promise(res=>{
+  const fr=new FileReader();
+  fr.onloadend=()=>{const s=String(fr.result||'');const i=s.indexOf(',');res(i>=0?s.slice(i+1):'');};
+  fr.onerror=()=>res('');
+  fr.readAsDataURL(blob);
+ });
 }
 
 function asstSync(){const sub=$('#asst-sub');if(sub)sub.textContent=asstOpen?(pageInfo[page]?.title||''):'';if(asstOpen)renderAsstMsgs();}
@@ -696,14 +753,15 @@ function mountAssistant(){
   +'<button class="icon-btn" data-asst="close" aria-label="Yopish">'+icon('close')+'</button></div>'
   +'<div class="asst-list" id="asst-list"></div>'
   +'<div class="asst-chips" id="asst-chips"></div>'
-  +'<form class="asst-input-row" id="asst-form"><textarea id="asst-input" rows="1" placeholder="Savol bering yoki buyuring…" aria-label="Xabar"></textarea>'
+  +'<form class="asst-input-row" id="asst-form"><textarea id="asst-input" rows="1" placeholder="Yozing yoki 🎤 bilan ayting…" aria-label="Xabar"></textarea>'
+  +'<button class="asst-mic" id="asst-mic" type="button" data-asst="mic" aria-label="Ovoz bilan ayting" title="Ovoz bilan ayting">'+MIC_ICON+'</button>'
   +'<button class="asst-send" type="submit" aria-label="Yuborish">'+icon('send')+'</button></form>'
   +'</div>'
   +'<button class="asst-fab" id="asst-fab" data-asst="toggle" aria-label="AI yordamchi" aria-expanded="false">'+ASST_ICON+'</button>';
  document.body.appendChild(wrap);
 
  wrap.addEventListener('click',e=>{
-  const b=e.target.closest('[data-asst]');if(b){const v=b.dataset.asst;if(v==='toggle')toggleAssistant();else if(v==='close')closeAssistant();return;}
+  const b=e.target.closest('[data-asst]');if(b){const v=b.dataset.asst;if(v==='toggle')toggleAssistant();else if(v==='close')closeAssistant();else if(v==='mic')asstToggleMic();return;}
   const chip=e.target.closest('[data-asst-chip]');if(chip){sendAssistant(chip.dataset.asstChip);}
  });
  $('#asst-form').addEventListener('submit',e=>{e.preventDefault();sendAssistant($('#asst-input').value);});

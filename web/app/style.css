@@ -114,6 +114,12 @@
 .asst-send:hover{transform:scale(1.06)}
 .asst-send:active{transform:scale(.9)}
 .asst-send .icon{width:18px;height:18px}
+.asst-mic{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;flex-shrink:0;color:rgb(var(--accent-rgb));background:#bad2d71a;border:1px solid #bad2d733;transition:transform .12s ease,background .15s ease,color .15s ease}
+.asst-mic:hover{transform:scale(1.06);background:#bad2d726}
+.asst-mic:active{transform:scale(.9)}
+.asst-mic .icon{width:18px;height:18px}
+.asst-mic.rec{color:#fff;background:#e5484d;border-color:#e5484d;animation:asst-pulse 1.1s ease-in-out infinite}
+@keyframes asst-pulse{0%,100%{box-shadow:0 0 0 0 #e5484d66}50%{box-shadow:0 0 0 7px #e5484d00}}
 @media (max-width:520px){.asst-panel{height:min(70vh,520px)}}
 
 /* AI kun rejasi (aqlli kunlik rejalashtiruvchi) */

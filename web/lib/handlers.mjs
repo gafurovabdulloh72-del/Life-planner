@@ -643,6 +643,20 @@ function sanitizeAssistantActions(actions) {
 }
 
 /**
+ * Mijozdan kelgan ovozli xabarni tekshiradi/cheklaydi.
+ * @returns {{data:string,mime:string}|null} yaroqli bo'lsa, aks holda null.
+ */
+function sanitizeAudio(a) {
+  if (!a || typeof a !== 'object') return null;
+  const data = String(a.data || '');
+  // base64 (~6MB chegarasi — qisqa ovozli buyruq uchun yetarli, Vercel body limiti ichida).
+  if (!data || data.length > 6_000_000 || !/^[A-Za-z0-9+/=]+$/.test(data)) return null;
+  let mime = String(a.mime || 'audio/ogg').slice(0, 60).toLowerCase();
+  if (!mime.startsWith('audio/') && !mime.startsWith('video/webm')) mime = 'audio/ogg';
+  return { data, mime };
+}
+
+/**
  * Ilova ichidagi suzuvchi yordamchi. Foydalanuvchining saqlangan AI kaliti bilan
  * ishlaydi (Telegram bot kaliti bilan bir xil). Server amallarni BAJARMAYDI —
  * faqat {reply, actions} qaytaradi; amallarni ilovaning o'zi qo'llaydi.
@@ -657,7 +671,9 @@ export async function assistantChat({ db, token, secret, body, ai }) {
   if (!ai) return { status: 500, json: { ok: false, error: 'AI mavjud emas.' } };
 
   const message = String(body?.message || '').trim().slice(0, 4000);
-  if (!message) return { status: 400, json: { ok: false, error: 'Xabar bo‘sh.' } };
+  const audio = sanitizeAudio(body?.audio);
+  // Ovoz bo'lsa — matn bo'sh bo'lishi mumkin (ovozning o'zi buyruq).
+  if (!message && !audio) return { status: 400, json: { ok: false, error: 'Xabar bo‘sh.' } };
   const mode = ['plan', 'report'].includes(String(body?.mode || '')) ? String(body.mode) : 'chat';
   const section = String(body?.section || 'today').slice(0, 40);
   const sectionTitle = String(body?.sectionTitle || section).slice(0, 80);
@@ -670,17 +686,26 @@ export async function assistantChat({ db, token, secret, body, ai }) {
   const today = todayIn('Asia/Tashkent');
   const { provider, model } = botAi(bot);
 
+  // Claude ovozli xabarni tushunmaydi — foydalanuvchiga aniq ayt.
+  if (audio && provider === 'claude')
+    return { status: 200, json: { ok: false,
+      reply: 'Ovozli buyruq uchun Sozlamalar → Telegram bot → AI bo‘limidan provayderni Gemini yoki OpenAI qiling (Claude ovozni tushunmaydi).' } };
+
   const convo = history.map((h) => (h.role === 'ai' ? 'Yordamchi' : 'Foydalanuvchi') + ': ' + h.text).join('\n');
+  const voiceHint = audio
+    ? 'Foydalanuvchi OVOZLI xabar yubordi. Uni diqqat bilan tingla (o‘zbekcha nutq), nima demoqchi bo‘lganini tushun va kerakli amalni bajar. Javob boshida nimani tushunganingni qisqa takrorla (tasdiq uchun).'
+    : '';
   const userMsg = [
     context ? 'Joriy bo‘lim ma‘lumoti:\n' + context : '',
     convo ? 'Suhbat tarixi:\n' + convo : '',
-    'Foydalanuvchi: ' + message
+    voiceHint,
+    message ? 'Foydalanuvchi: ' + message : (audio ? '' : 'Foydalanuvchi: ')
   ].filter(Boolean).join('\n\n');
 
   const system = mode === 'plan' ? dayPlanSystemPrompt(today)
     : mode === 'report' ? dayReportSystemPrompt(today)
     : assistantSystemPrompt(section, sectionTitle, today);
-  const res = await ai.interpret({ provider, apiKey: bot.ai_api_key, model, system, user: userMsg });
+  const res = await ai.interpret({ provider, apiKey: bot.ai_api_key, model, system, user: userMsg, audio });
   if (!res || !res.ok)
     return { status: 200, json: { ok: false,
       reply: 'AI xatosi: ' + ((res && res.error) || 'noma’lum') + '. Sozlamalardan AI provayderi/kalitini tekshiring.' } };
