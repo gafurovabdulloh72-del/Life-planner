@@ -93,6 +93,51 @@ test('budgetStatus byudjet va sarfni hisoblaydi', () => {
   assert.ok(b.byCat['Oziq-ovqat'].spent > b.byCat['Oziq-ovqat'].budget); // byudjetdan oshdi
 });
 
+test('financeAlerts: oylik byudjet 80% va 100%', () => {
+  const db = Core.blank();
+  db.settings.monthlyBudget = 1000000;
+  db.transactions.push({ id: 't1', title: 'A', type: 'expense', date: '2026-12-05', amount: 850000, category: 'Oziq-ovqat' });
+  let a = Core.financeAlerts(db, '2026-12', '2026-12-10');
+  let bud = a.find(x => x.kind === 'budget');
+  assert.ok(bud && bud.level === 'warn' && bud.pct === 85);
+  db.transactions.push({ id: 't2', title: 'B', type: 'expense', date: '2026-12-06', amount: 300000, category: 'Transport' });
+  a = Core.financeAlerts(db, '2026-12', '2026-12-10');
+  bud = a.find(x => x.kind === 'budget');
+  assert.ok(bud && bud.level === 'danger' && bud.pct === 115);
+});
+
+test('financeAlerts: turkum byudjetidan oshish', () => {
+  const db = Core.blank();
+  db.settings.budgets = { 'Transport': 200000 };
+  db.transactions.push({ id: 't1', title: 'Benzin', type: 'expense', date: '2026-12-03', amount: 250000, category: 'Transport' });
+  const a = Core.financeAlerts(db, '2026-12', '2026-12-10');
+  const cat = a.find(x => x.kind === 'category' && x.cat === 'Transport');
+  assert.ok(cat && cat.level === 'danger');
+});
+
+test('financeAlerts: jamg‘arma rejadan orqada va muddat o‘tgan', () => {
+  const db = Core.blank();
+  db.savings.push({ id: 's1', title: 'Safar', target: 1000000, current: 100000, date: '2026-12-31', createdAt: '2026-01-01T00:00:00.000Z' });
+  let a = Core.financeAlerts(db, '2026-12', '2026-12-15');
+  const behind = a.find(x => x.kind === 'savings' && x.id === 's1');
+  assert.ok(behind && behind.level === 'warn');
+  db.savings.push({ id: 's2', title: 'Fond', target: 500000, current: 200000, date: '2026-12-01', createdAt: '2026-10-01T00:00:00.000Z' });
+  a = Core.financeAlerts(db, '2026-12', '2026-12-15');
+  const over = a.find(x => x.kind === 'savings' && x.id === 's2');
+  assert.ok(over && over.level === 'danger');
+});
+
+test('financeAlerts: yaqinlashayotgan takroriy to‘lov (qo‘shilmagan)', () => {
+  const db = Core.blank();
+  db.recurring.push({ id: 'r1', title: 'Ijara', type: 'expense', amount: 500000, dayOfMonth: 18 });
+  const a = Core.financeAlerts(db, '2026-12', '2026-12-15');
+  const rec = a.find(x => x.kind === 'recurring' && x.id === 'r1');
+  assert.ok(rec && rec.days === 3);
+  // shu oyga qo'shilgan bo'lsa ogohlantirmaydi
+  db.transactions.push({ id: 't1', title: 'Ijara', type: 'expense', date: '2026-12-18', amount: 500000, recurringId: 'r1' });
+  assert.ok(!Core.financeAlerts(db, '2026-12', '2026-12-15').some(x => x.kind === 'recurring' && x.id === 'r1'));
+});
+
 test('monthList oxirgi N oyni to‘g‘ri beradi', () => {
   assert.deepEqual(Core.monthList('2026-03', 4), ['2025-12', '2026-01', '2026-02', '2026-03']);
   assert.equal(Core.monthAdd('2026-01', -1), '2025-12');

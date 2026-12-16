@@ -1,8 +1,8 @@
 {
   "version": "1.0.18",
-  "release": "1.0.19",
-  "notes": "Maqsadlar bo'limida yangi \"AI bo'lib ber\" tugmasi: AI katta maqsadni bosqich va aniq kunlik/haftalik vazifalarga bo'lib, muddatga qarab jadvalga joylaydi. Vazifalar Vazifalar va Bugun bo'limiga tushadi, maqsad progressi ko'rinadi. Hozircha saytdagi /app/ da; dastur versiyasi keyinroq.",
-  "releaseNotes": "1.0.19 — Maqsadni kunlik qadamga bo'lish. Maqsadlar bo'limida har bir maqsad uchun \"AI bo'lib ber\" tugmasi paydo bo'ldi: AI maqsadingizni bosqichlarga (milestone) va aniq kunlik/haftalik vazifalarga bo'lib, muddatga qarab jadvalga joylaydi. Bu vazifalar avtomatik Vazifalar va Bugun bo'limiga tushadi, maqsad progressi bosqichlar asosida ko'rinadi. Ishlashi uchun Profil → Telegram bot → AI bo'limidan provayder va kalit ulangan bo'lsin. Hozircha saytdagi brauzer versiyasida (/app/) ishlaydi; dastur (Mac) versiyasi keyingi o'rnatishda qo'shiladi.",
+  "release": "1.0.20",
+  "notes": "Aqlli moliya ogohlantirishlari: Moliya va Bugun sahifalarida byudjet 80%/100% ga yetganda, turkum byudjetidan oshganda, jamg'arma maqsadi rejadan orqada qolganda va takroriy to'lov yaqinlashganda ogohlantiradi. Telegram boti ulagan bo'lsa, ertalabki eslatmaga ham qo'shiladi.",
+  "releaseNotes": "1.0.20 — Aqlli moliya ogohlantirishlari. Dastur endi xarajatlaringizni kuzatib, o'z vaqtida ogohlantiradi: oylik yoki turkum byudjeti 80% ga yetganda va oshib ketganda, jamg'arma maqsadi muddatdan orqada qolganda, yaqin kunlarda takroriy to'lov (ijara, obuna) kelayotganda. Ogohlantirishlar Moliya sahifasida va Bugun bo'limida ko'rinadi. Telegram bot ulangan bo'lsa, ertalabki eslatma xabariga ham qo'shiladi. Saytdagi brauzer versiyasida (/app/) ham ishlaydi.",
   "url": "https://lifeplanneruz.vercel.app/downloads/Life-Planner-1.0.18-Apple-Silicon.pkg",
   "publishedAt": "2026-12-16",
   "size": 100832763,
