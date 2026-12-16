@@ -222,6 +222,14 @@ app.whenReady().then(() => {
   fs.mkdirSync(backupDir, { recursive: true, mode: 0o700 });
   file = path.join(root, 'life-planner.json');
 
+  // Ovoz bilan boshqarish uchun mikrofonga ruxsat (faqat media; qolgani rad etiladi).
+  try {
+    const { session: elSession } = require('electron');
+    const ds = elSession.defaultSession;
+    ds.setPermissionRequestHandler((wc, permission, cb) => cb(permission === 'media'));
+    if (ds.setPermissionCheckHandler) ds.setPermissionCheckHandler((wc, permission) => permission === 'media');
+  } catch {}
+
   // --- Akkaunt holati ------------------------------------------------------
   apiBase = account.loadApiBase(__dirname);
   accountFile = path.join(root, 'account.json');
@@ -302,7 +310,10 @@ app.whenReady().then(() => {
       section: String(p.section || 'today'),
       sectionTitle: String(p.sectionTitle || ''),
       context: String(p.context || ''),
-      history: Array.isArray(p.history) ? p.history.slice(-6) : []
+      history: Array.isArray(p.history) ? p.history.slice(-6) : [],
+      audio: (p.audio && typeof p.audio === 'object' && p.audio.data)
+        ? { data: String(p.audio.data).slice(0, 6_000_000), mime: String(p.audio.mime || 'audio/webm') }
+        : undefined
     } });
     if (r.networkError) return { ok: false, reply: 'Serverga ulanib bo‘lmadi. Internetni tekshiring.' };
     return r.json || { ok: false, reply: 'Javob olinmadi.' };

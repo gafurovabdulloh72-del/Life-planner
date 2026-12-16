@@ -33,6 +33,7 @@ echo "==> Ilovani yig'ish ($VERSION, $ARCH)"
     --app-bundle-id="$ID" \
     --app-version="$VERSION" --build-version="$VERSION" \
     --icon="$REPO/assets/app.icns" \
+    --extend-info="$REPO/scripts/info-extend.plist" \
     --out="$OUT" --overwrite \
     --prune=true \
     --ignore="^/(test|node_modules/.cache)" )
