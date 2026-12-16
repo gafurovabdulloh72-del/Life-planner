@@ -1,11 +1,11 @@
 {
-  "version": "1.0.9",
-  "release": "1.0.9",
-  "notes": "Telegram botga AI, yangi Sozlamalar oynasi, rang mavzulari va moliya yangilanishi.",
-  "releaseNotes": "1.0.9 — Telegram botga AI: Claude/OpenAI/Gemini tanlovi va ovozli xabar; yangi Sozlamalar oynasi va rang mavzulari; moliyada summa avto-format va 'Boshqa' turkum.",
-  "url": "https://lifeplanneruz.vercel.app/downloads/Life-Planner-1.0.9-Apple-Silicon.pkg",
+  "version": "1.0.10",
+  "release": "1.0.10",
+  "notes": "15 ta bo'lim chuqurlashtirildi: byudjet, jamg'arma, qarz, grafiklar va rang mavzulari.",
+  "releaseNotes": "1.0.10 — Barcha bo'limlar chuqurlashtirildi: Moliyada byudjet nazorati, jamg'arma maqsadlari, qarzlar, oylik takroriy to'lovlar va 6 oylik grafik; loyihalarda bosqichlar, byudjet reja/sarf va keyingi qadam; vazifalarda ichki ro'yxat; mashq/ovqat/kitob/odat bo'limlarida grafiklar va maqsadlar; eslatma teglari va rang mavzulari.",
+  "url": "https://lifeplanneruz.vercel.app/downloads/Life-Planner-1.0.10-Apple-Silicon.pkg",
   "publishedAt": "2026-12-16",
-  "size": 100816561,
-  "sha256": "efb2e1d903a8e0486527c1c5e31388d0a722b93b765c1a3fcf51436760d8b219",
+  "size": 100828663,
+  "sha256": "4b89ef287c20bf49ce09aadc1f0a177094fc29172a7a41239878e4f354110373",
   "required": false
 }
