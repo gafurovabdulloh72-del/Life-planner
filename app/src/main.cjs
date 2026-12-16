@@ -298,6 +298,7 @@ app.whenReady().then(() => {
     const p = payload && typeof payload === 'object' ? payload : {};
     const r = await account.api(apiBase, '/api/assistant', { method: 'POST', token: session.token, body: {
       message: String(p.message || ''),
+      mode: String(p.mode || ''),
       section: String(p.section || 'today'),
       sectionTitle: String(p.sectionTitle || ''),
       context: String(p.context || ''),

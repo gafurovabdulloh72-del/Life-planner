@@ -609,6 +609,7 @@ export async function assistantChat({ db, token, secret, body, ai }) {
 
   const message = String(body?.message || '').trim().slice(0, 4000);
   if (!message) return { status: 400, json: { ok: false, error: 'Xabar bo‘sh.' } };
+  const mode = ['plan', 'report'].includes(String(body?.mode || '')) ? String(body.mode) : 'chat';
   const section = String(body?.section || 'today').slice(0, 40);
   const sectionTitle = String(body?.sectionTitle || section).slice(0, 80);
   const context = String(body?.context || '').slice(0, 4000);
@@ -627,18 +628,80 @@ export async function assistantChat({ db, token, secret, body, ai }) {
     'Foydalanuvchi: ' + message
   ].filter(Boolean).join('\n\n');
 
-  const res = await ai.interpret({ provider, apiKey: bot.ai_api_key, model,
-    system: assistantSystemPrompt(section, sectionTitle, today), user: userMsg });
+  const system = mode === 'plan' ? dayPlanSystemPrompt(today)
+    : mode === 'report' ? dayReportSystemPrompt(today)
+    : assistantSystemPrompt(section, sectionTitle, today);
+  const res = await ai.interpret({ provider, apiKey: bot.ai_api_key, model, system, user: userMsg });
   if (!res || !res.ok)
     return { status: 200, json: { ok: false,
       reply: 'AI xatosi: ' + ((res && res.error) || 'noma’lum') + '. Sozlamalardan AI provayderi/kalitini tekshiring.' } };
 
   const parsed = parseAiJson(res.text);
+  if (mode === 'plan') {
+    const plan = parsed ? sanitizeDayPlan(parsed.plan) : [];
+    const reply = String((parsed && parsed.reply) || '').trim().slice(0, 1000) || 'Kuningiz uchun reja tayyor.';
+    if (!plan.length) return { status: 200, json: { ok: false, reply: 'Reja tuzib bo‘lmadi. Qayta urinib ko‘ring.' } };
+    return { status: 200, json: { ok: true, reply, plan } };
+  }
+  if (mode === 'report') {
+    const report = String((parsed && (parsed.report || parsed.reply)) || res.text || '').trim().slice(0, 4000);
+    if (!report) return { status: 200, json: { ok: false, reply: 'Hisobot tayyorlab bo‘lmadi.' } };
+    return { status: 200, json: { ok: true, reply: report, report } };
+  }
   if (!parsed)
     return { status: 200, json: { ok: true, reply: (res.text || 'Tushunmadim.').slice(0, 4000), actions: [] } };
   const reply = String(parsed.reply || '').trim().slice(0, 4000) || 'Tayyor.';
   const actions = sanitizeAssistantActions(parsed.actions);
   return { status: 200, json: { ok: true, reply, actions } };
+}
+
+const DAY_PLAN_KINDS = ['task', 'habit', 'focus', 'meeting', 'break', 'meal', 'routine'];
+
+/** AI'dan kelgan kun rejasini tozalaydi (ilova tomonda blok ID va bog'lash qo'shiladi). */
+function sanitizeDayPlan(plan) {
+  if (!Array.isArray(plan)) return [];
+  const hm = (v) => typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
+  const out = [];
+  for (const b of plan.slice(0, 20)) {
+    if (!b || typeof b !== 'object') continue;
+    const start = hm(b.start) ? b.start : '';
+    const title = String(b.title || '').trim().slice(0, 120);
+    if (!start || !title) continue;
+    const block = { start, title };
+    if (hm(b.end)) block.end = b.end;
+    block.kind = DAY_PLAN_KINDS.includes(b.kind) ? b.kind : 'task';
+    if (b.ref != null) block.ref = String(b.ref).slice(0, 120);
+    out.push(block);
+  }
+  return out;
+}
+
+function dayPlanSystemPrompt(today) {
+  return [
+    'Sen Life Planner ilovasidagi aqlli kunlik rejalashtiruvchisan. Foydalanuvchi o‘zbekcha yozadi.',
+    `Bugungi sana: ${today} (Asia/Tashkent).`,
+    'Senga foydalanuvchining bugungi bajarilmagan vazifalari, odatlari va maqsadlari beriladi.',
+    'Vazifang: ularni mantiqiy, real kun tartibiga — ertalabdan kechgacha vaqtli bloklarga bo‘l.',
+    'Chuqur ish uchun fokus bloklari, odatlar, qisqa tanaffus va ovqat vaqtlarini ham joyla.',
+    'Belgilangan vaqti bor ishni o‘sha vaqtga qo‘y. Bloklar vaqti ustma-ust tushmasin, tartibda bo‘lsin.',
+    '',
+    'FAQAT JSON qaytar, boshqa hech narsa yozma. Format:',
+    '{"reply":"<1-2 jumlali iliq o‘zbekcha izoh>","plan":[{"start":"HH:MM","end":"HH:MM","title":"<qisqa nom>","kind":"task|habit|focus|meeting|break|meal|routine","ref":"<mos vazifa/odat nomi yoki bo‘sh>"}]}',
+    'Bloklar soni 6-14 oralig‘ida bo‘lsin. "ref" — berilgan vazifa yoki odat nomiga aniq mos bo‘lsin (ilova shu orqali bog‘laydi); mos bo‘lmasa bo‘sh qoldir.',
+    'Nomlar qisqa va o‘zbekcha. Vaqtlar 24 soatlik HH:MM formatida.'
+  ].join('\n');
+}
+
+function dayReportSystemPrompt(today) {
+  return [
+    'Sen Life Planner ilovasidagi kunlik hamrohsan. Foydalanuvchi o‘zbekcha yozadi.',
+    `Bugungi sana: ${today} (Asia/Tashkent).`,
+    'Senga foydalanuvchining bugungi reja bloklari (bajarilgan/bajarilmagan) va natijalari beriladi.',
+    'Vazifang: qisqa, iliq va rag‘batlantiruvchi hisobot yoz — nima yaxshi ketdi, nima qoldi, ertaga uchun 1-2 ta aniq maslahat.',
+    'Tanqid emas, qo‘llab-quvvatlovchi ohangda yoz. 4-6 jumla kifoya.',
+    '',
+    'FAQAT JSON qaytar: {"reply":"<qisqa javob>","report":"<to‘liq hisobot matni, o‘zbekcha>"}'
+  ].join('\n');
 }
 
 /** Dastur: foydalanuvchining shaxsiy botini ulaydi (token + webhook). */
