@@ -204,6 +204,66 @@ test('hisobot: JSON bo‘lmasa ham xom matndan hisobot tuzadi', async () => {
   assert.match(r.json.report, /Oddiy matn/);
 });
 
+// ===== Maqsadni bosqich va vazifalarga bo'lish (mode: breakdown) =====
+test('bo‘lish: mode=breakdown milestones + tasks tozalanadi', async () => {
+  const db = await freshDb();
+  const token = await withKey(db);
+  const bd = JSON.stringify({
+    reply: 'Maqsadingizni bosqichlarga bo‘ldim.',
+    milestones: [{ title: 'Asos' }, { title: '' }, 'String bosqich', { title: 'Yakun' }],
+    tasks: [
+      { title: 'Har kuni 30 daqiqa o‘qish', date: '2026-12-20', repeat: 'daily', until: '2027-01-10', milestone: 'Asos', priority: 'high' },
+      { title: 'Haftalik takrorlash', date: '2026-12-22', repeat: 'weekly' },
+      { title: '', date: '2026-12-25' },
+      { title: 'Noto‘g‘ri sana', date: 'kecha', repeat: 'oddiy', priority: 'juda' }
+    ]
+  });
+  const ai = fakeAi({ ok: true, text: bd });
+  const r = await assistantChat({ db, token, secret: SECRET, body: { mode: 'breakdown', message: 'bo‘lib ber' }, ai });
+  assert.equal(r.status, 200);
+  assert.equal(r.json.ok, true);
+  // bo'sh nomli bosqich tushib qoladi, string bosqich qoladi
+  assert.equal(r.json.milestones.length, 3);
+  assert.deepEqual(r.json.milestones.map(m => m.title), ['Asos', 'String bosqich', 'Yakun']);
+  // bo'sh nomli vazifa tushadi -> 3 ta qoladi
+  assert.equal(r.json.tasks.length, 3);
+  const t1 = r.json.tasks.find(t => t.title === 'Har kuni 30 daqiqa o‘qish');
+  assert.equal(t1.repeat, 'daily');
+  assert.equal(t1.until, '2027-01-10');
+  assert.equal(t1.milestone, 'Asos');
+  assert.equal(t1.priority, 'high');
+  // noto‘g‘ri sana/repeat/priority maydonlari tashlab yuboriladi (lekin vazifa qoladi)
+  const t3 = r.json.tasks.find(t => t.title === 'Noto‘g‘ri sana');
+  assert.equal(t3.date, undefined);
+  assert.equal(t3.repeat, undefined);
+  assert.equal(t3.priority, undefined);
+  // breakdown rejimida actions qaytarilmaydi
+  assert.equal(r.json.actions, undefined);
+});
+
+test('bo‘lish: bo‘sh natija ok:false', async () => {
+  const db = await freshDb();
+  const token = await withKey(db);
+  const ai = fakeAi({ ok: true, text: JSON.stringify({ reply: 'yo‘q', milestones: [], tasks: [] }) });
+  const r = await assistantChat({ db, token, secret: SECRET, body: { mode: 'breakdown', message: 'bo‘l' }, ai });
+  assert.equal(r.json.ok, false);
+});
+
+test('sxema: maqsadga bog‘langan vazifa (goalId) Core.validate dan o‘tadi', () => {
+  const db = Core.blank();
+  const today = Core.day();
+  const gid = Core.uid();
+  db.goals.push({ id: gid, title: 'Ingliz tilini o‘rganish', category: 'personal', target: 1, current: 0, unit: '', milestones: [{ title: 'Asos', done: false }], notes: '' });
+  db.tasks.push({ id: Core.uid(), title: 'Har kuni o‘qish', date: today, repeat: 'daily', until: '', done: false, doneDates: [], goalId: gid, category: 'personal', priority: 'normal' });
+  assert.doesNotThrow(() => Core.validate(db));
+});
+
+test('sxema: noto‘g‘ri goalId rad etiladi', () => {
+  const db = Core.blank();
+  db.tasks.push({ id: Core.uid(), title: 'X', date: Core.day(), done: false, goalId: 'yomon id!' });
+  assert.throws(() => Core.validate(db), /Maqsad ID/);
+});
+
 test('sxema: AI kun rejasi (daily.plan) Core.validate dan o‘tadi', () => {
   const db = Core.blank();
   const today = Core.day();
