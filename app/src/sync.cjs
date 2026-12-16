@@ -17,7 +17,8 @@ function hashData(data) {
 
 const COLLECTIONS = [
   'tasks', 'habits', 'projects', 'goals', 'workouts', 'meals',
-  'transactions', 'books', 'journal', 'notes', 'contacts', 'focusSessions'
+  'transactions', 'books', 'journal', 'notes', 'contacts', 'focusSessions',
+  'savings', 'debts', 'recurring'
 ];
 
 /** Foydalanuvchi kiritgan hech narsa yo'qmi (yangi, bo'sh o'rnatma). */

@@ -47,3 +47,19 @@
 .theme-dot.small{width:15px;height:15px;margin-left:-7px}
 
 .field .other-input{margin-top:9px}
+
+/* 1.0.10 — chuqurlashtirilgan bo'limlar */
+.subtasks{margin-top:6px;display:flex;flex-direction:column;gap:2px}
+.subtask{display:flex;align-items:center;gap:7px;font-size:11px;color:#a7c1c6}
+.subtask input{width:13px;height:13px}
+.subtask.done span{text-decoration:line-through;opacity:.55}
+.mini-goal{padding:10px 0;border-bottom:1px solid rgba(255,255,255,.05)}
+.mini-goal:last-child{border-bottom:none}
+.mini-row.done{opacity:.7}
+.rating-stars{color:#e7c87a;letter-spacing:1px}
+.tag-chip{display:inline-block;padding:2px 8px;border-radius:10px;font-size:10px;background:rgba(255,255,255,.06);margin:2px 4px 2px 0;color:#a7c1c6}
+.note-color-amber{border-left:3px solid #c99c50}
+.note-color-rose{border-left:3px solid #bf617a}
+.note-color-emerald{border-left:3px solid #3fa67e}
+.note-color-violet{border-left:3px solid #8f7fd6}
+.note-color-aqua{border-left:3px solid #5fa4ac}

@@ -1,13 +1,13 @@
 (function(root,factory){const api=factory();if(typeof module==='object')module.exports=api;else root.Core=api})(typeof window!=='undefined'?window:globalThis,function(){
 'use strict';
-const collections=['tasks','projects','goals','habits','workouts','meals','books','transactions','journal','notes','contacts','focusSessions'];
+const collections=['tasks','projects','goals','habits','workouts','meals','books','transactions','journal','notes','contacts','focusSessions','savings','debts','recurring'];
 const uid=()=>globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2);
 function day(d=new Date()){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
 function date(s){return new Date(s+'T12:00:00')}
 function add(s,n){const d=date(s);d.setDate(d.getDate()+n);return day(d)}
 function week(s){const d=date(s);return add(s,-((d.getDay()+6)%7))}
 function days(s,n){return Array.from({length:n},(_,i)=>add(s,i))}
-function blank(){return {schemaVersion:1,settings:{name:'Abdulloh',waterGoal:8,sleepGoal:8,focusMinutes:25,currency:'UZS',onboarded:false},daily:{},focus:{running:false,remaining:1500,endAt:null,duration:25,label:''},...Object.fromEntries(collections.map(k=>[k,[]]))}}
+function blank(){return {schemaVersion:1,settings:{name:'Abdulloh',waterGoal:8,sleepGoal:8,focusMinutes:25,currency:'UZS',onboarded:false,budgets:{},monthlyBudget:0,calorieGoal:0,proteinGoal:0,carbsGoal:0,fatGoal:0,readingGoal:0},daily:{},focus:{running:false,remaining:1500,endAt:null,duration:25,label:''},...Object.fromEntries(collections.map(k=>[k,[]]))}}
 function occurs(t,d){if(!t.date)return !t.repeat||t.repeat==='none';if(!t.repeat||t.repeat==='none')return t.date===d;if(d<t.date||t.until&&d>t.until)return false;const w=date(d).getDay();if(t.repeat==='daily')return true;if(t.repeat==='weekdays')return w>0&&w<6;return t.repeat==='weekly'&&w===date(t.date).getDay()}
 function completed(t,d){return t.repeat&&t.repeat!=='none'?(t.doneDates||[]).includes(d):!!t.done}
 function toggleTask(t,d){if(t.repeat&&t.repeat!=='none'){t.doneDates=t.doneDates||[];t.doneDates=t.doneDates.includes(d)?t.doneDates.filter(x=>x!==d):[...t.doneDates,d]}else{t.done=!t.done;t.completedAt=t.done?d:null}return t}
@@ -17,6 +17,11 @@ function streak(h,today){let d=today,n=0;if(scheduled(h,d)&&!habitDone(h,d))d=ad
 function daily(db,d){return db.daily[d]||{water:0,sleep:0,mood:0,weight:0}}
 function dayStats(db,d){const tasks=db.tasks.filter(t=>t.date&&occurs(t,d));const habits=db.habits.filter(h=>scheduled(h,d));return {tasks:tasks.length,done:tasks.filter(t=>completed(t,d)).length,habits:habits.length,habitsDone:habits.filter(h=>habitDone(h,d)).length,workouts:db.workouts.filter(w=>w.date===d&&w.done).reduce((s,w)=>s+(+w.duration||0),0),focus:db.focusSessions.filter(f=>f.date===d).reduce((s,f)=>s+(+f.minutes||0),0),pages:db.books.reduce((s,b)=>s+(b.logs||[]).filter(l=>l.date===d).reduce((a,l)=>a+(+l.pages||0),0),0)}}
 function monthStats(db,m){const ts=db.transactions.filter(x=>x.date?.startsWith(m));return {income:ts.filter(t=>t.type==='income').reduce((s,t)=>s+t.amount,0),expense:ts.filter(t=>t.type==='expense').reduce((s,t)=>s+t.amount,0)}}
+function monthAdd(m,n){const[y,mo]=m.split('-').map(Number);const d=new Date(y,mo-1+n,1);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`}
+function monthList(m,n){return Array.from({length:n},(_,i)=>monthAdd(m,i-(n-1)))}
+function catSpend(db,m,type='expense'){return db.transactions.filter(t=>t.type===type&&t.date?.startsWith(m)).reduce((a,t)=>(a[t.category||'Boshqa']=(a[t.category||'Boshqa']||0)+t.amount,a),{})}
+function budgetStatus(db,m){const s=db.settings||{};const budgets=s.budgets||{};const spentByCat=catSpend(db,m,'expense');const expense=Object.values(spentByCat).reduce((a,b)=>a+b,0);const byCat={};for(const cat of new Set([...Object.keys(budgets),...Object.keys(spentByCat)])){const b=+budgets[cat]||0;if(b<=0&&!spentByCat[cat])continue;byCat[cat]={budget:b,spent:spentByCat[cat]||0}}const monthlyBudget=+s.monthlyBudget||0;return {monthlyBudget,expense,remaining:monthlyBudget-expense,byCat}}
+function savingsTotal(db){const g=db.savings||[];return {saved:g.reduce((s,x)=>s+(+x.current||0),0),target:g.reduce((s,x)=>s+(+x.target||0),0)}}
 function validDate(s){if(typeof s!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(s))return false;const d=date(s);return !isNaN(d)&&day(d)===s}
 function validate(db){
 const fail=m=>{throw Error(m)};
@@ -26,6 +31,8 @@ const safeId=v=>typeof v==='string'&&/^[a-zA-Z0-9-]{1,100}$/.test(v);
 const scan=(obj,depth=0)=>{if(depth>20)fail('Fayl tuzilishi juda chuqur.');if(obj&&typeof obj==='object'){for(const k of Object.keys(obj)){if(['__proto__','constructor','prototype'].includes(k))fail('Noto‘g‘ri fayl kaliti.');scan(obj[k],depth+1)}}};
 scan(db);
 if(!db||typeof db!=='object'||db.schemaVersion!==1)fail('Life Planner 1-formatidagi zaxira faylini tanlang.');
+for(const k of collections)if(db[k]===undefined)db[k]=[];
+if(db.settings&&typeof db.settings==='object'){if(db.settings.budgets===undefined)db.settings.budgets={};}
 if(!db.settings||!str(db.settings.name,100)||!db.daily||typeof db.daily!=='object'||Array.isArray(db.daily)||!db.focus)fail('Asosiy ma’lumotlar noto‘g‘ri.');
 for(const k of collections){
  if(!Array.isArray(db[k])||db[k].length>100000)fail(k+': ro‘yxat noto‘g‘ri.');
@@ -33,11 +40,11 @@ for(const k of collections){
  for(const r of db[k]){
   if(!r||typeof r!=='object'||!safeId(r.id)||ids.has(r.id))fail(k+': takror yoki noto‘g‘ri ID.');ids.add(r.id);
   if(!str(r.title,500))fail(k+': nomi topilmadi.');
-  for(const n of ['notes','body','wins','gratitude','tomorrow','author','client','category','unit','relation','phone','exercises','kind','mealType','portion'])if(r[n]!==undefined&&!str(r[n]))fail(k+': matn noto‘g‘ri.');
-  for(const n of ['date','start','until','birthday','lastContact'])if(r[n]&&!validDate(r[n]))fail(k+': sana noto‘g‘ri.');
+  for(const n of ['notes','body','wins','gratitude','tomorrow','author','client','category','unit','relation','phone','exercises','kind','mealType','portion','next','color','direction','frequency'])if(r[n]!==undefined&&!str(r[n]))fail(k+': matn noto‘g‘ri.');
+  for(const n of ['date','start','until','birthday','lastContact','finishedAt'])if(r[n]&&!validDate(r[n]))fail(k+': sana noto‘g‘ri.');
   if(r.time&&(!str(r.time)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(r.time)))fail('Vaqt noto‘g‘ri.');
-  for(const n of ['amount','duration','target','current','total','calories','protein','carbs','fat'])if(r[n]!==undefined&&!num(r[n]))fail(k+': raqam noto‘g‘ri.');
-  for(const n of ['done','eaten','pinned'])if(r[n]!==undefined&&typeof r[n]!=='boolean')fail(k+': holat noto‘g‘ri.');
+  for(const n of ['amount','duration','target','current','total','calories','protein','carbs','fat','budget','spent','rating','cadence','dayOfMonth'])if(r[n]!==undefined&&!num(r[n]))fail(k+': raqam noto‘g‘ri.');
+  for(const n of ['done','eaten','pinned','settled','active'])if(r[n]!==undefined&&typeof r[n]!=='boolean')fail(k+': holat noto‘g‘ri.');
   if(r.projectId&&!safeId(r.projectId))fail('Loyiha ID noto‘g‘ri.');
   if(['workouts','meals','transactions','journal','focusSessions'].includes(k)&&!validDate(r.date))fail(k+': sana kerak.');
   if(k==='tasks'){
@@ -58,6 +65,9 @@ for(const k of collections){
   if(k==='transactions'&&(!['income','expense'].includes(r.type)||!num(r.amount,1)))fail('Moliya yozuvi noto‘g‘ri.');
   if(k==='workouts'&&!num(r.duration,1,1440))fail('Mashg‘ulot davomiyligi noto‘g‘ri.');
   if(k==='focusSessions'&&!num(r.minutes,1,180))fail('Fokus qaydi noto‘g‘ri.');
+  if(k==='savings'&&!num(r.target,1))fail('Jamg‘arma maqsadi noto‘g‘ri.');
+  if(k==='debts'&&(!['owe','owed'].includes(r.direction)||!num(r.amount,1)))fail('Qarz yozuvi noto‘g‘ri.');
+  if(k==='recurring'&&(!['income','expense'].includes(r.type)||!num(r.amount,1)||!Number.isInteger(r.dayOfMonth)||!num(r.dayOfMonth,1,31)))fail('Takroriy to‘lov noto‘g‘ri.');
  }
 }
 for(const [d,v]of Object.entries(db.daily)){
@@ -70,5 +80,5 @@ if(db.settings.currency!=='UZS')fail('Bu versiyada so‘m ishlatiladi.');
 if(typeof db.focus.running!=='boolean'||!num(db.focus.remaining,0,10800)||!num(db.focus.duration,1,180)||(db.focus.running&&!num(db.focus.endAt,1,1e15))||!str(db.focus.label,500))fail('Taymer noto‘g‘ri.');
 return db;
 }
-return {collections,uid,day,date,add,week,days,blank,occurs,completed,toggleTask,scheduled,habitDone,streak,daily,dayStats,monthStats,validate,validDate};
+return {collections,uid,day,date,add,week,days,blank,occurs,completed,toggleTask,scheduled,habitDone,streak,daily,dayStats,monthStats,monthAdd,monthList,catSpend,budgetStatus,savingsTotal,validate,validDate};
 });
