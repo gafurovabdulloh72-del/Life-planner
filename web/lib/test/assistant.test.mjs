@@ -204,6 +204,37 @@ test('hisobot: JSON bo‘lmasa ham xom matndan hisobot tuzadi', async () => {
   assert.match(r.json.report, /Oddiy matn/);
 });
 
+// ===== Har bo'limga AI maslahat (mode: advice) =====
+test('maslahat: mode=advice {advice} qaytaradi', async () => {
+  const db = await freshDb();
+  const token = await withKey(db);
+  const ai = fakeAi({ ok: true, text: JSON.stringify({ advice: 'Zalga borish shart emas: uyda 10 daqiqa cho‘kish qiling.' }) });
+  const r = await assistantChat({ db, token, secret: SECRET, body: { mode: 'advice', section: 'workouts', sectionTitle: 'Sport', message: 'maslahat' }, ai });
+  assert.equal(r.status, 200);
+  assert.equal(r.json.ok, true);
+  assert.match(r.json.advice, /uyda/);
+  assert.equal(r.json.advice, r.json.reply);
+  // maslahat rejimida actions qaytarilmaydi
+  assert.equal(r.json.actions, undefined);
+});
+
+test('maslahat: mode=advice JSON bo‘lmasa ham xom matndan maslahat beradi', async () => {
+  const db = await freshDb();
+  const token = await withKey(db);
+  const ai = fakeAi({ ok: true, text: 'Tuxum, non, pishloq — arzon va to‘yimli.' });
+  const r = await assistantChat({ db, token, secret: SECRET, body: { mode: 'advice', section: 'meals', sectionTitle: 'Ovqatlanish', message: 'maslahat' }, ai });
+  assert.equal(r.json.ok, true);
+  assert.match(r.json.advice, /Tuxum/);
+});
+
+test('maslahat: mode=advice bo‘sh javob ok:false', async () => {
+  const db = await freshDb();
+  const token = await withKey(db);
+  const ai = fakeAi({ ok: true, text: '   ' });
+  const r = await assistantChat({ db, token, secret: SECRET, body: { mode: 'advice', section: 'today', message: 'maslahat' }, ai });
+  assert.equal(r.json.ok, false);
+});
+
 // ===== Maqsadni bosqich va vazifalarga bo'lish (mode: breakdown) =====
 test('bo‘lish: mode=breakdown milestones + tasks tozalanadi', async () => {
   const db = await freshDb();

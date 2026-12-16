@@ -152,6 +152,15 @@ test('savingsTotal yig‘indini qaytaradi', () => {
   assert.equal(t.target, 3000);
 });
 
+test('sectionTips har bir bo‘lim uchun maslahat beradi', () => {
+  const secs = ['today','tasks','calendar','projects','goals','habits','workouts','meals','health','books','transactions','journal','notes','contacts','review','focus'];
+  assert.ok(Core.sectionTips && typeof Core.sectionTips === 'object');
+  for (const s of secs) {
+    assert.ok(Array.isArray(Core.sectionTips[s]) && Core.sectionTips[s].length >= 2, 'maslahat yo‘q: ' + s);
+    for (const t of Core.sectionTips[s]) assert.ok(typeof t === 'string' && t.length > 10);
+  }
+});
+
 test('reading plan: task.perDay raqam bo‘lmasa rad etadi', () => {
   const db = Core.blank();
   db.books.push({ id: 'b1', title: 'Kitob', total: 200, current: 0, status: 'reading', logs: [] });
