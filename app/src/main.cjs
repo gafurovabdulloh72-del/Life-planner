@@ -260,6 +260,11 @@ app.whenReady().then(() => {
     const r = await account.api(apiBase, '/api/telegram/disconnect', { method: 'POST', token: session.token });
     return r.json || { ok: true };
   }));
+  ipcMain.handle('telegram:set-ai', safe(async (apiKey, model) => {
+    if (!loggedIn() || !apiBase) return { error: 'Avval hisobingizga kiring.' };
+    const r = await account.api(apiBase, '/api/telegram/ai', { method: 'POST', token: session.token, body: { apiKey: String(apiKey || ''), model: String(model || '') } });
+    return r.json || { error: 'Saqlanmadi.' };
+  }));
 
   ipcMain.handle('db:load', safe(() => {
     try { return { data: read() }; } catch (e) { return { error: e.message }; }

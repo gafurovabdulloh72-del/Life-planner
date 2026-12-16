@@ -36,11 +36,14 @@ async function sqliteDb(file) {
     );
     CREATE TABLE IF NOT EXISTS telegram_bots (
       user_id TEXT PRIMARY KEY, bot_token TEXT NOT NULL, bot_username TEXT,
-      secret TEXT NOT NULL, chat_id TEXT, created_at TEXT NOT NULL
+      secret TEXT NOT NULL, chat_id TEXT, created_at TEXT NOT NULL,
+      ai_api_key TEXT, ai_model TEXT
     );
   `);
-  // Eski bazalarga token_version ustunini qo'shish (bo'lmasa).
+  // Eski bazalarga ustunlarni qo'shish (bo'lmasa).
   try { db.exec('ALTER TABLE users ADD COLUMN token_version INTEGER NOT NULL DEFAULT 0'); } catch {}
+  try { db.exec('ALTER TABLE telegram_bots ADD COLUMN ai_api_key TEXT'); } catch {}
+  try { db.exec('ALTER TABLE telegram_bots ADD COLUMN ai_model TEXT'); } catch {}
   return {
     kind: 'sqlite',
     async createUser({ email, name, passwordHash }) {
@@ -148,6 +151,10 @@ async function sqliteDb(file) {
     async setBotChat(userId, chatId) {
       db.prepare('UPDATE telegram_bots SET chat_id=? WHERE user_id=?').run(String(chatId), userId);
     },
+    async setBotAi(userId, { apiKey, model }) {
+      db.prepare('UPDATE telegram_bots SET ai_api_key=?, ai_model=? WHERE user_id=?')
+        .run(apiKey || null, model || null, userId);
+    },
     async deleteBotByUser(userId) {
       db.prepare('DELETE FROM telegram_bots WHERE user_id=?').run(userId);
     },
@@ -175,6 +182,8 @@ async function postgresDb(url) {
   await sql`CREATE TABLE IF NOT EXISTS telegram_bots (
     user_id TEXT PRIMARY KEY, bot_token TEXT NOT NULL, bot_username TEXT,
     secret TEXT NOT NULL, chat_id TEXT, created_at TEXT NOT NULL)`;
+  await sql`ALTER TABLE telegram_bots ADD COLUMN IF NOT EXISTS ai_api_key TEXT`;
+  await sql`ALTER TABLE telegram_bots ADD COLUMN IF NOT EXISTS ai_model TEXT`;
   return {
     kind: 'postgres',
     async createUser({ email, name, passwordHash }) {
@@ -282,6 +291,9 @@ async function postgresDb(url) {
     },
     async setBotChat(userId, chatId) {
       await sql`UPDATE telegram_bots SET chat_id=${String(chatId)} WHERE user_id=${userId}`;
+    },
+    async setBotAi(userId, { apiKey, model }) {
+      await sql`UPDATE telegram_bots SET ai_api_key=${apiKey || null}, ai_model=${model || null} WHERE user_id=${userId}`;
     },
     async deleteBotByUser(userId) {
       await sql`DELETE FROM telegram_bots WHERE user_id=${userId}`;
