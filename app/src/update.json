@@ -3,5 +3,6 @@
   "feedUrl": "https://lifeplanneruz.vercel.app/updates/latest.json",
   "downloadHosts": ["github.com", "objects.githubusercontent.com"],
   "intervalMs": 30000,
-  "enabled": true
+  "enabled": true,
+  "autoDownload": true
 }
