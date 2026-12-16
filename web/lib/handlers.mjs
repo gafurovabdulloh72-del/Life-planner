@@ -261,8 +261,26 @@ const TG_HELP = [
 ].join('\n');
 
 /* ------------------------------ AI yordamchi ----------------------------- */
-// Standart Claude modeli (foydalanuvchi o'z modelini tanlashi mumkin).
-export const DEFAULT_AI_MODEL = 'claude-haiku-5-5';
+// Qo'llab-quvvatlanadigan provayderlar va ularning standart modellari.
+export const AI_PROVIDERS = ['claude', 'openai', 'gemini'];
+export const DEFAULT_AI_MODELS = {
+  claude: 'claude-haiku-5-5',
+  openai: 'gpt-4o-mini',
+  gemini: 'gemini-2.5-flash'
+};
+// Eski kod uchun — Claude standart modeli.
+export const DEFAULT_AI_MODEL = DEFAULT_AI_MODELS.claude;
+/** Provayderni tozalaydi (faqat ruxsat etilganlar, standart claude). */
+function cleanProvider(p) {
+  const v = String(p || '').toLowerCase().trim();
+  return AI_PROVIDERS.includes(v) ? v : 'claude';
+}
+/** Bot yozuvi uchun amaldagi provayder va model. */
+function botAi(bot) {
+  const provider = cleanProvider(bot.ai_provider);
+  const model = bot.ai_model || DEFAULT_AI_MODELS[provider];
+  return { provider, model };
+}
 
 /** Kunlik raqamni chegaraga soladi. */
 function clampNum(v, min, max) {
@@ -386,15 +404,24 @@ function applyAiActions(data, actions, today) {
  * (chaqiruvchi standart "Tushunmadim" javobini beradi).
  * @returns {Promise<{reply:string, changed:boolean}|null>}
  */
-async function aiHandle({ data, text, today, bot, ai }) {
+async function aiHandle({ data, text, today, bot, ai, tg, voice }) {
   if (!bot.ai_api_key || !ai) return null;
-  const model = bot.ai_model || DEFAULT_AI_MODEL;
+  const { provider, model } = botAi(bot);
+
+  // Ovozli xabar — audio faylni yuklab olamiz.
+  let audio = null;
+  if (voice && voice.file_id && tg) {
+    const f = await tg.downloadFile(bot.bot_token, voice.file_id);
+    if (!f || !f.ok) return { reply: 'Ovozli xabarni yuklab bo‘lmadi. Qayta urinib ko‘ring yoki matn yozing.', changed: false };
+    audio = { data: f.data, mime: f.mime };
+  }
+
   // AI'ga qisqa kontekst beramiz (butun bazani emas — maxfiylik va token uchun).
   const habitNames = (data.habits || []).map((h) => h.title).filter(Boolean).slice(0, 30);
   const openTasks = data.tasks.filter((t) => occursOn(t, today) && !doneOn(t, today)).map((t) => t.title).slice(0, 30);
   const d = (data.daily && data.daily[today]) || {};
   const ctx = [
-    'Foydalanuvchi xabari: ' + text,
+    audio ? 'Foydalanuvchi ovozli xabar yubordi. Audioni tinglab, o‘zbekcha tushuning.' : ('Foydalanuvchi xabari: ' + text),
     '',
     'Kontekst:',
     '- Odatlar: ' + (habitNames.length ? habitNames.join(', ') : 'yo‘q'),
@@ -402,9 +429,9 @@ async function aiHandle({ data, text, today, bot, ai }) {
     '- Bugungi suv: ' + (d.water || 0) + '/' + (data.settings?.waterGoal || 8) + ' stakan'
   ].join('\n');
 
-  const res = await ai.interpret({ apiKey: bot.ai_api_key, model, system: aiSystemPrompt(today), user: ctx });
+  const res = await ai.interpret({ provider, apiKey: bot.ai_api_key, model, system: aiSystemPrompt(today), user: ctx, audio });
   if (!res || !res.ok) {
-    return { reply: 'AI xatosi: ' + ((res && res.error) || 'noma’lum') + '\nSozlamalardan AI kalitini tekshiring.', changed: false };
+    return { reply: 'AI xatosi: ' + ((res && res.error) || 'noma’lum') + '\nSozlamalardan AI provayderi/kalitini tekshiring.', changed: false };
   }
   const parsed = parseAiJson(res.text);
   if (!parsed) {
@@ -428,11 +455,17 @@ export async function telegramSetAi({ db, token, secret, body }) {
 
   const apiKey = String(body?.apiKey || '').trim();
   const model = String(body?.model || '').trim().slice(0, 100);
+  const provider = cleanProvider(body?.provider);
   if (apiKey && apiKey.length < 10)
     return { status: 400, json: { error: 'API kalit noto‘g‘ri ko‘rinishda.', field: 'apiKey' } };
 
-  await db.setBotAi(user.id, { apiKey, model: model || null });
-  return { status: 200, json: { ok: true, aiConnected: !!apiKey, aiModel: (apiKey ? (model || DEFAULT_AI_MODEL) : null) } };
+  await db.setBotAi(user.id, { apiKey, model: model || null, provider: apiKey ? provider : null });
+  return { status: 200, json: {
+    ok: true,
+    aiConnected: !!apiKey,
+    aiProvider: apiKey ? provider : null,
+    aiModel: apiKey ? (model || DEFAULT_AI_MODELS[provider]) : null
+  } };
 }
 
 /** Dastur: foydalanuvchining shaxsiy botini ulaydi (token + webhook). */
@@ -469,7 +502,8 @@ export async function telegramBotStatus({ db, token, secret }) {
     username: b ? b.bot_username : null,
     active: b ? !!b.chat_id : false,
     aiConnected: b ? !!b.ai_api_key : false,
-    aiModel: b && b.ai_api_key ? (b.ai_model || DEFAULT_AI_MODEL) : null
+    aiProvider: b && b.ai_api_key ? cleanProvider(b.ai_provider) : null,
+    aiModel: b && b.ai_api_key ? botAi(b).model : null
   } };
 }
 
@@ -521,10 +555,20 @@ export async function telegramBotWebhook({ db, body, headerSecret, tg, ai }) {
     const today = todayIn('Asia/Tashkent');
     const lower = text.toLowerCase();
     const firstWord = lower.split(/\s+/)[0] || '';
+    const voice = msg.voice || msg.audio || null;
     let reply;
     let changed = false;
 
-    if (text.startsWith('+') || firstWord === '/qosh' || firstWord === 'qosh') {
+    if (voice && !text) {
+      // Ovozli xabar — AI (Gemini/OpenAI) orqali.
+      const aiRes = await aiHandle({ data, text: '', today, bot, ai, tg, voice });
+      if (aiRes) {
+        reply = aiRes.reply;
+        if (aiRes.changed) changed = true;
+      } else {
+        reply = 'Ovozli xabarni tushunish uchun AI kerak. Ilovadagi Telegram bot bo‘limida AI (Gemini yoki OpenAI) ulang.';
+      }
+    } else if (text.startsWith('+') || firstWord === '/qosh' || firstWord === 'qosh') {
       const rest = text.startsWith('+')
         ? text.slice(1).trim()
         : text.slice(firstWord.length).trim();
@@ -573,7 +617,7 @@ export async function telegramBotWebhook({ db, body, headerSecret, tg, ai }) {
       reply = `Shu hafta (7 kun): ${done}/${total} vazifa bajarildi.\nOdatlar: ${data.habits.length} ta.`;
     } else {
       // Tanilmagan matn — AI yoqilgan bo'lsa, unga topshiramiz.
-      const aiRes = await aiHandle({ data, text, today, bot, ai });
+      const aiRes = await aiHandle({ data, text, today, bot, ai, tg });
       if (aiRes) {
         reply = aiRes.reply;
         if (aiRes.changed) changed = true;
