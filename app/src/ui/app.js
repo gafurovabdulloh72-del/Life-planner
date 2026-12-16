@@ -1,5 +1,5 @@
 'use strict';
-const APP_VER='1.0.15';
+const APP_VER='1.0.16';
 const TG_AI_DEFAULTS={claude:'claude-haiku-5-5',openai:'gpt-4o-mini',gemini:'gemini-2.5-flash'};
 const TG_AI_LABELS={claude:'Claude (Anthropic)',openai:'OpenAI (ChatGPT)',gemini:'Gemini (Google)'};
 const TG_AI_KEYHINT={claude:'sk-ant-… · console.anthropic.com',openai:'sk-… · platform.openai.com',gemini:'AIza… · aistudio.google.com'};
@@ -202,6 +202,26 @@ function openProfileMenu(){
  setTimeout(()=>document.addEventListener('click',onPopoverOutside,true),0);
 }
 async function openTelegramModal(){modal('Telegram bot','<div class="modal-body" id="tg-body"><p class="muted">Yuklanmoqda…</p></div>');await paintTg();}
+function remBlock(){
+ const r=(db.settings&&db.settings.reminders)||{};
+ const ck=k=>r[k]!==false?'checked':'';
+ const ckOff=k=>r[k]===true?'checked':'';
+ const row=(name,label,checked)=>`<label class="flex" style="gap:8px;align-items:center;margin:6px 0;cursor:pointer"><input type="checkbox" name="${name}" ${checked}><span class="small">${label}</span></label>`;
+ return `<div class="divider"></div><p><strong>🔔 Aqlli eslatmalar</strong></p><p class="muted small">Bot o‘z vaqtida Telegram orqali turtadi. Vaqtlar — Toshkent bo‘yicha.</p>
+ <form id="telegram-reminders-form">
+ ${row('enabled','Eslatmalarni yoqish',ck('enabled'))}
+ <div style="margin-left:18px">
+ ${row('morning','Ertalabki turtki (vazifa, to‘lov, tug‘ilgan kun, kun rejasi)',ck('morning'))}
+ ${row('evening','Kechqurungi turtki (bajarilmagan odatlar)',ck('evening'))}
+ ${row('report','Kechqurun AI kun hisoboti',ck('report'))}
+ ${row('payments','Bugungi to‘lovlar',ck('payments'))}
+ ${row('meetings','Vaqtli ishlar / uchrashuvlar',ck('meetings'))}
+ ${row('blocks','Reja bloki boshida turtki (tez-tez ping kerak)',ckOff('blocks'))}
+ <div class="flex" style="gap:12px;align-items:center;margin-top:8px"><span class="small">Ertalab</span><input type="time" name="morningTime" value="${esc((r.morningTime)||'08:00')}" style="padding:4px 8px"><span class="small">Kechqurun</span><input type="time" name="eveningTime" value="${esc((r.eveningTime)||'21:00')}" style="padding:4px 8px"></div>
+ </div>
+ <div class="flex mt">${btn('Eslatmalarni saqlash','telegram-reminders-save','check','primary','type="submit"')}</div>
+ </form>`;
+}
 async function paintTg(){
  const body=$('#tg-body');if(!body)return;
  const tg=window.desktop&&window.desktop.telegram;
@@ -213,7 +233,7 @@ async function paintTg(){
   const aiBlock=st.aiConnected
    ?`<p>AI yordamchi ulangan <strong>✓</strong> <span class="muted small">(${esc(TG_AI_LABELS[prov]||prov)} · ${esc(st.aiModel||'')})</span></p><p class="muted small">Botga oddiy gapiring yoki ovozli xabar yuboring: «erta turdim», «3 stakan suv ichdim», «ertaga onamga qo‘ng‘iroq».${prov==='claude'?' <br>Eslatma: ovozli xabar uchun Gemini yoki OpenAI tanlang.':' Ovozni ham tushunadi.'}</p><form id="telegram-ai-form"><p class="form-error" id="ai-error" hidden></p>${provSel(prov)}<input name="apiKey" type="password" id="tg-ai-key" placeholder="Kalitni almashtirish (ixtiyoriy)…" autocomplete="off" spellcheck="false"><input name="model" id="tg-ai-model" placeholder="Model" value="${esc(st.aiModel||'')}" autocomplete="off" spellcheck="false" style="margin-top:8px"><div class="flex mt">${btn('Saqlash','telegram-ai-save','check','primary','type="submit"')}${btn('AI ni o‘chirish','telegram-ai-clear','close','danger')}</div></form>`
    :`<p class="muted small">Bot sizni oddiy gapda va <b>ovozli xabar</b>da ham tushunsin. AI provayderini tanlang va o‘z API kalitingizni kiriting. Kalit serverda saqlanadi, har bir xabarda sizning hisobingizdan foydalanadi. Ovoz uchun Gemini yoki OpenAI tavsiya etiladi.</p><form id="telegram-ai-form"><p class="form-error" id="ai-error" hidden></p>${provSel('claude')}<input name="apiKey" type="password" id="tg-ai-key" placeholder="${TG_AI_KEYHINT.claude}" autocomplete="off" spellcheck="false" required><input name="model" id="tg-ai-model" placeholder="Model" value="${TG_AI_DEFAULTS.claude}" autocomplete="off" spellcheck="false" style="margin-top:8px"><div class="flex mt">${btn('AI ni ulash','telegram-ai-save','send','primary','type="submit"')}</div></form>`;
-  body.innerHTML=`<p>Botingiz ulangan: <strong>@${esc(st.username||'')}</strong></p><p class="muted small mt">Telegram’da botingizga <b>/start</b> yozing. Buyruqlar: <b>bugun</b>, <b>+ Matn</b>, <b>bajar 1</b>, <b>hafta</b>.${st.active?'':' <br>(Hali botga hech kim yozmagan.)'}</p><div class="divider"></div>${aiBlock}<div class="divider"></div><div class="flex mt">${btn('Botni uzish','telegram-disconnect','close','danger')}</div>`;
+  body.innerHTML=`<p>Botingiz ulangan: <strong>@${esc(st.username||'')}</strong></p><p class="muted small mt">Telegram’da botingizga <b>/start</b> yozing. Buyruqlar: <b>bugun</b>, <b>+ Matn</b>, <b>bajar 1</b>, <b>hafta</b>.${st.active?'':' <br>(Hali botga hech kim yozmagan.)'}</p><div class="divider"></div>${aiBlock}${remBlock()}<div class="divider"></div><div class="flex mt">${btn('Botni uzish','telegram-disconnect','close','danger')}</div>`;
  }else{
   body.innerHTML=`<p class="muted small">Har kim o‘zining shaxsiy Telegram botini ulashi mumkin. Bot rejalaringizni Telegram orqali boshqaradi — Mac ochiq bo‘lmasa ham ishlaydi.</p><ol class="tg-steps"><li>Telegram’da <b>@BotFather</b> ga <b>/newbot</b> yozib, bot yarating.</li><li>U bergan <b>tokenni</b> nusxalang.</li><li>Tokenni shu yerga joylab, <b>Ulash</b> bosing.</li></ol><form id="telegram-form"><p class="form-error" id="form-error" hidden></p><input name="botToken" placeholder="123456789:ABCdef..." autocomplete="off" spellcheck="false" required><div class="flex mt">${btn('Ulash','telegram-connect','send','primary','type="submit"')}</div></form>`;
  }
@@ -223,6 +243,7 @@ const submitActions=new Set(['record-save','book-log-save','goal-progress-save',
 document.addEventListener('click',e=>{if(e.target.classList.contains('settings-backdrop')){closeModal();return}const navEl=e.target.closest('[data-page]');if(navEl){setPage(navEl.dataset.page);return}const el=e.target.closest('[data-action]');if(!el)return;const a=el.dataset.action;if(submitActions.has(a))return;e.preventDefault();Promise.resolve(action(a,el)).catch(err=>toast('Amal bajarilmadi: '+err.message,false,true))});
 document.addEventListener('submit',async e=>{e.preventDefault();const form=e.target;if(!form.reportValidity())return;const fd=new FormData(form);switch(form.id){
 case'telegram-form':{const token=String(fd.get('botToken')||'').trim();const tg=window.desktop&&window.desktop.telegram;const err=$('#form-error'),bt=form.querySelector('[data-action="telegram-connect"]');if(!tg){if(err){err.hidden=false;err.textContent='Bu funksiya faqat Mac ilovasida ishlaydi.'}return}if(bt)bt.disabled=true;try{const r=await tg.connect(token);if(r&&r.ok){toast('Telegram bot ulandi: @'+(r.username||''));await paintTg()}else{if(err){err.hidden=false;err.textContent=(r&&r.error)||'Ulanmadi. Tokenni tekshiring.'}if(bt)bt.disabled=false}}catch(ex){if(err){err.hidden=false;err.textContent=ex.message}if(bt)bt.disabled=false}break}
+case'telegram-reminders-form':{const hm=x=>/^([01]\d|2[0-3]):[0-5]\d$/.test(x);let mt=String(fd.get('morningTime')||'08:00'),et=String(fd.get('eveningTime')||'21:00');if(!hm(mt))mt='08:00';if(!hm(et))et='21:00';const nr={enabled:fd.has('enabled'),morning:fd.has('morning'),evening:fd.has('evening'),habits:fd.has('evening'),payments:fd.has('payments'),meetings:fd.has('meetings'),report:fd.has('report'),blocks:fd.has('blocks'),morningTime:mt,eveningTime:et};db.settings={...db.settings,reminders:nr};persist();toast(nr.enabled?'Eslatmalar saqlandi.':'Eslatmalar o‘chirildi.');await paintTg();break}
 case'telegram-ai-form':{const apiKey=String(fd.get('apiKey')||'').trim();const model=String(fd.get('model')||'').trim();const provider=String(fd.get('provider')||'claude').trim();const tg=window.desktop&&window.desktop.telegram;const err=$('#ai-error'),bt=form.querySelector('[data-action="telegram-ai-save"]');if(!tg){if(err){err.hidden=false;err.textContent='Bu funksiya faqat Mac ilovasida ishlaydi.'}return}if(bt)bt.disabled=true;try{const r=await tg.setAi(apiKey,model,provider);if(r&&r.ok){toast(r.aiConnected?'AI yordamchi ulandi: '+(TG_AI_LABELS[r.aiProvider]||r.aiProvider||''):'AI o‘chirildi.');await paintTg()}else{if(err){err.hidden=false;err.textContent=(r&&r.error)||'Saqlanmadi.'}if(bt)bt.disabled=false}}catch(ex){if(err){err.hidden=false;err.textContent=ex.message}if(bt)bt.disabled=false}break}
 case'record-form':saveRecord(form);break;
 case'quick-task':{const title=String(fd.get('title')||'').trim();if(!title)return;db.tasks.push({id:C.uid(),title,date:selected,time:'',category:'personal',priority:'normal',repeat:'none',done:false,doneDates:[],createdAt:new Date().toISOString()});commit();$('#quick-task input')?.focus();break}

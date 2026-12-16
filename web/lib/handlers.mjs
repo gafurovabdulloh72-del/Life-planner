@@ -929,3 +929,199 @@ export async function telegramBotWebhook({ db, body, headerSecret, tg, ai }) {
     return { status: 200, json: { ok: true } };
   }
 }
+
+/* ===================== Aqlli eslatmalar (Telegram, cron) ===================== */
+
+/** Asia/Tashkent bo'yicha hozirgi vaqt: {date:'YYYY-MM-DD', hm:'HH:MM', min, dom}. */
+function nowInTz(tz = 'Asia/Tashkent', at = new Date()) {
+  try {
+    const p = new Intl.DateTimeFormat('en-GB', {
+      timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', hour12: false
+    }).formatToParts(at);
+    const g = (t) => p.find((x) => x.type === t).value;
+    const hh = g('hour') === '24' ? '00' : g('hour');
+    return {
+      date: `${g('year')}-${g('month')}-${g('day')}`,
+      hm: `${hh}:${g('minute')}`,
+      min: (+hh) * 60 + (+g('minute')),
+      dom: +g('day')
+    };
+  } catch {
+    const d = at;
+    return {
+      date: tgDay(d),
+      hm: `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`,
+      min: d.getUTCHours() * 60 + d.getUTCMinutes(),
+      dom: d.getUTCDate()
+    };
+  }
+}
+
+const validHM = (s) => (typeof s === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(s)) ? s : null;
+const hmToMin = (s) => { const [h, m] = s.split(':').map(Number); return h * 60 + m; };
+const uzMoney = (n) => String(Math.round(+n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+
+/** reminders sozlamalarini standart qiymatlar bilan o'qiydi (bot ulaganlar uchun digest standart YONIQ). */
+function remCfg(data) {
+  const r = (data && data.settings && typeof data.settings.reminders === 'object' && !Array.isArray(data.settings.reminders))
+    ? data.settings.reminders : {};
+  return {
+    enabled: r.enabled !== false,
+    morning: r.morning !== false,
+    evening: r.evening !== false,
+    habits: r.habits !== false,
+    payments: r.payments !== false,
+    meetings: r.meetings !== false,
+    report: r.report !== false,
+    blocks: r.blocks === true,
+    morningTime: validHM(r.morningTime) || '08:00',
+    eveningTime: validHM(r.eveningTime) || '21:00'
+  };
+}
+
+/** Ertalabki digest matni (aytadigan narsa bo'lmasa null). */
+function buildMorning(data, today, dom, cfg) {
+  const tasks = Array.isArray(data.tasks) ? data.tasks : [];
+  const open = tasks.filter((t) => occursOn(t, today) && !doneOn(t, today));
+  const timed = open.filter((t) => validHM(t.time)).sort((a, b) => a.time.localeCompare(b.time));
+  const untimed = open.filter((t) => !validHM(t.time));
+  const parts = [];
+  if (cfg.meetings && timed.length)
+    parts.push('🕑 Vaqtli ishlar:\n' + timed.slice(0, 8).map((t) => `• ${t.time} — ${t.title}`).join('\n'));
+  if (untimed.length)
+    parts.push(`📋 Bugungi ochiq vazifalar (${open.length}):\n`
+      + untimed.slice(0, 6).map((t) => `• ${t.title}`).join('\n')
+      + (untimed.length > 6 ? `\n… va yana ${untimed.length - 6} ta` : ''));
+  if (cfg.payments) {
+    const pays = (Array.isArray(data.recurring) ? data.recurring : []).filter((p) => p.type === 'expense' && +p.dayOfMonth === dom);
+    if (pays.length)
+      parts.push('💳 Bugungi to‘lovlar:\n' + pays.slice(0, 6).map((p) => `• ${p.title} — ${uzMoney(p.amount)} so‘m`).join('\n'));
+  }
+  const md = today.slice(5);
+  const bdays = (Array.isArray(data.contacts) ? data.contacts : []).filter((c) => typeof c.birthday === 'string' && c.birthday.length >= 10 && c.birthday.slice(5) === md);
+  if (bdays.length)
+    parts.push('🎂 Bugun tug‘ilgan kun:\n' + bdays.slice(0, 5).map((c) => `• ${c.title}`).join('\n'));
+  const plan = (data.daily && data.daily[today] && Array.isArray(data.daily[today].plan)) ? data.daily[today].plan : [];
+  if (plan.length) {
+    const next = plan.filter((b) => !b.done).slice(0, 3).map((b) => `• ${b.start} ${b.title}`).join('\n');
+    parts.push(`🗓 AI kun rejangiz tayyor (${plan.length} blok)` + (next ? `:\n${next}` : ''));
+  }
+  if (!parts.length) return null;
+  return `☀️ Xayrli tong! Bugun — ${today}\n\n` + parts.join('\n\n');
+}
+
+/** Kechqurungi digest matni (hisobotdan tashqari; bo'sh bo'lsa null). */
+function buildEvening(data, today, cfg) {
+  const parts = [];
+  if (cfg.habits) {
+    const habits = Array.isArray(data.habits) ? data.habits : [];
+    const sched = habits.filter((h) => habitScheduledOn(h, today));
+    const undone = sched.filter((h) => !habitDoneOn(h, today));
+    if (undone.length)
+      parts.push(`🔁 Bajarilmagan odatlar (${undone.length}/${sched.length}):\n` + undone.slice(0, 8).map((h) => `• ${h.title}`).join('\n'));
+  }
+  const open = (Array.isArray(data.tasks) ? data.tasks : []).filter((t) => occursOn(t, today) && !doneOn(t, today));
+  if (open.length) parts.push(`📋 Bugun bajarilmagan vazifalar: ${open.length} ta`);
+  if (!parts.length) return null;
+  return `🌙 Kun yakuni — ${today}\n\n` + parts.join('\n\n');
+}
+
+function withTimeout(promise, ms) {
+  return Promise.race([promise, new Promise((resolve) => setTimeout(() => resolve(null), ms))]);
+}
+
+/** AI (yoki shablon) kunlik hisobot matni; xato/bo'sh bo'lsa ''. */
+async function buildDayReport({ data, today, bot, ai }) {
+  const tasks = Array.isArray(data.tasks) ? data.tasks : [];
+  const habits = Array.isArray(data.habits) ? data.habits : [];
+  const doneT = tasks.filter((t) => occursOn(t, today) && doneOn(t, today));
+  const openT = tasks.filter((t) => occursOn(t, today) && !doneOn(t, today));
+  const sched = habits.filter((h) => habitScheduledOn(h, today));
+  const hDone = sched.filter((h) => habitDoneOn(h, today));
+  if (!ai || !bot.ai_api_key) {
+    if (!doneT.length && !openT.length && !sched.length) return '';
+    return `Bugun: ${doneT.length} vazifa bajarildi, ${openT.length} qoldi. Odatlar: ${hDone.length}/${sched.length}. Ertaga ham shu zaylda davom eting!`;
+  }
+  try {
+    const plan = (data.daily && data.daily[today] && Array.isArray(data.daily[today].plan)) ? data.daily[today].plan : [];
+    const ctx = [
+      plan.length ? 'Reja bloklari: ' + plan.map((b) => `${b.start} ${b.title}${b.done ? ' ✅' : ' ⬜'}`).join(', ') : '',
+      `Bajarilgan vazifalar: ${doneT.map((t) => t.title).join(', ') || 'yo‘q'}`,
+      `Bajarilmagan vazifalar: ${openT.map((t) => t.title).join(', ') || 'yo‘q'}`,
+      `Odatlar: ${hDone.length}/${sched.length} (${hDone.map((h) => h.title).join(', ') || '—'})`
+    ].filter(Boolean).join('\n');
+    const { provider, model } = botAi(bot);
+    const res = await withTimeout(ai.interpret({ provider, apiKey: bot.ai_api_key, model, system: dayReportSystemPrompt(today), user: ctx }), 25000);
+    if (!res || !res.ok) return '';
+    const parsed = parseAiJson(res.text);
+    return String((parsed && (parsed.report || parsed.reply)) || res.text || '').trim().slice(0, 2000);
+  } catch { return ''; }
+}
+
+const BLOCK_LABEL = { focus: '🎯 Fokus', meeting: '📅 Uchrashuv', task: '✅ Vazifa', habit: '🔁 Odat', break: '☕ Tanaffus', meal: '🍽 Ovqat', routine: '🔁 Tartib' };
+
+/**
+ * Cron: bot ulagan va eslatma yoqqan har bir foydalanuvchiga o'z vaqtida turtki yuboradi.
+ * Takror yubormaslik uchun telegram_reminders holatiga tayanadi (kuniga har biri bir marta).
+ * Har qanday chastotada chaqirilsa ham idempotent: faqat vaqti kelgan va hali yuborilmaganini yuboradi.
+ */
+export async function runReminders({ db, tg, ai, at = new Date(), tz = 'Asia/Tashkent' }) {
+  const t = nowInTz(tz, at);
+  let bots = [];
+  try { bots = await db.listBotsWithChat(); } catch { bots = []; }
+  let users = 0, sent = 0;
+  for (const bot of bots) {
+    if (!bot || !bot.chat_id) continue;
+    let data;
+    try {
+      const row = await db.getData(bot.user_id);
+      if (!row) continue;
+      data = JSON.parse(row.data);
+    } catch { continue; }
+    if (!data || typeof data !== 'object') continue;
+    const cfg = remCfg(data);
+    if (!cfg.enabled) continue;
+    users++;
+
+    let state = await db.getReminderState(bot.user_id);
+    if (!state || state.date !== t.date || !Array.isArray(state.sent)) state = { date: t.date, sent: [] };
+    const did = (k) => state.sent.includes(k);
+    const mark = (k) => { if (!state.sent.includes(k)) state.sent.push(k); };
+    let dirty = false;
+
+    try {
+      if (cfg.morning && !did('morning') && t.min >= hmToMin(cfg.morningTime)) {
+        const msg = buildMorning(data, t.date, t.dom, cfg);
+        mark('morning'); dirty = true;
+        if (msg) { await tg.sendMessage(bot.bot_token, bot.chat_id, msg); sent++; }
+      }
+      if (cfg.evening && !did('evening') && t.min >= hmToMin(cfg.eveningTime)) {
+        let msg = buildEvening(data, t.date, cfg) || '';
+        if (cfg.report) {
+          const rep = await buildDayReport({ data, today: t.date, bot, ai });
+          if (rep) msg = (msg ? msg + '\n\n' : `🌙 Kun yakuni — ${t.date}\n\n`) + '📝 ' + rep;
+        }
+        mark('evening'); dirty = true;
+        if (msg) { await tg.sendMessage(bot.bot_token, bot.chat_id, msg); sent++; }
+      }
+      if (cfg.blocks) {
+        const plan = (data.daily && data.daily[t.date] && Array.isArray(data.daily[t.date].plan)) ? data.daily[t.date].plan : [];
+        for (const b of plan) {
+          if (!b || b.done || !validHM(b.start)) continue;
+          const key = 'block:' + b.id;
+          const bmin = hmToMin(b.start);
+          if (!did(key) && t.min >= bmin && t.min - bmin <= 20) {
+            mark(key); dirty = true;
+            const label = BLOCK_LABEL[b.kind] || '⏰';
+            await tg.sendMessage(bot.bot_token, bot.chat_id, `${label} vaqti keldi: ${b.title}${b.end ? ` (${b.start}–${b.end})` : ''}`);
+            sent++;
+          }
+        }
+      }
+    } catch { /* bitta foydalanuvchi xatosi boshqalarни to'xtatmasin */ }
+
+    if (dirty) { try { await db.setReminderState(bot.user_id, state); } catch {} }
+  }
+  return { ok: true, users, sent, at: t.hm, date: t.date };
+}

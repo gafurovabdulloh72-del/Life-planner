@@ -39,6 +39,9 @@ async function sqliteDb(file) {
       secret TEXT NOT NULL, chat_id TEXT, created_at TEXT NOT NULL,
       ai_api_key TEXT, ai_model TEXT, ai_provider TEXT
     );
+    CREATE TABLE IF NOT EXISTS telegram_reminders (
+      user_id TEXT PRIMARY KEY, state TEXT NOT NULL, updated_at TEXT NOT NULL
+    );
   `);
   // Eski bazalarga ustunlarni qo'shish (bo'lmasa).
   try { db.exec('ALTER TABLE users ADD COLUMN token_version INTEGER NOT NULL DEFAULT 0'); } catch {}
@@ -158,6 +161,21 @@ async function sqliteDb(file) {
     },
     async deleteBotByUser(userId) {
       db.prepare('DELETE FROM telegram_bots WHERE user_id=?').run(userId);
+      db.prepare('DELETE FROM telegram_reminders WHERE user_id=?').run(userId);
+    },
+    /* --- Eslatmalar (cron) --- */
+    async listBotsWithChat() {
+      return db.prepare('SELECT * FROM telegram_bots WHERE chat_id IS NOT NULL').all();
+    },
+    async getReminderState(userId) {
+      const row = db.prepare('SELECT state FROM telegram_reminders WHERE user_id=?').get(userId);
+      if (!row) return null;
+      try { return JSON.parse(row.state); } catch { return null; }
+    },
+    async setReminderState(userId, state) {
+      db.prepare(`INSERT INTO telegram_reminders (user_id,state,updated_at) VALUES (?,?,?)
+                  ON CONFLICT(user_id) DO UPDATE SET state=excluded.state, updated_at=excluded.updated_at`)
+        .run(userId, JSON.stringify(state || {}), now());
     },
     close() { db.close(); }
   };
@@ -186,6 +204,8 @@ async function postgresDb(url) {
   await sql`ALTER TABLE telegram_bots ADD COLUMN IF NOT EXISTS ai_api_key TEXT`;
   await sql`ALTER TABLE telegram_bots ADD COLUMN IF NOT EXISTS ai_model TEXT`;
   await sql`ALTER TABLE telegram_bots ADD COLUMN IF NOT EXISTS ai_provider TEXT`;
+  await sql`CREATE TABLE IF NOT EXISTS telegram_reminders (
+    user_id TEXT PRIMARY KEY, state TEXT NOT NULL, updated_at TEXT NOT NULL)`;
   return {
     kind: 'postgres',
     async createUser({ email, name, passwordHash }) {
@@ -299,6 +319,20 @@ async function postgresDb(url) {
     },
     async deleteBotByUser(userId) {
       await sql`DELETE FROM telegram_bots WHERE user_id=${userId}`;
+      await sql`DELETE FROM telegram_reminders WHERE user_id=${userId}`;
+    },
+    /* --- Eslatmalar (cron) --- */
+    async listBotsWithChat() {
+      return await sql`SELECT * FROM telegram_bots WHERE chat_id IS NOT NULL`;
+    },
+    async getReminderState(userId) {
+      const r = await sql`SELECT state FROM telegram_reminders WHERE user_id=${userId}`;
+      if (!r[0]) return null;
+      try { return JSON.parse(r[0].state); } catch { return null; }
+    },
+    async setReminderState(userId, state) {
+      await sql`INSERT INTO telegram_reminders (user_id,state,updated_at) VALUES (${userId},${JSON.stringify(state || {})},${now()})
+                ON CONFLICT (user_id) DO UPDATE SET state=EXCLUDED.state, updated_at=EXCLUDED.updated_at`;
     },
     close() {}
   };
