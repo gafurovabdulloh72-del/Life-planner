@@ -6,6 +6,7 @@
     { "source": "/api/telegram/disconnect", "destination": "/api/telegram/bot?op=disconnect" },
     { "source": "/api/telegram/ai", "destination": "/api/telegram/bot?op=ai" },
     { "source": "/api/assistant", "destination": "/api/telegram/bot?op=assistant" },
+    { "source": "/api/cron", "destination": "/api/telegram/bot?op=cron" },
     { "source": "/api/telegram/link-code", "destination": "/api/telegram/link?op=code" },
     { "source": "/api/telegram/status", "destination": "/api/telegram/link?op=status" },
     { "source": "/api/telegram/unlink", "destination": "/api/telegram/link?op=unlink" }
@@ -19,6 +20,10 @@
         { "key": "Cache-Control", "value": "public, max-age=10, s-maxage=10, stale-while-revalidate=30" }
       ]
     }
+  ],
+  "crons": [
+    { "path": "/api/cron", "schedule": "0 3 * * *" },
+    { "path": "/api/cron", "schedule": "0 16 * * *" }
   ],
   "cleanUrls": true
 }
