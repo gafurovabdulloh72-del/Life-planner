@@ -1,8 +1,8 @@
 {
   "version": "1.0.18",
-  "release": "1.0.25",
-  "notes": "AI bilan kundalik: Kundalik bo'limida \"AI qoralama\" tugmasi — AI shu kungi faoliyatingizga qarab kundalik yozuvi qoralamasini (yutuqlar, mulohaza, shukronalik, ertangi niyat) tayyorlaydi, siz ko'rib, tahrirlab saqlaysiz. Saytdagi /app/ da ishlaydi.",
-  "releaseNotes": "1.0.25 — AI bilan kundalik yozish. Kundalik bo'limida \"AI qoralama\" tugmasi paydo bo'ldi: AI shu kungi faoliyatingizni (bajarilgan vazifa va odatlar, fokus, sport, kayfiyat, uyqu) ko'rib, siz nomingizdan iliq kundalik qoralamasini yozadi — yutuqlar, erkin mulohaza, shukronalik va ertangi kun uchun niyat. Qoralama faqat boshlang'ich: uni ko'rib chiqib, tahrirlab, keyin saqlaysiz. Ishlashi uchun Profil → Telegram bot → AI bo'limidan provayder va kalit ulangan bo'lsin. Saytdagi brauzer versiyasida (/app/) mavjud; dastur (Mac) versiyasi keyingi o'rnatishda qo'shiladi.",
+  "release": "1.0.26",
+  "notes": "Har bo'limga AI maslahat paneli: har bo'limga kirganda o'sha bo'limga mos foydali tavsiya chiqadi (Sport → uyda mashqlar, Ovqat → arzon taomlar, Moliya → tejash...). AI kaliti ulangan bo'lsa, \"AI dan so'rash\" tugmasi sizning ma'lumotingizga qarab shaxsiy maslahat beradi. Saytdagi /app/ da ishlaydi.",
+  "releaseNotes": "1.0.26 — Har bo'limga AI maslahat paneli. Endi har bir bo'limga (Bugun, Vazifalar, Sport, Ovqatlanish, Moliya, Kitoblar, Odatlar va h.k.) kirganingizda yuqorida kichik maslahat paneli chiqadi. Panelda o'sha bo'limga mos amaliy tavsiya ko'rinadi — masalan Sport: \"zalga borish shart emas, uyda 10 daqiqa\"; Ovqatlanish: arzon, do'kondan oson topiladigan taomlar; Moliya: tejash yo'llari. \"Boshqa maslahat\" tugmasi yangi tavsiya ko'rsatadi, \"AI dan so'rash\" esa (AI kaliti ulangan bo'lsa) aynan sizning ma'lumotingizga qarab shaxsiy maslahat beradi. Panelni yopib qo'yish mumkin. Maslahatlar AI kalitisiz ham ishlaydi. Saytdagi brauzer versiyasida (/app/) mavjud; dastur (Mac) versiyasi keyingi o'rnatishda qo'shiladi.",
   "url": "https://lifeplanneruz.vercel.app/downloads/Life-Planner-1.0.18-Apple-Silicon.pkg",
   "publishedAt": "2026-12-16",
   "size": 100832763,

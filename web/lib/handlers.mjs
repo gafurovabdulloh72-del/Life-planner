@@ -674,7 +674,7 @@ export async function assistantChat({ db, token, secret, body, ai }) {
   const audio = sanitizeAudio(body?.audio);
   // Ovoz bo'lsa — matn bo'sh bo'lishi mumkin (ovozning o'zi buyruq).
   if (!message && !audio) return { status: 400, json: { ok: false, error: 'Xabar bo‘sh.' } };
-  const mode = ['plan', 'report', 'breakdown', 'review', 'finance', 'journal'].includes(String(body?.mode || '')) ? String(body.mode) : 'chat';
+  const mode = ['plan', 'report', 'breakdown', 'review', 'finance', 'journal', 'advice'].includes(String(body?.mode || '')) ? String(body.mode) : 'chat';
   const section = String(body?.section || 'today').slice(0, 40);
   const sectionTitle = String(body?.sectionTitle || section).slice(0, 80);
   const context = String(body?.context || '').slice(0, 4000);
@@ -708,6 +708,7 @@ export async function assistantChat({ db, token, secret, body, ai }) {
     : mode === 'review' ? weeklyReviewSystemPrompt(today)
     : mode === 'finance' ? financeReviewSystemPrompt(today)
     : mode === 'journal' ? journalDraftSystemPrompt(today)
+    : mode === 'advice' ? adviceSystemPrompt(section, sectionTitle, today)
     : assistantSystemPrompt(section, sectionTitle, today);
   const res = await ai.interpret({ provider, apiKey: bot.ai_api_key, model, system, user: userMsg, audio });
   if (!res || !res.ok)
@@ -742,6 +743,11 @@ export async function assistantChat({ db, token, secret, body, ai }) {
     const text = String((parsed && (parsed.review || parsed.reply)) || res.text || '').trim().slice(0, 4000);
     if (!text) return { status: 200, json: { ok: false, reply: 'Moliya tahlilini tayyorlab bo‘lmadi.' } };
     return { status: 200, json: { ok: true, reply: text, review: text } };
+  }
+  if (mode === 'advice') {
+    const text = String((parsed && (parsed.advice || parsed.reply)) || res.text || '').trim().slice(0, 1200);
+    if (!text) return { status: 200, json: { ok: false, reply: 'Maslahat tayyorlab bo‘lmadi.' } };
+    return { status: 200, json: { ok: true, reply: text, advice: text } };
   }
   if (mode === 'journal') {
     const clip = (v, n) => String(v == null ? '' : v).trim().slice(0, n);
@@ -854,6 +860,18 @@ function goalBreakdownSystemPrompt(today) {
     'FAQAT JSON qaytar, boshqa hech narsa yozma. Format:',
     '{"reply":"<1-2 jumlali iliq o‘zbekcha izoh>","milestones":[{"title":"<bosqich nomi>"}],"tasks":[{"title":"<qisqa vazifa nomi>","date":"YYYY-MM-DD","repeat":"none|daily|weekdays|weekly","until":"YYYY-MM-DD","milestone":"<bosqich nomi>","priority":"low|normal|high"}]}',
     'Jami vazifalar 6-20 oralig‘ida. Barcha sanalar bugun yoki undan keyin, muddatdan oshmasin. Nomlar qisqa va o‘zbekcha.'
+  ].join('\n');
+}
+
+function adviceSystemPrompt(section, sectionTitle, today) {
+  return [
+    'Sen Life Planner ilovasidagi shaxsiy hayot murabbiysisan. Foydalanuvchi o‘zbekcha yozadi.',
+    `Bugungi sana: ${today} (Asia/Tashkent).`,
+    `Foydalanuvchi hozir "${sectionTitle}" (${section}) bo‘limida. Senga shu bo‘limdagi joriy ma‘lumoti beriladi.`,
+    'Vazifang: shu bo‘limga oid QISQA, AMALIY va shaxsiy maslahat ber — foydalanuvchining aynan o‘z ma‘lumotiga qarab (masalan sport → uyda, oddiy sharoitda mashqlar; ovqat → arzon, do‘kondan oson topiladigan taomlar; moliya → tejash yo‘llari).',
+    'Qoidalar: 2-4 jumla yoki 2-3 ta qisqa maslahat. Iliq, qo‘llab-quvvatlovchi ohang. Umumiy gap emas — aniq, bugun bajarsa bo‘ladigan narsa ayt. O‘zbek kontekstida, sodda tilda.',
+    '',
+    'FAQAT JSON qaytar, boshqa hech narsa yozma: {"advice":"<qisqa amaliy maslahat matni, o‘zbekcha>"}'
   ].join('\n');
 }
 
