@@ -1,5 +1,5 @@
 'use strict';
-const APP_VER='1.0.23';
+const APP_VER='1.0.24';
 const TG_AI_DEFAULTS={claude:'claude-haiku-5-5',openai:'gpt-4o-mini',gemini:'gemini-2.5-flash'};
 const TG_AI_LABELS={claude:'Claude (Anthropic)',openai:'OpenAI (ChatGPT)',gemini:'Gemini (Google)'};
 const TG_AI_KEYHINT={claude:'sk-ant-… · console.anthropic.com',openai:'sk-… · platform.openai.com',gemini:'AIza… · aistudio.google.com'};
@@ -93,7 +93,7 @@ function transactionsView(){
  const catsPresent=[...new Set(monthItemsAll.map(t=>t.category||'Boshqa'))];
  const budRows=Object.entries(bud.byCat).sort((a,b)=>b[1].spent-a[1].spent);
  const expCats=Object.entries(monthItemsAll.filter(t=>t.type==='expense').reduce((a,t)=>(a[t.category||'Boshqa']=(a[t.category||'Boshqa']||0)+t.amount,a),{})).sort((a,b)=>b[1]-a[1]);
- return head('Moliya','Byudjet, jamg‘arma va kirim-chiqim tahlili.',btn('Xarajat','new:transactions','plus','','data-kind="expense"')+btn('Daromad','new:transactions','plus','primary','data-kind="income"')+btn('Byudjet','budget-settings','wallet'),'11 / MOLIYA')+
+ return head('Moliya','Byudjet, jamg‘arma va kirim-chiqim tahlili.',btn('Xarajat','new:transactions','plus','','data-kind="expense"')+btn('Daromad','new:transactions','plus','primary','data-kind="income"')+btn('AI oylik tahlil','finance-review','star')+btn('Byudjet','budget-settings','wallet'),'11 / MOLIYA')+
  `<div class="toolbar"><input type="month" id="finance-month" value="${financeMonth}" aria-label="Hisobot oyi"><div class="spacer"></div>${catsPresent.length?`<div class="segments"><button data-action="finance-cat" data-value="all" class="${financeCat==='all'?'active':''}">Barchasi</button>${catsPresent.map(c=>`<button data-action="finance-cat" data-value="${esc(c)}" class="${financeCat===c?'active':''}">${esc(c)}</button>`).join('')}</div>`:''}</div>`+
  `<div class="grid cols-4 stats">${stat('Shu oy daromad',`<span class="good" style="font-size:24px">${fmtMoney(s.income)}</span>`,'kiritilgan daromadlar','wallet')}${stat('Shu oy xarajat',`<span class="rose" style="font-size:24px">${fmtMoney(s.expense)}</span>`,bud.monthlyBudget?`byudjet: ${fmtMoney(bud.monthlyBudget)}`:'byudjet belgilanmagan','wallet',bud.monthlyBudget?percent(bud.expense,bud.monthlyBudget):null,overBudget?'rose-bar':'')}${stat('Oy qoldig‘i',`<span style="font-size:24px">${fmtMoney(s.income-s.expense)}</span>`,'shu oy kirim − chiqim','chart')}${stat('Jamg‘arma',`<span class="good" style="font-size:24px">${fmtMoney(sav.saved)}</span>`,sav.target?`maqsad: ${fmtMoney(sav.target)}`:'jami yig‘ilgan','target',sav.target?percent(sav.saved,sav.target):null)}</div>`+
  financeAlertsPanel()+
@@ -176,7 +176,7 @@ switch(a){case'modal-close':closeModal();break;case'mobile-nav':$('.sidebar').cl
 case'select-day':selected=el.dataset.date;render();break;case'day-prev':selected=C.add(selected,-1);render();break;case'day-next':selected=C.add(selected,1);render();break;case'day-today':selected=C.day();render();break;case'journal-day':selected=el.dataset.date;render();break;
 case'task-toggle':{const t=db.tasks.find(t=>t.id===id);if(!t)break;const d=el.dataset.date||selected;if(t.repeat&&t.repeat!=='none'&&!C.occurs(t,d))return;C.toggleTask(t,d);popId=id;persist();const project=$('#modal-root .modal');render();if(project&&t.projectId)projectDetail(t.projectId);break}
 case'task-filter':taskFilter=value;render();break;case'book-filter':bookFilter=value;render();break;case'project-filter':projectFilter=value;render();break;case'overdue':taskFilter='overdue';setPage('tasks');break;case'finance-cat':financeCat=value;render();break;case'goal-filter':goalFilter=value;render();break;case'note-tag':noteTag=value;render();break;case'cal-filter':calFilter=value;render();break;
-case'budget-settings':budgetSettings();break;
+case'budget-settings':budgetSettings();break;case'finance-review':financeReview();break;
 case'savings-contribute':savingsContribute(id);break;
 case'debt-toggle':{const d=db.debts.find(x=>x.id===id);if(d){d.settled=!d.settled;popId=id;commit(d.settled?'Qarz yopildi.':'Qayta ochildi.')}break}
 case'recurring-apply':{const r=db.recurring.find(x=>x.id===id);if(r){if(db.transactions.some(t=>t.recurringId===r.id&&t.date.startsWith(financeMonth))){toast('Bu oyga allaqachon qo‘shilgan.');break}const dd=String(Math.min(Math.max(1,r.dayOfMonth||1),28)).padStart(2,'0');db.transactions.push({id:C.uid(),title:r.title,type:r.type,date:financeMonth+'-'+dd,amount:r.amount,category:r.category||'Boshqa',notes:'',recurringId:r.id,createdAt:new Date().toISOString()});commit('Takroriy to‘lov qo‘shildi.')}break}
@@ -596,6 +596,24 @@ async function weeklyReview(){
  try{C.validate(clone);db=clone;commit('Haftalik tahlil tayyor.');}catch(e){toast('Saqlanmadi: '+e.message,false,true);render();}
 }
 function weekReviewClear(){const ws=C.days(C.week(selected),7)[0],dd=db.daily[ws];if(dd){delete dd.weekReview;delete dd.weekReviewAt;}commit('Tahlil tozalandi.');}
+/* ===== AI oylik moliya tahlili (ephemeral modal) ===== */
+async function financeReview(){
+ const asst=window.desktop&&window.desktop.assistant;
+ if(!asst){toast('AI yordamchi ulanmagan. Telegram bot bo‘limidan AI provayderi va kalitini kiriting.',false,true);return}
+ const m=financeMonth,s=C.monthStats(db,m),bud=C.budgetStatus(db,m),sav=C.savingsTotal(db),cat=C.catSpend(db,m,'expense');
+ const top=Object.entries(cat).sort((a,b)=>b[1]-a[1]).slice(0,8).map(([k,v])=>k+': '+fmtMoney(v));
+ const ctx=['Oy: '+m,'Daromad: '+fmtMoney(s.income),'Xarajat: '+fmtMoney(s.expense),'Oy qoldig‘i: '+fmtMoney(s.income-s.expense)];
+ if(bud.monthlyBudget>0)ctx.push('Oylik byudjet: '+fmtMoney(bud.monthlyBudget)+' · sarflangan: '+fmtMoney(bud.expense)+' · qoldi: '+fmtMoney(bud.remaining));
+ ctx.push('Eng katta xarajat turkumlari: '+(top.join(' · ')||'yo‘q'));
+ if(sav.target>0)ctx.push('Jamg‘arma: '+fmtMoney(sav.saved)+' / '+fmtMoney(sav.target));
+ else if(sav.saved>0)ctx.push('Jamg‘arma yig‘ilgan: '+fmtMoney(sav.saved));
+ modal('AI oylik moliya tahlili',`<div class="modal-body" id="fin-rev-body"><p class="muted">Tahlil tayyorlanmoqda…</p></div>`,btn('Yopish','modal-close'));
+ let r;try{r=await asst({mode:'finance',message:m+' oyi uchun moliyamni tahlil qil va tejash bo‘yicha maslahat ber.',section:'transactions',sectionTitle:'Moliya',context:ctx.join('\n'),history:[]});}catch(e){r={ok:false,reply:e.message};}
+ const body=$('#fin-rev-body');if(!body)return;
+ const text=r&&r.ok?(r.review||r.reply):'';
+ if(!text){body.innerHTML=`<p class="rose">${esc((r&&r.reply)||'Tahlil olinmadi. AI kalitini tekshiring.')}</p>`;return}
+ body.innerHTML=`<p class="muted small mb">${esc(m)} oyi</p><div class="detail-text">${esc(text).replace(/\n/g,'<br>')}</div>`;
+}
 /* ===== Loyihani AI bilan bosqich va vazifalarga bo'lish ===== */
 let projBreakBusy=false;
 async function projectBreakdown(id){

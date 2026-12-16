@@ -264,6 +264,26 @@ test('sxema: noto‘g‘ri goalId rad etiladi', () => {
   assert.throws(() => Core.validate(db), /Maqsad ID/);
 });
 
+// ===== Oylik moliya tahlili (mode: finance) =====
+test('moliya: mode=finance tahlil matnini qaytaradi', async () => {
+  const db = await freshDb();
+  const token = await withKey(db);
+  const ai = fakeAi({ ok: true, text: JSON.stringify({ reply: 'qisqa', review: 'Bu oy xarajat daromaddan ko’p. Oziq-ovqatga e’tibor bering.' }) });
+  const r = await assistantChat({ db, token, secret: SECRET, body: { mode: 'finance', message: 'tahlil' }, ai });
+  assert.equal(r.status, 200);
+  assert.equal(r.json.ok, true);
+  assert.match(r.json.review, /Oziq-ovqat/);
+});
+
+test('moliya: JSON bo‘lmasa ham xom matndan tahlil tuzadi', async () => {
+  const db = await freshDb();
+  const token = await withKey(db);
+  const ai = fakeAi({ ok: true, text: 'Oddiy moliya matn' });
+  const r = await assistantChat({ db, token, secret: SECRET, body: { mode: 'finance', message: 'tahlil' }, ai });
+  assert.equal(r.json.ok, true);
+  assert.match(r.json.review, /Oddiy moliya/);
+});
+
 // ===== Haftalik tahlil (mode: review) =====
 test('tahlil: mode=review {review} qaytaradi', async () => {
   const db = await freshDb();
