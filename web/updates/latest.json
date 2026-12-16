@@ -1,11 +1,11 @@
 {
-  "version": "1.0.3",
-  "release": "1.0.3",
-  "notes": "Yangi ikonlar, profil menyusi va shaxsiy Telegram bot.",
-  "releaseNotes": "1.0.3 — Yangi toza ikonlar, Claude uslubidagi profil menyusi, shaxsiy Telegram bot ulash va yangilangan sayt.",
-  "url": "https://lifeplanneruz.vercel.app/downloads/Life-Planner-1.0.3-Apple-Silicon.pkg",
+  "version": "1.0.4",
+  "release": "1.0.4",
+  "notes": "Yon panelda versiya raqami ko'rsatiladi.",
+  "releaseNotes": "1.0.4 — Yon panel pastida dastur versiyasi ko'rinadi.",
+  "url": "https://lifeplanneruz.vercel.app/downloads/Life-Planner-1.0.4-Apple-Silicon.pkg",
   "publishedAt": "2026-12-16",
-  "size": 100798348,
-  "sha256": "3edcf7e22efc1edaf09f850677a0ee6f873a67ead301cdfa294d127720c9a623",
+  "size": 100798781,
+  "sha256": "ac7baa01658f19286731c2ef3887264d8b42cae60ed47a53e2178f9f2a86baf1",
   "required": false
 }
