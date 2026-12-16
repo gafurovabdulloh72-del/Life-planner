@@ -1,10 +1,10 @@
 {
   "version": "1.0.18",
-  "release": "1.0.27",
-  "notes": "Har bo'limga AI maslahat paneli: har bo'limga kirganda o'sha bo'limga mos foydali tavsiya chiqadi (Sport → uyda mashqlar, Ovqat → arzon taomlar, Moliya → tejash...). AI kaliti ulangan bo'lsa, \"AI dan so'rash\" tugmasi sizning ma'lumotingizga qarab shaxsiy maslahat beradi. Saytdagi /app/ da ishlaydi.",
-  "releaseNotes": "1.0.27 — Har bo'limga AI maslahat paneli. Endi har bir bo'limga (Bugun, Vazifalar, Sport, Ovqatlanish, Moliya, Kitoblar, Odatlar va h.k.) kirganingizda yuqorida kichik maslahat paneli chiqadi. Panelda o'sha bo'limga mos amaliy tavsiya ko'rinadi — masalan Sport: \"zalga borish shart emas, uyda 10 daqiqa\"; Ovqatlanish: arzon, do'kondan oson topiladigan taomlar; Moliya: tejash yo'llari. \"Boshqa maslahat\" tugmasi yangi tavsiya ko'rsatadi, \"AI dan so'rash\" esa (AI kaliti ulangan bo'lsa) aynan sizning ma'lumotingizga qarab shaxsiy maslahat beradi. Panelni yopib qo'yish mumkin. Maslahatlar AI kalitisiz ham ishlaydi. Saytdagi brauzer versiyasida (/app/) mavjud; dastur (Mac) versiyasi keyingi o'rnatishda qo'shiladi.",
+  "release": "1.0.28",
+  "notes": "Tuzatishlar: kitobni o'qib tugatganingizda kunlik \"bugun ~N bet o'qidingizmi?\" eslatmasi endi avtomatik to'xtaydi (tugagan kitob uchun ortiq chiqmaydi). Ma'lumot ishonchliligi yaxshilandi. Saytdagi /app/ da ishlaydi.",
+  "releaseNotes": "1.0.28 — Kichik tuzatishlar. (1) Kitobni oxirigacha o'qib tugatganingizda, o'sha kitobning kunlik o'qish eslatmasi (\"bugun ~N bet o'qidingizmi?\") avtomatik yo'qoladi — endi tugagan kitob uchun bekorga eslatma chiqmaydi. (2) Zaxira nusxani tiklashda ma'lumot tekshiruvi kuchaytirildi (takroriy to'lov bog'lanishi). Saytdagi brauzer versiyasida (/app/) mavjud; dastur (Mac) versiyasi keyingi o'rnatishda qo'shiladi.",
   "url": "https://lifeplanneruz.vercel.app/downloads/Life-Planner-1.0.18-Apple-Silicon.pkg",
-  "publishedAt": "2026-12-16",
+  "publishedAt": "2026-12-17",
   "size": 100832763,
   "sha256": "ab4a29c4cf0d1cee6ac423aa82ba4bf0b5cc0ea831237258f3965f915303fe3b",
   "required": false
