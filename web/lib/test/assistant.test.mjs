@@ -264,6 +264,26 @@ test('sxema: noto‘g‘ri goalId rad etiladi', () => {
   assert.throws(() => Core.validate(db), /Maqsad ID/);
 });
 
+// ===== Kundalik qoralama (mode: journal) =====
+test('kundalik: mode=journal to‘rt maydonni qaytaradi', async () => {
+  const db = await freshDb();
+  const token = await withKey(db);
+  const ai = fakeAi({ ok: true, text: JSON.stringify({ wins: 'Vazifalarni tugatdim', body: 'Kun unumli o‘tdi.', gratitude: 'Oilam uchun', tomorrow: 'Erta turish' }) });
+  const r = await assistantChat({ db, token, secret: SECRET, body: { mode: 'journal', message: 'qoralama' }, ai });
+  assert.equal(r.status, 200);
+  assert.equal(r.json.ok, true);
+  assert.equal(r.json.wins, 'Vazifalarni tugatdim');
+  assert.equal(r.json.tomorrow, 'Erta turish');
+});
+
+test('kundalik: hamma maydon bo‘sh bo‘lsa ok:false', async () => {
+  const db = await freshDb();
+  const token = await withKey(db);
+  const ai = fakeAi({ ok: true, text: JSON.stringify({ wins: '', body: '', gratitude: '', tomorrow: '' }) });
+  const r = await assistantChat({ db, token, secret: SECRET, body: { mode: 'journal', message: 'qoralama' }, ai });
+  assert.equal(r.json.ok, false);
+});
+
 // ===== Oylik moliya tahlili (mode: finance) =====
 test('moliya: mode=finance tahlil matnini qaytaradi', async () => {
   const db = await freshDb();

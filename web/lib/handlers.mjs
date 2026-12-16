@@ -674,7 +674,7 @@ export async function assistantChat({ db, token, secret, body, ai }) {
   const audio = sanitizeAudio(body?.audio);
   // Ovoz bo'lsa — matn bo'sh bo'lishi mumkin (ovozning o'zi buyruq).
   if (!message && !audio) return { status: 400, json: { ok: false, error: 'Xabar bo‘sh.' } };
-  const mode = ['plan', 'report', 'breakdown', 'review', 'finance'].includes(String(body?.mode || '')) ? String(body.mode) : 'chat';
+  const mode = ['plan', 'report', 'breakdown', 'review', 'finance', 'journal'].includes(String(body?.mode || '')) ? String(body.mode) : 'chat';
   const section = String(body?.section || 'today').slice(0, 40);
   const sectionTitle = String(body?.sectionTitle || section).slice(0, 80);
   const context = String(body?.context || '').slice(0, 4000);
@@ -707,6 +707,7 @@ export async function assistantChat({ db, token, secret, body, ai }) {
     : mode === 'breakdown' ? goalBreakdownSystemPrompt(today)
     : mode === 'review' ? weeklyReviewSystemPrompt(today)
     : mode === 'finance' ? financeReviewSystemPrompt(today)
+    : mode === 'journal' ? journalDraftSystemPrompt(today)
     : assistantSystemPrompt(section, sectionTitle, today);
   const res = await ai.interpret({ provider, apiKey: bot.ai_api_key, model, system, user: userMsg, audio });
   if (!res || !res.ok)
@@ -741,6 +742,14 @@ export async function assistantChat({ db, token, secret, body, ai }) {
     const text = String((parsed && (parsed.review || parsed.reply)) || res.text || '').trim().slice(0, 4000);
     if (!text) return { status: 200, json: { ok: false, reply: 'Moliya tahlilini tayyorlab bo‘lmadi.' } };
     return { status: 200, json: { ok: true, reply: text, review: text } };
+  }
+  if (mode === 'journal') {
+    const clip = (v, n) => String(v == null ? '' : v).trim().slice(0, n);
+    const wins = clip(parsed && parsed.wins, 4000), reflect = clip(parsed && parsed.body, 4000);
+    const gratitude = clip(parsed && parsed.gratitude, 4000), tomorrow = clip(parsed && parsed.tomorrow, 500);
+    if (!wins && !reflect && !gratitude && !tomorrow)
+      return { status: 200, json: { ok: false, reply: 'Kundalik qoralamasini tayyorlab bo‘lmadi.' } };
+    return { status: 200, json: { ok: true, reply: 'Qoralama tayyor.', wins, body: reflect, gratitude, tomorrow } };
   }
   if (!parsed) {
     // JSON butunlay parse bo'lmadi — foydalanuvchiga XOM JSON ko'rsatmaymiz.
@@ -845,6 +854,19 @@ function goalBreakdownSystemPrompt(today) {
     'FAQAT JSON qaytar, boshqa hech narsa yozma. Format:',
     '{"reply":"<1-2 jumlali iliq o‘zbekcha izoh>","milestones":[{"title":"<bosqich nomi>"}],"tasks":[{"title":"<qisqa vazifa nomi>","date":"YYYY-MM-DD","repeat":"none|daily|weekdays|weekly","until":"YYYY-MM-DD","milestone":"<bosqich nomi>","priority":"low|normal|high"}]}',
     'Jami vazifalar 6-20 oralig‘ida. Barcha sanalar bugun yoki undan keyin, muddatdan oshmasin. Nomlar qisqa va o‘zbekcha.'
+  ].join('\n');
+}
+
+function journalDraftSystemPrompt(today) {
+  return [
+    'Sen Life Planner ilovasidagi kundalik yozishga yordam beruvchisan. Foydalanuvchi o‘zbekcha yozadi.',
+    `Sana: ${today} (Asia/Tashkent).`,
+    'Senga foydalanuvchining shu kundagi faoliyati beriladi: bajarilgan vazifa va odatlar, fokus, sport, kayfiyat, uyqu.',
+    'Vazifang: foydalanuvchi NOMIDAN (men-tilida) iliq, samimiy kundalik qoralamasini yoz. Bu boshlang‘ich qoralama — u keyin tahrirlaydi.',
+    'To‘rt qismga ajrat: yutuqlar (bugun nima yaxshi bo‘ldi), erkin mulohaza (kun haqida 2-4 jumla), shukronalik (nimaga minnatdormiz), va ertaga uchun bitta niyat.',
+    'Tabiiy, inson tilida yoz. Agar faoliyat kam bo‘lsa ham, mayin va qo‘llab-quvvatlovchi bo‘l.',
+    '',
+    'FAQAT JSON qaytar: {"wins":"<yutuqlar>","body":"<erkin mulohaza>","gratitude":"<shukronalik>","tomorrow":"<ertaga uchun bitta qisqa niyat>"}'
   ].join('\n');
 }
 
