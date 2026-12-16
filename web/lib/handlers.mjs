@@ -674,7 +674,7 @@ export async function assistantChat({ db, token, secret, body, ai }) {
   const audio = sanitizeAudio(body?.audio);
   // Ovoz bo'lsa — matn bo'sh bo'lishi mumkin (ovozning o'zi buyruq).
   if (!message && !audio) return { status: 400, json: { ok: false, error: 'Xabar bo‘sh.' } };
-  const mode = ['plan', 'report'].includes(String(body?.mode || '')) ? String(body.mode) : 'chat';
+  const mode = ['plan', 'report', 'breakdown'].includes(String(body?.mode || '')) ? String(body.mode) : 'chat';
   const section = String(body?.section || 'today').slice(0, 40);
   const sectionTitle = String(body?.sectionTitle || section).slice(0, 80);
   const context = String(body?.context || '').slice(0, 4000);
@@ -704,6 +704,7 @@ export async function assistantChat({ db, token, secret, body, ai }) {
 
   const system = mode === 'plan' ? dayPlanSystemPrompt(today)
     : mode === 'report' ? dayReportSystemPrompt(today)
+    : mode === 'breakdown' ? goalBreakdownSystemPrompt(today)
     : assistantSystemPrompt(section, sectionTitle, today);
   const res = await ai.interpret({ provider, apiKey: bot.ai_api_key, model, system, user: userMsg, audio });
   if (!res || !res.ok)
@@ -721,6 +722,13 @@ export async function assistantChat({ db, token, secret, body, ai }) {
     const report = String((parsed && (parsed.report || parsed.reply)) || res.text || '').trim().slice(0, 4000);
     if (!report) return { status: 200, json: { ok: false, reply: 'Hisobot tayyorlab bo‘lmadi.' } };
     return { status: 200, json: { ok: true, reply: report, report } };
+  }
+  if (mode === 'breakdown') {
+    const bd = parsed ? sanitizeGoalBreakdown(parsed) : { milestones: [], tasks: [] };
+    const reply = String((parsed && parsed.reply) || '').trim().slice(0, 1000) || 'Maqsad qadamlarga bo‘lindi.';
+    if (!bd.milestones.length && !bd.tasks.length)
+      return { status: 200, json: { ok: false, reply: 'Maqsadni bo‘lib bo‘lmadi. Qayta urinib ko‘ring.' } };
+    return { status: 200, json: { ok: true, reply, milestones: bd.milestones, tasks: bd.tasks } };
   }
   if (!parsed) {
     // JSON butunlay parse bo'lmadi — foydalanuvchiga XOM JSON ko'rsatmaymiz.
@@ -779,6 +787,52 @@ function dayReportSystemPrompt(today) {
     'Tanqid emas, qo‘llab-quvvatlovchi ohangda yoz. 4-6 jumla kifoya.',
     '',
     'FAQAT JSON qaytar: {"reply":"<qisqa javob>","report":"<to‘liq hisobot matni, o‘zbekcha>"}'
+  ].join('\n');
+}
+
+const BREAKDOWN_REPEATS = ['none', 'daily', 'weekdays', 'weekly'];
+const BREAKDOWN_PRIOS = ['low', 'normal', 'high'];
+
+/** AI'dan kelgan maqsad taqsimotini tozalaydi (bosqichlar + kunlik/haftalik vazifalar). */
+function sanitizeGoalBreakdown(parsed) {
+  const dateOk = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
+  const msRaw = Array.isArray(parsed?.milestones) ? parsed.milestones : [];
+  const milestones = [];
+  for (const m of msRaw.slice(0, 12)) {
+    const title = String((m && typeof m === 'object' ? m.title : m) || '').trim().slice(0, 200);
+    if (title) milestones.push({ title });
+  }
+  const tsRaw = Array.isArray(parsed?.tasks) ? parsed.tasks : [];
+  const tasks = [];
+  for (const t of tsRaw.slice(0, 40)) {
+    if (!t || typeof t !== 'object') continue;
+    const title = String(t.title || '').trim().slice(0, 200);
+    if (!title) continue;
+    const task = { title };
+    if (dateOk(t.date)) task.date = t.date;
+    if (BREAKDOWN_REPEATS.includes(t.repeat)) task.repeat = t.repeat;
+    if (dateOk(t.until)) task.until = t.until;
+    if (t.milestone != null) task.milestone = String(t.milestone).trim().slice(0, 200);
+    if (BREAKDOWN_PRIOS.includes(t.priority)) task.priority = t.priority;
+    tasks.push(task);
+  }
+  return { milestones, tasks };
+}
+
+function goalBreakdownSystemPrompt(today) {
+  return [
+    'Sen Life Planner ilovasidagi maqsad-rejalashtiruvchisan. Foydalanuvchi o‘zbekcha yozadi.',
+    `Bugungi sana: ${today} (Asia/Tashkent).`,
+    'Senga bitta katta maqsad (nomi, izohi, muddati, maqsad qiymati) beriladi.',
+    'Vazifang ikki qism:',
+    '1) Maqsadni 3-7 ta mantiqiy bosqichga (milestone) ajrat — har biri o‘lchanadigan, ketma-ket.',
+    '2) Har bosqich uchun aniq, bajariladigan kunlik yoki haftalik vazifalar yoz va ularni BUGUNDAN muddatgacha jadvalga joyla.',
+    'Vazifalar realistik bo‘lsin: muddat yaqin bo‘lsa tez-tez, uzoq bo‘lsa haftalik takroriy ("repeat":"weekly") ishlat. Muntazam ish uchun "repeat":"daily" yoki "weekly", bir martalik ish uchun "repeat":"none" + aniq "date".',
+    'Takroriy vazifaga "date" (boshlanish) va "until" (tugash, muddatdan oshmasin) ber. Har vazifa qaysi bosqichga tegishli ekanini "milestone" (bosqich nomi) bilan ko‘rsat.',
+    '',
+    'FAQAT JSON qaytar, boshqa hech narsa yozma. Format:',
+    '{"reply":"<1-2 jumlali iliq o‘zbekcha izoh>","milestones":[{"title":"<bosqich nomi>"}],"tasks":[{"title":"<qisqa vazifa nomi>","date":"YYYY-MM-DD","repeat":"none|daily|weekdays|weekly","until":"YYYY-MM-DD","milestone":"<bosqich nomi>","priority":"low|normal|high"}]}',
+    'Jami vazifalar 6-20 oralig‘ida. Barcha sanalar bugun yoki undan keyin, muddatdan oshmasin. Nomlar qisqa va o‘zbekcha.'
   ].join('\n');
 }
 
