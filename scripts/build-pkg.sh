@@ -17,6 +17,9 @@ command -v pkgbuild >/dev/null || { echo "pkgbuild topilmadi (Xcode Command Line
 echo "==> Testlar"
 ( cd "$REPO" && npm test --workspaces --if-present )
 
+echo "==> Sayt uchun reja UI nusxasi (web/app)"
+node "$REPO/scripts/web-build.mjs"
+
 echo "==> Tozalash"
 rm -rf "$OUT/root" "$OUT/$NAME.app" "$OUT"/*.pkg
 mkdir -p "$OUT/root/Applications"
