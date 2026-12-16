@@ -25,7 +25,7 @@ contextBridge.exposeInMainWorld('desktop', {
     status: () => ipcRenderer.invoke('telegram:status'),
     connect: (botToken) => ipcRenderer.invoke('telegram:connect', botToken),
     disconnect: () => ipcRenderer.invoke('telegram:disconnect'),
-    setAi: (apiKey, model) => ipcRenderer.invoke('telegram:set-ai', apiKey, model)
+    setAi: (apiKey, model, provider) => ipcRenderer.invoke('telegram:set-ai', apiKey, model, provider)
   },
   // Server bilan sinxronizatsiya holati
   syncStatus: () => ipcRenderer.invoke('sync:status'),
