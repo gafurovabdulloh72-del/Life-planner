@@ -1,8 +1,8 @@
 {
   "version": "1.0.34",
-  "release": "1.0.35",
-  "notes": "Har bo'limdagi maslahat endi o'ng tomondagi AI yordamchi panelining ichida — asosiy ekran tepasi toza bo'ldi.",
-  "releaseNotes": "1.0.35 — Bo'lim maslahati AI panel ichiga ko'chdi:\n• Ilgari har bo'lim tepasida alohida \"maslahat\" qutisi bor edi — endi u o'ng tomondagi doimiy AI yordamchi panelining tepa qismida ko'rinadi.\n• Qaysi bo'limda bo'lsangiz, o'sha bo'limga mos maslahat panelda chiqadi: \"Boshqa\" bilan almashtirasiz, \"AI dan so'rash\" bilan shaxsiy tavsiya olasiz.\n• Asosiy ekran tepasi endi toza — ortiqcha quti yo'q. Chat, ovoz va amal bajarish o'zgarmadi.",
+  "release": "1.0.36",
+  "notes": "Telegram bot kuchaytirildi: ovozli xabar endi matnga aylantirilib bajariladi, xabarlarda ✅/😴 tugmalar, va bot endi xato o'rniga aytilgan ishni bajaradi.",
+  "releaseNotes": "1.0.36 — Telegram bot ancha aqlli bo'ldi:\n• Ovozli xabar: botga gapirib yuborsangiz, u avval eshitganini 🎤 matn qilib ko'rsatadi, so'ng vazifa/xarajat/odatni o'zi qo'shadi.\n• Tugmalar: ertalabki/kechki eslatma va vazifa xabarlarida \"✅ Bajardim\" va \"😴 Ertaga\" tugmalari — bir bosishda belgilanadi.\n• Endi bot xato bermaydi: \"Soat 8 da turdim\" desangiz \"odat topilmadi\" o'rniga odatni o'zi yaratib belgilaydi. Aytilgan ishni bajaradi, noaniq bo'lsa qisqa savol beradi.\n• Eslatma: tugmalar ishlashi uchun botga bir marta /start yozing (webhook yangilanadi).",
   "url": "https://lifeplanneruz.vercel.app/downloads/Life-Planner-1.0.34-Apple-Silicon.pkg",
   "publishedAt": "2026-12-17",
   "size": 100854525,

@@ -26,10 +26,26 @@ export function makeTg() {
       } catch { return { ok: false, description: 'network' }; }
     },
     setWebhook(botToken, url, secret) {
-      return post(botToken, 'setWebhook', { url, secret_token: secret, allowed_updates: ['message'], drop_pending_updates: true });
+      return post(botToken, 'setWebhook', { url, secret_token: secret, allowed_updates: ['message', 'callback_query'], drop_pending_updates: true });
     },
     deleteWebhook(botToken) { return post(botToken, 'deleteWebhook', {}); },
-    sendMessage(botToken, chatId, text) { return post(botToken, 'sendMessage', { chat_id: chatId, text }); },
+    /** Xabar yuboradi. markup — ixtiyoriy inline tugmalar ({inline_keyboard:[...]}). */
+    sendMessage(botToken, chatId, text, markup) {
+      const payload = { chat_id: chatId, text };
+      if (markup && Array.isArray(markup.inline_keyboard) && markup.inline_keyboard.length) payload.reply_markup = markup;
+      return post(botToken, 'sendMessage', payload);
+    },
+    /** Tugma bosilganda qalqib chiquvchi javob (toast). text bo'sh bo'lsa shunchaki yopiladi. */
+    answerCallbackQuery(botToken, callbackId, text) {
+      return post(botToken, 'answerCallbackQuery', { callback_query_id: callbackId, text: text || '' });
+    },
+    /** Mavjud xabar matni va tugmalarini tahrirlaydi. markup null bo'lsa tugmalar olib tashlanadi. */
+    editMessageText(botToken, chatId, messageId, text, markup) {
+      const payload = { chat_id: chatId, message_id: messageId, text };
+      payload.reply_markup = (markup && Array.isArray(markup.inline_keyboard) && markup.inline_keyboard.length)
+        ? markup : { inline_keyboard: [] };
+      return post(botToken, 'editMessageText', payload);
+    },
     /** Fayl (masalan ovozli xabar) ni yuklab olib, base64 qaytaradi. */
     async downloadFile(botToken, fileId) {
       try {
