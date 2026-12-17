@@ -83,6 +83,16 @@ test('logs (Kunlik yozuv) validatsiyasi', () => {
   assert.throws(() => Core.validate(db), /logs: sana/);
 });
 
+test('daily.wake (uyg‘onish vaqti) validatsiyasi', () => {
+  const db = Core.blank();
+  db.daily['2026-12-17'] = { water: 0, sleep: 7, mood: 3, weight: 0, wake: '08:00' };
+  assert.doesNotThrow(() => Core.validate(db));
+  db.daily['2026-12-17'].wake = '25:99';
+  assert.throws(() => Core.validate(db), /Uyg‘onish vaqti/);
+  db.daily['2026-12-17'].wake = '';
+  assert.doesNotThrow(() => Core.validate(db), 'bo‘sh wake ruxsat');
+});
+
 test('validate() eski fayldagi logs to‘plamini to‘ldiradi', () => {
   const db = Core.blank();
   delete db.logs; // logs'dan oldingi fayl

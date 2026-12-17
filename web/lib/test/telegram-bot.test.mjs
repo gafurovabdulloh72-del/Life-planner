@@ -312,6 +312,56 @@ test('fix: bajarilgan ish odat yaratmaydi — Kunlik yozuvga qo‘shiladi', asyn
   assert.doesNotThrow(() => Core.validate(data));
 });
 
+test('routing: "8 da turdim" → set_wake (Uyqu), add_log emas', async () => {
+  const db = await freshDb();
+  const token = await newUser(db);
+  await connectAndGetBot(db, token);
+  await telegramSetAi({ db, token, secret: SECRET, body: { apiKey: 'sk-ant-abc1234567' } });
+  const freshBot = await db.getBotByUser(await uidOf(token));
+  const ai = fakeAi({ ok: true, text: JSON.stringify({ actions: [{ type: 'set_wake', time: '08:00' }], reply: 'Barakalla!' }) });
+  const tg = fakeTg();
+  await telegramBotWebhook({ db, headerSecret: freshBot.secret, tg, ai, body: { message: { chat: { id: 111 }, text: 'soat 8 da turdim' } } });
+  const data = JSON.parse((await db.getData(freshBot.user_id)).data);
+  const today = Object.keys(data.daily)[0];
+  assert.equal(data.daily[today].wake, '08:00', 'uyg‘onish vaqti Uyqu bo‘limiga yozildi');
+  assert.equal(data.logs.length, 0, 'Kunlik yozuvga tushmaydi');
+  assert.equal(data.habits.length, 0, 'odat yaratilmaydi');
+  assert.doesNotThrow(() => Core.validate(data));
+});
+
+test('routing: "30 minut yugurdim" → add_workout (Sport)', async () => {
+  const db = await freshDb();
+  const token = await newUser(db);
+  await connectAndGetBot(db, token);
+  await telegramSetAi({ db, token, secret: SECRET, body: { apiKey: 'sk-ant-abc1234567' } });
+  const freshBot = await db.getBotByUser(await uidOf(token));
+  const ai = fakeAi({ ok: true, text: JSON.stringify({ actions: [{ type: 'add_workout', title: 'Yugurish', duration: 30, kind: 'Yugurish' }], reply: 'Zo‘r!' }) });
+  const tg = fakeTg();
+  await telegramBotWebhook({ db, headerSecret: freshBot.secret, tg, ai, body: { message: { chat: { id: 111 }, text: '30 minut yugurdim' } } });
+  const data = JSON.parse((await db.getData(freshBot.user_id)).data);
+  assert.equal(data.workouts.length, 1);
+  assert.equal(data.workouts[0].duration, 30);
+  assert.equal(data.workouts[0].done, true);
+  assert.equal(data.logs.length, 0);
+  assert.doesNotThrow(() => Core.validate(data));
+});
+
+test('routing: "tushlik qildim" → add_meal (Ovqatlanish)', async () => {
+  const db = await freshDb();
+  const token = await newUser(db);
+  await connectAndGetBot(db, token);
+  await telegramSetAi({ db, token, secret: SECRET, body: { apiKey: 'sk-ant-abc1234567' } });
+  const freshBot = await db.getBotByUser(await uidOf(token));
+  const ai = fakeAi({ ok: true, text: JSON.stringify({ actions: [{ type: 'add_meal', title: 'Osh', mealType: 'Tushlik' }], reply: 'Yoqimli ishtaha!' }) });
+  const tg = fakeTg();
+  await telegramBotWebhook({ db, headerSecret: freshBot.secret, tg, ai, body: { message: { chat: { id: 111 }, text: 'tushlikka osh yedim' } } });
+  const data = JSON.parse((await db.getData(freshBot.user_id)).data);
+  assert.equal(data.meals.length, 1);
+  assert.equal(data.meals[0].mealType, 'Tushlik');
+  assert.equal(data.meals[0].eaten, true);
+  assert.doesNotThrow(() => Core.validate(data));
+});
+
 test('add_log: bajarilgan ishni vaqt bilan Kunlik yozuvga yozadi', async () => {
   const db = await freshDb();
   const token = await newUser(db);

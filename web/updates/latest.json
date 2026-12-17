@@ -1,8 +1,8 @@
 {
   "version": "1.0.35",
-  "release": "1.0.37",
-  "notes": "Yangi \"Kunlik yozuv\" bo'limi: kun davomida nima qilganingizni vaqt bilan yozib boring. Bot va AI endi bajarilgan ishlarni odat o'rniga shu yozuvga qo'shadi.",
-  "releaseNotes": "1.0.37 — Kunlik yozuv:\n• Yangi \"Kunlik yozuv\" bo'limi (yon menyuda): kun davomida qilgan ishlaringizni vaqt belgisi bilan ro'yxat qilib yozib boring. Kunlar bo'yicha guruhlanadi, \"Bugun\" sahifasida ham ko'rinadi.\n• Bot va AI tuzatildi: \"Soat 8 da turdim\", \"sport qildim\", \"kitob o'qidim\" kabi gaplarni endi ODAT yaratmaydi — Kunlik yozuvga qo'shadi. Odat faqat siz aniq kuzatayotgan odatni belgilaganda ishlaydi.",
+  "release": "1.0.38",
+  "notes": "Bot va AI endi aytilgan narsani TO'G'RI bo'limga joylaydi: \"8 da turdim\"→Uyqu, \"yugurdim\"→Sport, ovqat→Ovqatlanish, xarajat→Moliya. Faqat aniq bo'lmagani Kunlik yozuvga tushadi.",
+  "releaseNotes": "1.0.38 — Aqlli yo'naltirish:\n• Botga yoki AI yordamchiga gapirsangiz, u endi aytilgan ishni to'g'ri bo'limga yozadi: \"soat 8 da turdim\"→Uyqu va holat (uyg'onish vaqti), \"30 minut yugurdim/sport qildim\"→Sport, \"tushlik qildim\"→Ovqatlanish, \"taksi 20 ming\"→Moliya, vazn/kayfiyat→Uyqu va holat.\n• Faqat hech bir bo'limga aniq tushmaydigan ish \"Kunlik yozuv\"ga qo'shiladi.\n• Uyqu va holat bo'limiga \"Uyg'onish vaqti\" maydoni qo'shildi.",
   "url": "https://lifeplanneruz.vercel.app/downloads/Life-Planner-1.0.35-Apple-Silicon.pkg",
   "publishedAt": "2026-12-17",
   "size": 100854072,
