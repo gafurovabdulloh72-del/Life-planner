@@ -1,5 +1,5 @@
 'use strict';
-const APP_VER='1.0.28';
+const APP_VER='1.0.29';
 const TG_AI_DEFAULTS={claude:'claude-haiku-5-5',openai:'gpt-4o-mini',gemini:'gemini-2.5-flash'};
 const TG_AI_LABELS={claude:'Claude (Anthropic)',openai:'OpenAI (ChatGPT)',gemini:'Gemini (Google)'};
 const TG_AI_KEYHINT={claude:'sk-ant-… · console.anthropic.com',openai:'sk-… · platform.openai.com',gemini:'AIza… · aistudio.google.com'};
@@ -893,7 +893,8 @@ async function asstSend({text,audio}){
  const msg=String(text||'').trim();
  if((!msg&&!audio)||asstBusy)return;
  const asst=window.desktop&&window.desktop.assistant;
- asstMsgs.push({role:'user',text:audio?(msg||'🎤 Ovozli buyruq'):msg});
+ const userEntry={role:'user',text:audio?(msg||'🎤 Ovozli buyruq…'):msg};
+ asstMsgs.push(userEntry);
  asstBusy=true;renderAsstMsgs();
  const inp=$('#asst-input');if(inp){inp.value='';inp.style.height='auto';}
  if(!asst){asstBusy=false;asstMsgs.push({role:'ai',text:'AI yordamchi hisobingizga ulangan ilovada ishlaydi. Avval tizimga kiring.'});renderAsstMsgs();return;}
@@ -906,6 +907,7 @@ async function asstSend({text,audio}){
  let r;
  try{r=await asst(payload);}catch(e){r={ok:false,reply:'Xatolik: '+(e.message||'noma’lum')};}
  asstBusy=false;
+ if(audio&&r&&typeof r.transcript==='string'&&r.transcript.trim()){userEntry.text='🎤 '+r.transcript.trim().slice(0,400);}
  const reply=(r&&r.reply)||'Javob olinmadi.';
  const actions=(r&&r.ok&&Array.isArray(r.actions))?r.actions:[];
  let done=[];
