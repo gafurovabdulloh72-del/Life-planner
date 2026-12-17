@@ -1,11 +1,11 @@
 {
-  "version": "1.0.33",
+  "version": "1.0.34",
   "release": "1.0.34",
   "notes": "AI yordamchi endi qaysi bo'limda bo'lsangiz ham aytilgan har qanday ishni uzrsiz bajaradi. Yig'ib qo'yilganda ✦ tugmasi orqali doim qaytadan ochiladi.",
   "releaseNotes": "1.0.34 — AI yordamchi yaxshilandi:\n• Endi qaysi bo'limda bo'lsangiz ham aytilgan har qanday ishni to'g'ridan-to'g'ri bajaradi — \"35000 taksi xarajat yoz\" desangiz darhol qo'shadi, \"boshqa bo'limga o'ting\" degan uzr yo'q.\n• Amaldan keyin qisqa, ijobiy javob beradi (masalan: ✅ 35 000 so'm taksi xarajati qo'shildi).\n• Yon panelni yig'ib qo'yganda ✦ tugmasi doim ko'rinib turadi va u bilan panelni qaytadan ochasiz (ilgari yig'ilgach qayta ochib bo'lmasdi — tuzatildi).",
-  "url": "https://lifeplanneruz.vercel.app/downloads/Life-Planner-1.0.33-Apple-Silicon.pkg",
+  "url": "https://lifeplanneruz.vercel.app/downloads/Life-Planner-1.0.34-Apple-Silicon.pkg",
   "publishedAt": "2026-12-17",
-  "size": 100854387,
-  "sha256": "7b8b3db58ff55ececb28c113b147f5ba2c5254d153a5a678ef883d66a36898de",
+  "size": 100854525,
+  "sha256": "908275b82edca410f70589f43bb4e7e5f3dca5cffe360bf2ec246af354e88dba",
   "required": false
 }
