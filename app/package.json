@@ -1,7 +1,7 @@
 {
   "name": "life-planner",
   "productName": "Life Planner",
-  "version": "1.0.40",
+  "version": "1.0.41",
   "description": "Shaxsiy hayot va ish rejalashtirgichi",
   "main": "src/main.cjs",
   "author": "Abdulloh Gafurov",
