@@ -1348,8 +1348,10 @@ function remCfg(data) {
     meetings: r.meetings !== false,
     report: r.report !== false,
     blocks: r.blocks === true,
+    midday: r.midday !== false,
     morningTime: validHM(r.morningTime) || '08:00',
-    eveningTime: validHM(r.eveningTime) || '21:00'
+    eveningTime: validHM(r.eveningTime) || '21:00',
+    middayTime: validHM(r.middayTime) || '14:00'
   };
 }
 
@@ -1512,6 +1514,16 @@ export async function runReminders({ db, tg, ai, at = new Date(), tz = 'Asia/Tas
           const openT = (Array.isArray(data.tasks) ? data.tasks : []).filter((x) => occursOn(x, t.date) && !doneOn(x, t.date));
           await tg.sendMessage(bot.bot_token, bot.chat_id, msg, kb(taskButtonRows(openT))); sent++;
         }
+      }
+      if (cfg.midday && !did('midday') && t.min >= hmToMin(cfg.middayTime) && t.min < hmToMin(cfg.eveningTime)) {
+        // Kunduzgi check-in: "shu vaqtgacha nima qildingiz?" — javob add_log/aqlli yo'naltirishga tushadi.
+        mark('midday'); dirty = true;
+        const openT = (Array.isArray(data.tasks) ? data.tasks : []).filter((x) => occursOn(x, t.date) && !doneOn(x, t.date));
+        const doneCnt = (Array.isArray(data.logs) ? data.logs : []).filter((l) => l && l.date === t.date).length;
+        let msg = '👋 Shu vaqtgacha nima ulgurdingiz?\nQilgan ishlaringizni shu yerga yozib yuboring — o‘zim to‘g‘ri bo‘limga joylayman.';
+        if (doneCnt) msg += `\n\n📒 Bugun ${doneCnt} ta yozuvingiz bor.`;
+        if (openT.length) msg += `\n⏳ Ochiq vazifa: ${openT.length} ta.`;
+        await tg.sendMessage(bot.bot_token, bot.chat_id, msg, openT.length ? kb(taskButtonRows(openT)) : undefined); sent++;
       }
       if (cfg.evening && !did('evening') && t.min >= hmToMin(cfg.eveningTime)) {
         let msg = buildEvening(data, t.date, cfg) || '';
