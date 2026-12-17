@@ -257,7 +257,7 @@ test('webhook: AI xatosi foydalanuvchiga ko‘rsatiladi', async () => {
   assert.match(tg.calls.sendMessage.at(-1).text, /AI xatosi/);
 });
 
-test('webhook: AI odatni log_habit bilan belgilaydi', async () => {
+test('webhook: MAVJUD "odat" aniq aytilsa log_habit bilan belgilanadi', async () => {
   const db = await freshDb();
   const token = await newUser(db);
   const bot = await connectAndGetBot(db, token);
@@ -269,16 +269,80 @@ test('webhook: AI odatni log_habit bilan belgilaydi', async () => {
   await db.saveData(uid, JSON.stringify(blank));
   const freshBot = await db.getBotByUser(uid);
 
+  // Foydalanuvchi aniq "odatimni" deganda — mavjud odat belgilanadi.
   const ai = fakeAi({ ok: true, text: JSON.stringify({ actions: [{ type: 'log_habit', name: 'erta turish' }], reply: 'Zo‘r!' }) });
   const tg = fakeTg();
-  await telegramBotWebhook({ db, headerSecret: freshBot.secret, tg, ai, body: { message: { chat: { id: 111 }, text: 'erta turdim' } } });
+  await telegramBotWebhook({ db, headerSecret: freshBot.secret, tg, ai, body: { message: { chat: { id: 111 }, text: 'erta turish odatimni bajardim' } } });
   const data = JSON.parse((await db.getData(uid)).data);
   const h = data.habits[0];
-  // Webhook Asia/Tashkent kunini ishlatadi; sinov UTC'da ishlaganda Core.day()
-  // bilan tungi yarimda mos kelmasligi mumkin — shuning uchun qaysidir kunga
-  // belgilangani tekshiramiz (sana emas, amalning o'zi muhim).
   const logged = Object.values(h.logs || {}).reduce((a, v) => a + (v || 0), 0);
   assert.ok(logged >= 1, 'odat belgilandi');
+  assert.doesNotThrow(() => Core.validate(data));
+});
+
+test('routing: "turdim" wake hodisasi MAVJUD odatni belgilamaydi (Kunlik yozuvga)', async () => {
+  const db = await freshDb();
+  const token = await newUser(db);
+  const bot = await connectAndGetBot(db, token);
+  await telegramSetAi({ db, token, secret: SECRET, body: { apiKey: 'sk-ant-abc1234567' } });
+  const uid = await uidOf(token);
+  // Fantom "erta turish" odati bor bo‘lsa ham — "turdim" uni belgilamasin.
+  const blank = Core.blank(); blank.settings.onboarded = true;
+  blank.habits.push({ id: Core.uid(), title: 'Erta turish', category: 'health', target: 1, logs: {}, start: Core.day(), weekdays: [0, 1, 2, 3, 4, 5, 6] });
+  await db.saveData(uid, JSON.stringify(blank));
+  const freshBot = await db.getBotByUser(uid);
+  // AI noto‘g‘ri log_habit tanlasa ham — odat BELGILANMAYDI, Kunlik yozuvga ketadi.
+  const ai = fakeAi({ ok: true, text: JSON.stringify({ actions: [{ type: 'log_habit', name: 'erta turish' }], reply: 'Barakalla!' }) });
+  const tg = fakeTg();
+  await telegramBotWebhook({ db, headerSecret: freshBot.secret, tg, ai, body: { message: { chat: { id: 111 }, text: 'soat 8 da turdim' } } });
+  const data = JSON.parse((await db.getData(uid)).data);
+  const logged = Object.values(data.habits[0].logs || {}).reduce((a, v) => a + (v || 0), 0);
+  assert.equal(logged, 0, 'odat belgilanmaydi');
+  assert.equal(data.logs.length, 1, 'Kunlik yozuvga qo‘shildi');
+  assert.doesNotThrow(() => Core.validate(data));
+});
+
+test('routing: set_wake + noto‘g‘ri log_habit birga kelsa — faqat set_wake (dublikat olib tashlanadi)', async () => {
+  const db = await freshDb();
+  const token = await newUser(db);
+  const bot = await connectAndGetBot(db, token);
+  await telegramSetAi({ db, token, secret: SECRET, body: { apiKey: 'sk-ant-abc1234567' } });
+  const uid = await uidOf(token);
+  const blank = Core.blank(); blank.settings.onboarded = true;
+  blank.habits.push({ id: Core.uid(), title: 'Erta turish', category: 'health', target: 1, logs: {}, start: Core.day(), weekdays: [0, 1, 2, 3, 4, 5, 6] });
+  await db.saveData(uid, JSON.stringify(blank));
+  const freshBot = await db.getBotByUser(uid);
+  // Skrinshotdagi holat: set_wake 08:00 + log_habit "erta turish" birga.
+  const ai = fakeAi({ ok: true, text: JSON.stringify({ actions: [{ type: 'set_wake', time: '08:00' }, { type: 'log_habit', name: 'erta turish' }], reply: 'Xayrli tong!' }) });
+  const tg = fakeTg();
+  await telegramBotWebhook({ db, headerSecret: freshBot.secret, tg, ai, body: { message: { chat: { id: 111 }, text: 'soat sakkizda turdim' } } });
+  const data = JSON.parse((await db.getData(uid)).data);
+  const today = Object.keys(data.daily)[0];
+  assert.equal(data.daily[today].wake, '08:00', 'uyg‘onish vaqti yozildi');
+  const logged = Object.values(data.habits[0].logs || {}).reduce((a, v) => a + (v || 0), 0);
+  assert.equal(logged, 0, 'odat belgilanmaydi (dublikat)');
+  assert.equal(data.logs.length, 0, 'Kunlik yozuvga ham tushmaydi');
+  assert.doesNotThrow(() => Core.validate(data));
+});
+
+test('routing: "yugurdim" + noto‘g‘ri log_habit → faqat Sport (odat emas)', async () => {
+  const db = await freshDb();
+  const token = await newUser(db);
+  const bot = await connectAndGetBot(db, token);
+  await telegramSetAi({ db, token, secret: SECRET, body: { apiKey: 'sk-ant-abc1234567' } });
+  const uid = await uidOf(token);
+  const blank = Core.blank(); blank.settings.onboarded = true;
+  blank.habits.push({ id: Core.uid(), title: 'Sport', category: 'health', target: 1, logs: {}, start: Core.day(), weekdays: [0, 1, 2, 3, 4, 5, 6] });
+  await db.saveData(uid, JSON.stringify(blank));
+  const freshBot = await db.getBotByUser(uid);
+  const ai = fakeAi({ ok: true, text: JSON.stringify({ actions: [{ type: 'add_workout', title: 'Yugurish', duration: 30, kind: 'Yugurish' }, { type: 'log_habit', name: 'sport' }], reply: 'Zo‘r!' }) });
+  const tg = fakeTg();
+  await telegramBotWebhook({ db, headerSecret: freshBot.secret, tg, ai, body: { message: { chat: { id: 111 }, text: '30 minut yugurdim' } } });
+  const data = JSON.parse((await db.getData(uid)).data);
+  assert.equal(data.workouts.length, 1, 'Sport bo‘limiga yozildi');
+  const logged = Object.values(data.habits[0].logs || {}).reduce((a, v) => a + (v || 0), 0);
+  assert.equal(logged, 0, 'odat belgilanmaydi');
+  assert.equal(data.logs.length, 0);
   assert.doesNotThrow(() => Core.validate(data));
 });
 
