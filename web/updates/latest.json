@@ -1,11 +1,11 @@
 {
-  "version": "1.0.32",
+  "version": "1.0.33",
   "release": "1.0.33",
   "notes": "AI yordamchi endi o'ngda doimiy biriktirilgan yon panel sifatida turadi — har bo'limda ochiq, istalgan paytda suhbat qurasiz. Kerak bo'lsa yig'ib qo'yish mumkin.",
   "releaseNotes": "1.0.33 — AI yordamchi doimiy yon panelga biriktirildi:\n• AI yordamchi o'ng tomonda doimiy ochiq turadi (ilgari pastdagi ✦ tugma bilan ochilardi) — har bo'limda ko'rinadi, savol berish, ovoz, matn va amal bajarish hammasi avvalgidek.\n• Kerak bo'lsa boshdagi tugma bilan yig'ib qo'yiladi va ✦ tugmasi bilan qaytadan ochiladi.\n• Tor ekranlarda avtomatik yig'iladi, kontentni to'smaydi.",
-  "url": "https://lifeplanneruz.vercel.app/downloads/Life-Planner-1.0.32-Apple-Silicon.pkg",
+  "url": "https://lifeplanneruz.vercel.app/downloads/Life-Planner-1.0.33-Apple-Silicon.pkg",
   "publishedAt": "2026-12-17",
-  "size": 100854493,
-  "sha256": "693a020e46258da3d00cc2d54659f084271d2e936b829753f96cf921de246fdc",
+  "size": 100854387,
+  "sha256": "7b8b3db58ff55ececb28c113b147f5ba2c5254d153a5a678ef883d66a36898de",
   "required": false
 }
