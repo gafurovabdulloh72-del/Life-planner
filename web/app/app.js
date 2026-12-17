@@ -1,5 +1,5 @@
 'use strict';
-const APP_VER='1.0.28';
+const APP_VER='1.0.29';
 const TG_AI_DEFAULTS={claude:'claude-haiku-5-5',openai:'gpt-4o-mini',gemini:'gemini-2.5-flash'};
 const TG_AI_LABELS={claude:'Claude (Anthropic)',openai:'OpenAI (ChatGPT)',gemini:'Gemini (Google)'};
 const TG_AI_KEYHINT={claude:'sk-ant-… · console.anthropic.com',openai:'sk-… · platform.openai.com',gemini:'AIza… · aistudio.google.com'};
@@ -309,7 +309,22 @@ if(window.desktop?.onExternalChange)window.desktop.onExternalChange(()=>reloadFr
 
 /* --- Yangilanish ogohlantirishi ---
    Tarmoqni asosiy jarayon kuzatadi; bu yer faqat xabarni ko'rsatadi. */
-let updateInfo=null,updatePhase=null,updCountdownTimer=null;
+let updateInfo=null,updatePhase=null,updCountdownTimer=null,_dlMeter={t:0,r:0,bps:0};
+function updResetMeter(received){_dlMeter={t:Date.now(),r:+received||0,bps:0}}
+function updMB(b){b=+b||0;return (b/1048576).toFixed(b>=10485760?0:1)}
+function updMeta(received,total){
+ received=+received||0;total=+total||0;const now=Date.now();
+ if(received>0&&_dlMeter.t&&received>=_dlMeter.r){const dt=(now-_dlMeter.t)/1000;if(dt>=0.5){const inst=(received-_dlMeter.r)/dt;_dlMeter={t:now,r:received,bps:_dlMeter.bps>0?_dlMeter.bps*0.65+inst*0.35:inst}}}
+ else if(received<_dlMeter.r){_dlMeter={t:now,r:received,bps:0}}
+ const bps=_dlMeter.bps,parts=[];
+ if(total>0)parts.push(`${updMB(received)} / ${updMB(total)} MB`);
+ else if(received>0)parts.push(`${updMB(received)} MB`);
+ if(bps>0){
+  parts.push(`${(bps/1048576).toFixed(bps>=10485760?0:1)} MB/s`);
+  if(total>0&&received<total){const rem=(total-received)/bps;parts.push(rem>=90?`~${Math.ceil(rem/60)} daqiqa qoldi`:`~${Math.max(1,Math.ceil(rem))} soniya qoldi`)}
+ }
+ return parts.join(' · ');
+}
 function ensureUpdCountdown(){if(updCountdownTimer)return;updCountdownTimer=setInterval(()=>{const ph=updatePhase;if(ph&&ph.phase==='ready'&&ph.autoInstallAt)paintUpdateBar();else stopUpdCountdown()},1000)}
 function stopUpdCountdown(){if(updCountdownTimer){clearInterval(updCountdownTimer);updCountdownTimer=null}}
 function showUpdate(info){
@@ -339,6 +354,7 @@ function paintUpdateBar(){
    const pct=Math.max(0,Math.min(100,Math.round((ph.progress||0)*100)));
    const span=host.querySelector('.update-prog span');if(span)span.style.width=pct+'%';
    const pc=host.querySelector('.update-pct');if(pc)pc.textContent=pct+'%';
+   const mt=host.querySelector('.update-meta');if(mt){const m=updMeta(ph.received,ph.total);mt.textContent=m?'· '+m:''}
    return;
   }
   if(self&&ph.phase==='ready'&&ph.autoInstallAt){
@@ -356,9 +372,11 @@ function paintUpdateBar(){
   line=i.notes?esc(String(i.notes).slice(0,160)):('Hozirgi versiya: '+esc(i.currentVersion||''));
  }else if(ph.phase==='downloading'){
   stopUpdCountdown();
+  updResetMeter(ph.received);
   const pct=Math.max(0,Math.min(100,Math.round((ph.progress||0)*100)));
+  const meta=updMeta(ph.received,ph.total);
   right=btn('Yuklab olinmoqda…','update-busy','','primary small','disabled');
-  line='Yangilanish fon rejimida yuklab olinmoqda. <span class="update-pct">'+pct+'%</span>';
+  line='Yangilanish fon rejimida yuklab olinmoqda. <span class="update-pct">'+pct+'%</span> <span class="update-meta">'+(meta?'· '+meta:'')+'</span>';
   prog=`<div class="update-prog"><span style="width:${pct}%"></span></div>`;
  }else if(ph.phase==='ready'){
   if(ph.autoInstallAt){
