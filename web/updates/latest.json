@@ -1,11 +1,11 @@
 {
-  "version": "1.0.38",
+  "version": "1.0.40",
   "release": "1.0.40",
   "notes": "Davriy “nima qildingiz?” eslatma: ilova ochiq bo'lsa vaqti-vaqti bilan so'raydi, Telegramda kunduzgi check-in. Ikkalasi sozlamadan boshqariladi.",
   "releaseNotes": "1.0.40 — Davriy eslatma:\n• Ilova ochiq bo'lsa, har ~3 soatda bir marta kichik “nima ulgurdingiz?” so'rovi chiqadi — darhol Kunlik yozuvga qo'shasiz (yopib ham qo'yish mumkin).\n• Telegram: kunduzgi (14:00) check-in — “nima qildingiz?” deb so'raydi, javobingizni to'g'ri bo'limga joylaydi.\n• Ikkalasini ham Telegram bot sozlamasidan yoqib/o'chirasiz; vaqtlarni o'zgartirasiz.",
-  "url": "https://lifeplanneruz.vercel.app/downloads/Life-Planner-1.0.38-Apple-Silicon.pkg",
+  "url": "https://lifeplanneruz.vercel.app/downloads/Life-Planner-1.0.40-Apple-Silicon.pkg",
   "publishedAt": "2026-12-17",
-  "size": 100851381,
-  "sha256": "d1cf2a71af5bd2b663b6313de4b9f5c5a1484ee455945eb0422b4288b738e54b",
+  "size": 100849951,
+  "sha256": "ead6ed082c3812257a7dc7fccfca1405b6cc58ee6f15902a567ee10ff7f9d7af",
   "required": false
 }
