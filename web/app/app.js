@@ -1,5 +1,5 @@
 'use strict';
-const APP_VER='1.0.30';
+const APP_VER='1.0.31';
 const TG_AI_DEFAULTS={claude:'claude-haiku-5-5',openai:'gpt-4o-mini',gemini:'gemini-2.5-flash'};
 const TG_AI_LABELS={claude:'Claude (Anthropic)',openai:'OpenAI (ChatGPT)',gemini:'Gemini (Google)'};
 const TG_AI_KEYHINT={claude:'sk-ant-… · console.anthropic.com',openai:'sk-… · platform.openai.com',gemini:'AIza… · aistudio.google.com'};
@@ -42,17 +42,16 @@ function empty(title,desc,ico='grid',action='',label='Qo‘shish'){return `<div 
 function panelHead(title,action='',label='Barchasi',ico='arrow'){return `<div class="panel-head"><h2>${title}</h2>${action?`<button class="section-link" data-action="${action}">${label}${icon(ico)}</button>`:''}</div>`}
 function head(title,sub,actions='',label='LIFE PLANNER'){return `<div class="page-head"><div><div class="label">${label}</div><h1>${title}</h1><p>${sub}</p></div><div class="head-actions">${actions}</div></div>`}
 /* ===== Har bo'limga AI maslahat paneli ===== */
-let adviceIdx={},adviceClosed={},adviceAi={},adviceBusy='';
+let adviceIdx={},adviceAi={},adviceBusy='';
 function advicePanel(section){
  const tips=(C.sectionTips&&C.sectionTips[section])||[];
  if(!tips.length)return '';
  const title=pageInfo[section]?.title||'';
- if(adviceClosed[section])return `<button class="advice-reopen" data-action="advice-open" data-sec="${section}">${icon('star')}AI maslahat</button>`;
  const idx=((adviceIdx[section]||0)%tips.length+tips.length)%tips.length;
  const ai=adviceAi[section],busy=adviceBusy===section;
  const asstReady=!!(window.desktop&&window.desktop.assistant);
  const dis=busy?' disabled':'';
- return `<div class="panel advice-panel"><div class="advice-head"><div class="advice-badge">${icon('star')}</div><div class="grow"><strong>${esc(title)} — AI maslahat</strong><p class="muted small">${busy?'Shaxsiy maslahat tayyorlanmoqda…':'Shu bo‘lim uchun foydali tavsiya'}</p></div>${ib('close','advice-close','Yopish',`data-sec="${section}"`)}</div><div class="advice-body">${ai?`<div class="advice-ai">${esc(ai).replace(/\n/g,'<br>')}</div>`:`<p class="advice-tip">${esc(tips[idx])}</p>`}</div><div class="advice-actions">${btn('Boshqa maslahat','advice-next','refresh','small',`data-sec="${section}"${dis}`)}${btn(ai?'Yangilash':'AI dan so‘rash','advice-ai','star','small primary',`data-sec="${section}"${dis}`)}${!asstReady&&!ai?'<span class="muted small">AI kaliti ulansa shaxsiy maslahat beradi</span>':''}</div></div>`;
+ return `<div class="panel advice-panel"><div class="advice-head"><div class="advice-badge">${icon('star')}</div><div class="grow"><strong>${esc(title)} — AI maslahat</strong><p class="muted small">${busy?'Shaxsiy maslahat tayyorlanmoqda…':asstReady?'Shu bo‘limga oid professional, shaxsiy tavsiya':'Shu bo‘lim uchun foydali tavsiya'}</p></div></div><div class="advice-body">${ai?`<div class="advice-ai">${esc(ai).replace(/\n/g,'<br>')}</div>`:`<p class="advice-tip">${esc(tips[idx])}</p>`}</div><div class="advice-actions">${btn('Boshqa maslahat','advice-next','refresh','small',`data-sec="${section}"${dis}`)}${btn(ai?'Yangilash':'AI dan so‘rash','advice-ai','star','small primary',`data-sec="${section}"${dis}`)}${!asstReady&&!ai?'<span class="muted small">Professional, cheksiz maslahat uchun AI kalitini ulang (Profil → Telegram bot)</span>':''}</div></div>`;
 }
 async function sectionAdvice(section){
  const asst=window.desktop&&window.desktop.assistant;
@@ -206,8 +205,6 @@ case'task-toggle':{const t=db.tasks.find(t=>t.id===id);if(!t)break;const d=el.da
 case'task-filter':taskFilter=value;render();break;case'book-filter':bookFilter=value;render();break;case'project-filter':projectFilter=value;render();break;case'overdue':taskFilter='overdue';setPage('tasks');break;case'finance-cat':financeCat=value;render();break;case'goal-filter':goalFilter=value;render();break;case'note-tag':noteTag=value;render();break;case'cal-filter':calFilter=value;render();break;
 case'budget-settings':budgetSettings();break;case'finance-review':financeReview();break;case'journal-ai':journalDraft();break;
 case'advice-next':{const s=el.dataset.sec;adviceAi[s]='';adviceIdx[s]=(adviceIdx[s]||0)+1;render();break}
-case'advice-close':adviceClosed[el.dataset.sec]=true;render();break;
-case'advice-open':adviceClosed[el.dataset.sec]=false;render();break;
 case'advice-ai':sectionAdvice(el.dataset.sec);break;
 case'savings-contribute':savingsContribute(id);break;
 case'debt-toggle':{const d=db.debts.find(x=>x.id===id);if(d){d.settled=!d.settled;popId=id;commit(d.settled?'Qarz yopildi.':'Qayta ochildi.')}break}

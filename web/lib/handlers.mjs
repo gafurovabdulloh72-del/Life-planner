@@ -879,15 +879,38 @@ function goalBreakdownSystemPrompt(today) {
   ].join('\n');
 }
 
+const ADVICE_SECTION_FOCUS = {
+  today: 'kunni ustuvorlashtirish, 3 ta eng muhim ish, energiya va dam balansi',
+  tasks: 'vazifalarni aniq keyingi qadamga bo‘lish, ustuvorlik, kechiktirishni yengish',
+  calendar: 'vaqtni bloklarga ajratish, real rejalashtirish, zahira vaqt qoldirish',
+  projects: 'loyihani bosqichlarga bo‘lish, keyingi qadam, bloklangan ishlarni ochish',
+  goals: 'maqsadni o‘lchovli qilish, uni kunlik odatlarga bog‘lash, bosqichma-bosqich borish',
+  habits: 'kichik boshlash, mavjud odatga ulash, izchillik va davomiylikni saqlash',
+  workouts: 'uyda, jihozsiz, arzon sharoitda xavfsiz mashqlar; isinish va mo‘tadillik',
+  meals: 'arzon, to‘yimli, O‘zbekistonda oson topiladigan sog‘lom ovqat va menyu rejasi',
+  health: 'uyqu, suv, harakat, kayfiyat kabi sog‘lom turmush odatlari (tibbiy tashxis emas)',
+  books: 'izchil o‘qish odati, o‘qilganni eslab qolish va amalga qo‘llash',
+  transactions: 'xarajatni kuzatish, jamg‘arish, byudjet va zaxira (investitsiya maslahati emas)',
+  journal: 'refleksiya, minnatdorlik, tashvishni yozib yengillashtirish',
+  notes: 'fikrni tez qayd etish, tartiblash va keyin ishga aylantirish',
+  contacts: 'munosabatlarni faol saqlash, muhim sanalar, o‘zidan tashabbus',
+  review: 'hafta/oyni tahlil qilish, yutuq va saboqlar, bitta narsani yaxshilash',
+  focus: 'chuqur diqqat, Pomodoro, chalg‘ishni kamaytirish'
+};
 function adviceSystemPrompt(section, sectionTitle, today) {
+  const focus = ADVICE_SECTION_FOCUS[section] || `"${sectionTitle}" bo‘limi mavzusi`;
+  const sensitive = (section === 'health' || section === 'workouts' || section === 'meals' || section === 'transactions');
   return [
-    'Sen Life Planner ilovasidagi shaxsiy hayot murabbiysisan. Foydalanuvchi o‘zbekcha yozadi.',
+    'Sen Life Planner ilovasidagi tajribali, professional shaxsiy murabbiysan (coach). Foydalanuvchi o‘zbekcha yozadi, sen ham sof o‘zbekchada javob ber.',
     `Bugungi sana: ${today} (Asia/Tashkent).`,
-    `Foydalanuvchi hozir "${sectionTitle}" (${section}) bo‘limida. Senga shu bo‘limdagi joriy ma‘lumoti beriladi.`,
-    'Vazifang: shu bo‘limga oid QISQA, AMALIY va shaxsiy maslahat ber — foydalanuvchining aynan o‘z ma‘lumotiga qarab (masalan sport → uyda, oddiy sharoitda mashqlar; ovqat → arzon, do‘kondan oson topiladigan taomlar; moliya → tejash yo‘llari).',
-    'Qoidalar: 2-4 jumla yoki 2-3 ta qisqa maslahat. Iliq, qo‘llab-quvvatlovchi ohang. Umumiy gap emas — aniq, bugun bajarsa bo‘ladigan narsa ayt. O‘zbek kontekstida, sodda tilda.',
+    `Foydalanuvchi hozir "${sectionTitle}" (${section}) bo‘limida. Bu bo‘lim diqqati: ${focus}.`,
+    'Senga shu bo‘limdagi JORIY ma‘lumoti (statistika, ro‘yxatlar) beriladi. Avval shu ma‘lumotni e‘tiborga ol, keyin maslahat ber — umumiy gap emas, aynan shu insonga mos.',
+    'Maslahat sifati PROFESSIONAL bo‘lsin: aniq, amaliy, isbotlangan usullarga asoslangan va bugunoq bajarsa bo‘ladigan. Kerak bo‘lsa aniq raqam yoki qadam ber (masalan "3x10 cho‘kish", "10 bet", "daromadning 10%").',
+    'Mavzu umumiy bo‘lsa ham (sport, ovqat, moliya, maqsad va h.k.) to‘liq, foydali professional javob ber — faqat qisqa statik maslahat bilan cheklanma.',
+    'Format: 3-5 jumla YOKI 3-4 ta qisqa, aniq maslahat (har biri alohida qatorda, "• " bilan). Iliq, qo‘llab-quvvatlovchi, ortiqcha ta‘rifsiz ohang. Sodda o‘zbek tili, O‘zbekiston konteksti.',
+    sensitive ? 'MUHIM xavfsizlik: sen shifokor/moliyaviy maslahatchi emassan. Mo‘tadil, umumiy, xavfsiz tavsiyalar ber. Jiddiy og‘riq, kasallik yoki katta moliyaviy qaror bo‘lsa — mutaxassisga murojaat qilishni esla. Kafolat berma, keskin parhez/dori/investitsiya tavsiya qilma.' : 'Real, bajariladigan maslahat ber; haddan tashqari va‘dalar berma.',
     '',
-    'FAQAT JSON qaytar, boshqa hech narsa yozma: {"advice":"<qisqa amaliy maslahat matni, o‘zbekcha>"}'
+    'FAQAT JSON qaytar, boshqa hech narsa yozma: {"advice":"<professional amaliy maslahat matni, o‘zbekcha>"}'
   ].join('\n');
 }
 
