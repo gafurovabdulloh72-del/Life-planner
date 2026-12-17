@@ -100,6 +100,7 @@ for(const [d,v]of Object.entries(db.daily)){
  if(!validDate(d)||!v||typeof v!=='object'||Array.isArray(v))fail('Kunlik yozuv noto‘g‘ri.');
  for(const [n,max]of [['water',100],['sleep',24],['weight',500],['mood',5]])if(v[n]!==undefined&&!num(v[n],0,max))fail('Kunlik raqam noto‘g‘ri.');
  if(v.note!==undefined&&!str(v.note))fail('Kunlik izoh noto‘g‘ri.');
+ if(v.wake!==undefined&&v.wake!==''&&!(typeof v.wake==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(v.wake)))fail('Uyg‘onish vaqti noto‘g‘ri.');
  if(v.report!==undefined&&!str(v.report))fail('Kun hisoboti noto‘g‘ri.');
  if(v.weekReview!==undefined&&!str(v.weekReview))fail('Haftalik tahlil noto‘g‘ri.');
  if(v.weekReviewAt!==undefined&&!str(v.weekReviewAt,40))fail('Tahlil vaqti noto‘g‘ri.');

@@ -213,7 +213,8 @@ function blankData() {
     daily: {},
     focus: { running: false, remaining: 1500, endAt: null, duration: 25, label: '' },
     tasks: [], projects: [], goals: [], habits: [], workouts: [], meals: [],
-    books: [], transactions: [], journal: [], notes: [], contacts: [], focusSessions: []
+    books: [], transactions: [], journal: [], notes: [], contacts: [], focusSessions: [],
+    savings: [], debts: [], recurring: [], logs: []
   };
 }
 
@@ -405,10 +406,13 @@ function aiSystemPrompt(today) {
     '- {"type":"add_water","cups":<son>}  // bugungi suvga qo‘shadi',
     '- {"type":"add_log","text":"<nima qildim>","time":"HH:MM"?}  // kun davomida bajarilgan ishni Kunlik yozuvga qo‘shadi. time ixtiyoriy, standart hozirgi vaqt. Bu ASOSIY amal: foydalanuvchi "nima qilganini" aytganda shuni ishlat.',
     '- {"type":"log_habit","name":"<odat nomi>"}  // FAQAT foydalanuvchi aniq KUZATAYOTGAN (mavjud) odatni bugun bajardim desa ishlat. Yangi odat yaratma.',
-    '- {"type":"set_sleep","hours":<son>}  // bugungi uyqu soati',
-    '- {"type":"set_weight","kg":<son>}  // bugungi vazn',
-    '- {"type":"set_mood","value":<1..5>}  // bugungi kayfiyat',
-    '- {"type":"add_note","text":"<matn>"}  // qayd qo‘shadi',
+    '- {"type":"add_workout","title":"<mashg‘ulot>","duration":<daqiqa>,"kind":"Yugurish|Kuch|Yurish|Suzish|Velosiped|Cho‘zilish|Boshqa"?}  // Sport bo‘limiga mashg‘ulot. "yugurdim/sport qildim/zalga bordim/mashq qildim" shu.',
+    '- {"type":"add_meal","title":"<taom>","mealType":"Nonushta|Tushlik|Kechki ovqat|Tamaddi"?,"calories":<son>?}  // Ovqatlanish bo‘limiga. "nonushta/tushlik qildim, ... yedim" shu.',
+    '- {"type":"set_sleep","hours":<son>}  // Uyqu: necha soat uxladim ("7 soat uxladim")',
+    '- {"type":"set_wake","time":"HH:MM"}  // Uyqu: nechada turdim/uyg‘ondim ("soat 8 da turdim"→time:"08:00")',
+    '- {"type":"set_weight","kg":<son>}  // bugungi vazn ("vaznim 70 kg")',
+    '- {"type":"set_mood","value":<1..5>}  // kayfiyat (og‘ir=1, past=2, o‘rtacha=3, yaxshi=4, ajoyib=5)',
+    '- {"type":"add_note","text":"<matn>"}  // Qaydlar bo‘limiga g‘oya/eslatma',
     '- {"type":"add_expense","amount":<son>,"title":"<nima uchun>","category":"<turkum>"}  // xarajat (pul chiqimi)',
     '- {"type":"add_income","amount":<son>,"title":"<manba>","category":"<turkum>"}  // daromad (pul kirimi)',
     '',
@@ -417,12 +421,18 @@ function aiSystemPrompt(today) {
     '',
     'Qoidalar: foydalanuvchi aytgan ishni BAJAR — hech qachon "topilmadi" yoki xato berma.',
     '"ertaga" = bugundan keyingi kun. "ovqat/mahsulot/taksi/benzin sotib oldim, pul berdim, xarajat" = add_expense; "maosh oldim, daromad, pul keldi" = add_income.',
-    'MUHIM — har doim foydali harakat qil, xato tashlama:',
-    '• Foydalanuvchi kun davomida NIMA QILGANINI aytsa ("soat 8 da turdim", "sport qildim", "kitob o‘qidim", "uchrashuvga bordim", "tushlik qildim") = add_log. Vaqt aytilsa time ga yoz (masalan "soat 8 da"→time:"08:00"), aytilmasa time ni qoldir (o‘zi hozirgi vaqtni qo‘yadi). Bu yozuvni ODATga aylantirma, yangi odat ham yaratma.',
-    '• log_habit ni FAQAT foydalanuvchi mavjud, o‘zi kuzatayotgan odatini nazarda tutsa yoki "odatimni belgila" desa ishlat. Shubha bo‘lsa add_log tanla.',
-    '• "X ni qildim / bajardim" aniq bir VAZIFAga tegishli bo‘lsa = complete_task (title:"X"). Umumiy ish bo‘lsa = add_log.',
-    '• "X qo‘sh / eslat / qilishim kerak" (kelajakdagi reja) = add_task.',
-    '• Agar xabar juda noaniq bo‘lsa (nima demoqchiligi umuman tushunarsiz) — actions bo‘sh qoldir va reply da bitta qisqa savol ber (masalan: "Nimani qo‘shay?"). Lekin ozgina ma‘no bo‘lsa ham amal qilishga harakat qil.',
+    'ENG MUHIM — foydalanuvchi aytgan narsani ANIQLAB, TO‘G‘RI bo‘limga yoz. Mayda gaplarni ham to‘g‘ri joyla:',
+    '• UYQU/UYG‘ONISH: "soat 8 da turdim / 8 da uyg‘ondim / ertalab turdim" = set_wake (time). "7 soat uxladim / kech yotdim" = set_sleep (hours). Bu ODAT EMAS — set_wake/set_sleep ishlat.',
+    '• SPORT: "yugurdim / 30 minut yugurdim / sport qildim / zalga bordim / mashq qildim / cho‘zildim" = add_workout (duration aytilsa yoz, aytilmasa 30). kind ni mosla (yugurish→Yugurish, zal→Kuch).',
+    '• OVQAT: "nonushta/tushlik/kechki ovqat qildim, ... yedim" = add_meal (mealType mosla).',
+    '• MOLIYA: "... sotib oldim / pul berdim / xarajat / taksi / benzin" = add_expense; "maosh oldim / daromad / pul keldi" = add_income.',
+    '• VAZN: "vaznim X kg" = set_weight. KAYFIYAT: "charchadim/zo‘r/yaxshiman/tushkun" = set_mood.',
+    '• VAZIFA: "X qildim/bajardim" aniq bir vazifa bo‘lsa = complete_task; "X qilishim kerak/eslat/qo‘sh" (kelajak) = add_task.',
+    '• ODAT: log_habit ni FAQAT foydalanuvchi o‘zi kuzatayotgan mavjud odatini belgilaganda ishlat. Yangi odat yaratma.',
+    '• QAYD: saqlab qo‘yish kerak bo‘lgan g‘oya/fikr = add_note.',
+    '• FAQAT yuqoridagilarning birortasiga ANIQ tushmaydigan umumiy ish ("uchrashuvga bordim", "uyni yig‘ishtirdim") = add_log (Kunlik yozuv), time bilan.',
+    '• Bitta xabarda bir nechta narsa bo‘lsa (masalan "8 da turdim va yugurdim") — har biriga alohida amal qo‘sh.',
+    '• Xabar umuman tushunarsiz bo‘lsagina actions bo‘sh qoldir va qisqa savol ber. Aks holda har doim foydali amal qil, "topilmadi" dema.',
     'MUHIM: reply har doim tirik, tabiiy, do‘stona o‘zbekcha gap bo‘lsin — shablon yoki buyruqlar ro‘yxati EMAS. Foydalanuvchining gapiga odamdek javob ber.'
   ].join('\n');
 }
@@ -496,6 +506,27 @@ function applyAiActions(data, actions, today) {
       const v = clampNum(a.value, 0, 5);
       if (v == null) continue;
       d.mood = v; changed = true; done.push('🙂 Kayfiyat: ' + v + '/5');
+    } else if (type === 'set_wake') {
+      const w = String(a.time || '').trim();
+      if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(w)) continue;
+      const d = ensureDaily(data, today);
+      d.wake = w; changed = true; done.push('🌅 Uyg‘onish vaqti: ' + w);
+    } else if (type === 'add_workout') {
+      const title = String(a.title || 'Mashg‘ulot').trim().slice(0, 500) || 'Mashg‘ulot';
+      const duration = clampNum(a.duration, 1, 1440) || 30;
+      const kind = String(a.kind || 'Boshqa').trim().slice(0, 50) || 'Boshqa';
+      if (!Array.isArray(data.workouts)) data.workouts = [];
+      data.workouts.push({ id: crypto.randomUUID(), title, date: today, time: nowInTz('Asia/Tashkent').hm, kind, duration, done: true });
+      changed = true; done.push('🏋️ Sport: ' + title + ' (' + duration + ' daq)');
+    } else if (type === 'add_meal') {
+      const title = String(a.title || 'Taom').trim().slice(0, 500) || 'Taom';
+      const mealType = String(a.mealType || 'Tushlik').trim().slice(0, 50) || 'Tushlik';
+      const meal = { id: crypto.randomUUID(), title, date: today, time: nowInTz('Asia/Tashkent').hm, mealType, eaten: true };
+      const cal = clampNum(a.calories, 0, 100000); if (cal) meal.calories = cal;
+      const pr = clampNum(a.protein, 0, 100000); if (pr) meal.protein = pr;
+      if (!Array.isArray(data.meals)) data.meals = [];
+      data.meals.push(meal);
+      changed = true; done.push('🍽️ Ovqat: ' + title);
     } else if (type === 'add_note') {
       const text = String(a.text || '').trim().slice(0, 2000);
       if (!text) continue;
@@ -607,7 +638,7 @@ export async function telegramSetAi({ db, token, secret, body }) {
 /** Suzuvchi yordamchi qo'llay oladigan amal turlari (ilova tomonda bajariladi). */
 export const ASSISTANT_ACTION_TYPES = [
   'add_task', 'complete_task', 'add_expense', 'add_income', 'add_note', 'add_log', 'log_habit',
-  'set_water', 'add_water', 'set_sleep', 'set_weight', 'set_mood',
+  'set_water', 'add_water', 'set_sleep', 'set_wake', 'set_weight', 'set_mood',
   'add_workout', 'add_meal', 'add_goal', 'add_book', 'add_project', 'add_contact', 'start_focus'
 ];
 
@@ -659,7 +690,7 @@ function assistantSystemPrompt(section, sectionTitle, today) {
     '- {"type":"add_log","text":"<kun davomida qilgan ish>","time":"HH:MM"?}  // Kunlik yozuvga qo‘shadi. Foydalanuvchi "nima qilganini" aytganda shuni ishlat ("sport qildim", "soat 8 da turdim"). Odat yaratma.',
     '- {"type":"log_habit","name":"<odat nomi>"}  // FAQAT mavjud, kuzatilayotgan odat uchun. Shubha bo‘lsa add_log tanla.',
     '- {"type":"set_water","cups":<son>} yoki {"type":"add_water","cups":<son>}',
-    '- {"type":"set_sleep","hours":<son>} | {"type":"set_weight","kg":<son>} | {"type":"set_mood","value":<1..5>}',
+    '- {"type":"set_sleep","hours":<son>} | {"type":"set_wake","time":"HH:MM"} | {"type":"set_weight","kg":<son>} | {"type":"set_mood","value":<1..5>}',
     '- {"type":"add_workout","title":"...","duration":<daqiqa>,"kind":"..."?}',
     '- {"type":"add_meal","title":"...","calories":<son>?,"protein":<son>?,"mealType":"..."?}',
     '- {"type":"add_goal","title":"...","target":<son>?,"unit":"..."?}',
@@ -669,6 +700,7 @@ function assistantSystemPrompt(section, sectionTitle, today) {
     '- {"type":"start_focus","minutes":<son>?,"label":"..."?}',
     '',
     'Pul: "170.000 so‘m"=170000, "15 ming"=15000, "2 mln"=2000000. amount — butun son (so‘m).',
+    'BAJARILGAN ISHNI TO‘G‘RI BO‘LIMGA YOZ: "8 da turdim/uyg‘ondim"=set_wake; "7 soat uxladim"=set_sleep; "yugurdim/sport/zal"=add_workout; "ovqat yedim/nonushta"=add_meal; "xarajat/sotib oldim"=add_expense; "vaznim X"=set_weight; "kayfiyatim ..."=set_mood. log_habit faqat mavjud odat uchun. Hech qayerga aniq tushmasa — add_note yoki qisqa javob.',
     'Misol: Sport bo‘limida "yugurishni boshlamoqchiman" desa — qisqa reja ber va add_workout taklif qil; Moliya bo‘limida berilgan xarajatlarni tahlil qil.'
   ].join('\n');
 }
