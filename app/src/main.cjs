@@ -452,9 +452,9 @@ app.whenReady().then(() => {
       let lastEmit = 0;
       const r = await updater.download(feed, dest, {
         signal: dlAbort.signal,
-        onProgress: (p) => {
+        onProgress: (p, received, total) => {
           const now = Date.now();
-          if (now - lastEmit > 300 || p >= 1) { lastEmit = now; setPhase('downloading', { version: feed.version, progress: p }); }
+          if (now - lastEmit > 300 || p >= 1) { lastEmit = now; setPhase('downloading', { version: feed.version, progress: p, received: received || 0, total: total || 0 }); }
         }
       });
       downloaded = { version: feed.version, path: r.path };
