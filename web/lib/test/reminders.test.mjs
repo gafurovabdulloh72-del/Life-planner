@@ -94,6 +94,32 @@ test('kechqurun: bajarilmagan odat + AI hisobot', async () => {
   assert.match(txt, /Zo‘r kun bo‘ldi!/); // AI hisobot
 });
 
+test('kunduzgi check-in: 14:00 da "nima ulgurdingiz?" turtadi, standart ON', async () => {
+  const { db } = await setup();
+  const tg = fakeTg();
+  const r = await runReminders({ db, tg, ai: null, at: new Date('2026-06-15T14:30:00Z'), tz: 'UTC' });
+  assert.ok(r.sent >= 1);
+  assert.ok(tg.sent.some(m => /nima ulgurdingiz/i.test(m.text)), 'kunduzgi check-in yuborildi');
+});
+
+test('kunduzgi check-in o‘chirilsa yuborilmaydi', async () => {
+  const { db } = await setup((d) => { d.settings.reminders = { enabled: true, midday: false }; });
+  const tg = fakeTg();
+  await runReminders({ db, tg, ai: null, at: new Date('2026-06-15T14:30:00Z'), tz: 'UTC' });
+  assert.equal(tg.sent.filter(m => /nima ulgurdingiz/i.test(m.text)).length, 0);
+});
+
+test('kunduzgi check-in takror yubormaydi', async () => {
+  const { db } = await setup();
+  const tg = fakeTg();
+  await runReminders({ db, tg, ai: null, at: new Date('2026-06-15T14:05:00Z'), tz: 'UTC' });
+  const before = tg.sent.filter(m => /nima ulgurdingiz/i.test(m.text)).length;
+  await runReminders({ db, tg, ai: null, at: new Date('2026-06-15T15:00:00Z'), tz: 'UTC' });
+  const after = tg.sent.filter(m => /nima ulgurdingiz/i.test(m.text)).length;
+  assert.equal(before, 1);
+  assert.equal(after, 1, 'ikkinchi chaqiruvda qayta yubormaydi');
+});
+
 test('kechqurun AI kalitsiz: shablon hisobot', async () => {
   const { db, user } = await setup();
   await db.setReminderState(user.id, { date: TODAY, sent: ['morning'] });

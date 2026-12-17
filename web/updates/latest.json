@@ -1,8 +1,8 @@
 {
   "version": "1.0.38",
-  "release": "1.0.38",
-  "notes": "Bot va AI endi aytilgan narsani TO'G'RI bo'limga joylaydi: \"8 da turdim\"→Uyqu, \"yugurdim\"→Sport, ovqat→Ovqatlanish, xarajat→Moliya. Faqat aniq bo'lmagani Kunlik yozuvga tushadi.",
-  "releaseNotes": "1.0.38 — Aqlli yo'naltirish:\n• Botga yoki AI yordamchiga gapirsangiz, u endi aytilgan ishni to'g'ri bo'limga yozadi: \"soat 8 da turdim\"→Uyqu va holat (uyg'onish vaqti), \"30 minut yugurdim/sport qildim\"→Sport, \"tushlik qildim\"→Ovqatlanish, \"taksi 20 ming\"→Moliya, vazn/kayfiyat→Uyqu va holat.\n• Faqat hech bir bo'limga aniq tushmaydigan ish \"Kunlik yozuv\"ga qo'shiladi.\n• Uyqu va holat bo'limiga \"Uyg'onish vaqti\" maydoni qo'shildi.",
+  "release": "1.0.40",
+  "notes": "Davriy “nima qildingiz?” eslatma: ilova ochiq bo'lsa vaqti-vaqti bilan so'raydi, Telegramda kunduzgi check-in. Ikkalasi sozlamadan boshqariladi.",
+  "releaseNotes": "1.0.40 — Davriy eslatma:\n• Ilova ochiq bo'lsa, har ~3 soatda bir marta kichik “nima ulgurdingiz?” so'rovi chiqadi — darhol Kunlik yozuvga qo'shasiz (yopib ham qo'yish mumkin).\n• Telegram: kunduzgi (14:00) check-in — “nima qildingiz?” deb so'raydi, javobingizni to'g'ri bo'limga joylaydi.\n• Ikkalasini ham Telegram bot sozlamasidan yoqib/o'chirasiz; vaqtlarni o'zgartirasiz.",
   "url": "https://lifeplanneruz.vercel.app/downloads/Life-Planner-1.0.38-Apple-Silicon.pkg",
   "publishedAt": "2026-12-17",
   "size": 100851381,

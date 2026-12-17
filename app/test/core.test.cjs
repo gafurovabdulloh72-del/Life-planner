@@ -83,6 +83,22 @@ test('logs (Kunlik yozuv) validatsiyasi', () => {
   assert.throws(() => Core.validate(db), /logs: sana/);
 });
 
+test('reminders: nudge/midday/middayTime/nudgeHours validatsiyasi', () => {
+  const db = Core.blank();
+  assert.equal(db.settings.reminders.nudge, true);
+  assert.equal(db.settings.reminders.midday, true);
+  assert.equal(db.settings.reminders.middayTime, '14:00');
+  assert.doesNotThrow(() => Core.validate(db));
+  db.settings.reminders.middayTime = '26:00';
+  assert.throws(() => Core.validate(db), /Eslatma vaqti/);
+  db.settings.reminders.middayTime = '14:00';
+  db.settings.reminders.nudgeHours = 0;
+  assert.throws(() => Core.validate(db), /Eslatma oralig/);
+  db.settings.reminders.nudgeHours = 3;
+  db.settings.reminders.nudge = 'yes';
+  assert.throws(() => Core.validate(db), /Eslatma sozlamasi/);
+});
+
 test('daily.wake (uyg‘onish vaqti) validatsiyasi', () => {
   const db = Core.blank();
   db.daily['2026-12-17'] = { water: 0, sleep: 7, mood: 3, weight: 0, wake: '08:00' };
