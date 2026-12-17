@@ -403,7 +403,8 @@ function aiSystemPrompt(today) {
     '- {"type":"complete_task","title":"<vazifa nomi>"}  // bugungi ochiq vazifani nomi bo‘yicha bajarildi deb belgilaydi',
     '- {"type":"set_water","cups":<son>}  // bugungi suvni aniq shu songa qo‘yadi (stakan)',
     '- {"type":"add_water","cups":<son>}  // bugungi suvga qo‘shadi',
-    '- {"type":"log_habit","name":"<odat nomi>"}  // odatni bugun bajarildi deb belgilaydi. Odat mavjud bo‘lmasa avtomatik yaratiladi — bemalol ishlat (masalan: "erta turdim"→name:"erta turish", "sport qildim"→name:"sport", "kitob o‘qidim"→name:"kitob o‘qish")',
+    '- {"type":"add_log","text":"<nima qildim>","time":"HH:MM"?}  // kun davomida bajarilgan ishni Kunlik yozuvga qo‘shadi. time ixtiyoriy, standart hozirgi vaqt. Bu ASOSIY amal: foydalanuvchi "nima qilganini" aytganda shuni ishlat.',
+    '- {"type":"log_habit","name":"<odat nomi>"}  // FAQAT foydalanuvchi aniq KUZATAYOTGAN (mavjud) odatni bugun bajardim desa ishlat. Yangi odat yaratma.',
     '- {"type":"set_sleep","hours":<son>}  // bugungi uyqu soati',
     '- {"type":"set_weight","kg":<son>}  // bugungi vazn',
     '- {"type":"set_mood","value":<1..5>}  // bugungi kayfiyat',
@@ -417,9 +418,10 @@ function aiSystemPrompt(today) {
     'Qoidalar: foydalanuvchi aytgan ishni BAJAR — hech qachon "topilmadi" yoki xato berma.',
     '"ertaga" = bugundan keyingi kun. "ovqat/mahsulot/taksi/benzin sotib oldim, pul berdim, xarajat" = add_expense; "maosh oldim, daromad, pul keldi" = add_income.',
     'MUHIM — har doim foydali harakat qil, xato tashlama:',
-    '• "soat 8 da turdim / erta turdim / uyg‘ondim" = log_habit (name:"erta turish"). "sport/mashq qildim" = log_habit (name:"sport"). "kitob o‘qidim" = log_habit (name:"kitob o‘qish"). Odat bo‘lmasa o‘zi yaratiladi.',
-    '• "X ni qildim / bajardim" va bu odatga o‘xshamasa = complete_task (title:"X"). Ochiq vazifa bo‘lmasa ham bajarilgan deb yoziladi — bemalol ishlat.',
-    '• "X qo‘sh / eslat / qilishim kerak" = add_task.',
+    '• Foydalanuvchi kun davomida NIMA QILGANINI aytsa ("soat 8 da turdim", "sport qildim", "kitob o‘qidim", "uchrashuvga bordim", "tushlik qildim") = add_log. Vaqt aytilsa time ga yoz (masalan "soat 8 da"→time:"08:00"), aytilmasa time ni qoldir (o‘zi hozirgi vaqtni qo‘yadi). Bu yozuvni ODATga aylantirma, yangi odat ham yaratma.',
+    '• log_habit ni FAQAT foydalanuvchi mavjud, o‘zi kuzatayotgan odatini nazarda tutsa yoki "odatimni belgila" desa ishlat. Shubha bo‘lsa add_log tanla.',
+    '• "X ni qildim / bajardim" aniq bir VAZIFAga tegishli bo‘lsa = complete_task (title:"X"). Umumiy ish bo‘lsa = add_log.',
+    '• "X qo‘sh / eslat / qilishim kerak" (kelajakdagi reja) = add_task.',
     '• Agar xabar juda noaniq bo‘lsa (nima demoqchiligi umuman tushunarsiz) — actions bo‘sh qoldir va reply da bitta qisqa savol ber (masalan: "Nimani qo‘shay?"). Lekin ozgina ma‘no bo‘lsa ham amal qilishga harakat qil.',
     'MUHIM: reply har doim tirik, tabiiy, do‘stona o‘zbekcha gap bo‘lsin — shablon yoki buyruqlar ro‘yxati EMAS. Foydalanuvchining gapiga odamdek javob ber.'
   ].join('\n');
@@ -456,23 +458,29 @@ function applyAiActions(data, actions, today) {
       if (cups == null) continue;
       d.water = type === 'add_water' ? clampNum((d.water || 0) + cups, 0, 100) : cups;
       changed = true; done.push('💧 Suv: ' + d.water + ' stakan');
+    } else if (type === 'add_log') {
+      const text = String(a.text || a.title || '').trim().slice(0, 500);
+      if (!text) continue;
+      const time = /^([01]\d|2[0-3]):[0-5]\d$/.test(a.time || '') ? a.time : nowInTz('Asia/Tashkent').hm;
+      if (!Array.isArray(data.logs)) data.logs = [];
+      data.logs.push({ id: crypto.randomUUID(), title: text, time, date: today });
+      changed = true; done.push('📒 Kunlik yozuv: ' + time + ' — ' + text);
     } else if (type === 'log_habit') {
       const name = String(a.name || '').trim();
       if (!name) continue;
-      let h = findHabit(data, name);
-      let created = false;
-      if (!h) {
-        // Mavjud odat yo'q — ogohlantirish o'rniga yangi odat yaratib belgilaymiz.
-        h = { id: crypto.randomUUID(), title: name.slice(0, 80), category: 'personal',
-          target: 1, unit: 'marta', start: today, weekdays: [0, 1, 2, 3, 4, 5, 6], logs: {} };
-        if (!Array.isArray(data.habits)) data.habits = [];
-        data.habits.push(h);
-        created = true;
+      const h = findHabit(data, name);
+      if (h) {
+        // Mavjud odat — bugun bajarildi deb belgilaymiz.
+        if (!h.logs || typeof h.logs !== 'object') h.logs = {};
+        h.logs[today] = clampNum((h.logs[today] || 0) + 1, 0, 100);
+        changed = true; done.push('🔥 Odat belgilandi: ' + h.title);
+      } else {
+        // Mavjud odat yo'q — YANGI ODAT YARATMAYMIZ. Buni Kunlik yozuvga qo'shamiz.
+        const time = nowInTz('Asia/Tashkent').hm;
+        if (!Array.isArray(data.logs)) data.logs = [];
+        data.logs.push({ id: crypto.randomUUID(), title: name.slice(0, 500), time, date: today });
+        changed = true; done.push('📒 Kunlik yozuv: ' + time + ' — ' + name.slice(0, 500));
       }
-      if (!h.logs || typeof h.logs !== 'object') h.logs = {};
-      h.logs[today] = clampNum((h.logs[today] || 0) + 1, 0, 100);
-      changed = true;
-      done.push((created ? '🔥 Yangi odat yaratilib belgilandi: ' : '🔥 Odat belgilandi: ') + h.title);
     } else if (type === 'set_sleep') {
       const d = ensureDaily(data, today);
       const v = clampNum(a.hours, 0, 24);
@@ -598,7 +606,7 @@ export async function telegramSetAi({ db, token, secret, body }) {
 
 /** Suzuvchi yordamchi qo'llay oladigan amal turlari (ilova tomonda bajariladi). */
 export const ASSISTANT_ACTION_TYPES = [
-  'add_task', 'complete_task', 'add_expense', 'add_income', 'add_note', 'log_habit',
+  'add_task', 'complete_task', 'add_expense', 'add_income', 'add_note', 'add_log', 'log_habit',
   'set_water', 'add_water', 'set_sleep', 'set_weight', 'set_mood',
   'add_workout', 'add_meal', 'add_goal', 'add_book', 'add_project', 'add_contact', 'start_focus'
 ];
@@ -607,6 +615,7 @@ export const ASSISTANT_ACTION_TYPES = [
 const SECTION_HINTS = {
   today: 'Bugungi reja: ochiq vazifalar, suv, odatlar. Kunni tartibga sol, ustuvorlik ber.',
   tasks: 'Vazifalar. Kunni rejalashtir, ustuvorlik va vaqt taqsimotida yordam ber.',
+  logs: 'Kunlik yozuv. Foydalanuvchi kun davomida nima qilganini yozib boradi; "nima qildim" gaplarini add_log bilan qo‘sh.',
   calendar: 'Taqvim. Kelgusi rejalar va muddatlar bo‘yicha maslahat ber.',
   focus: 'Fokus (Pomodoro). Diqqatni jamlash bo‘yicha maslahat; start_focus bilan taymerni sozla.',
   projects: 'Loyihalar. Bosqichlar, keyingi qadam va muddat bo‘yicha yordam ber.',
@@ -647,7 +656,8 @@ function assistantSystemPrompt(section, sectionTitle, today) {
     '- {"type":"add_expense","amount":<son>,"title":"...","category":"..."}',
     '- {"type":"add_income","amount":<son>,"title":"...","category":"..."}',
     '- {"type":"add_note","text":"..."}',
-    '- {"type":"log_habit","name":"<odat nomi>"}',
+    '- {"type":"add_log","text":"<kun davomida qilgan ish>","time":"HH:MM"?}  // Kunlik yozuvga qo‘shadi. Foydalanuvchi "nima qilganini" aytganda shuni ishlat ("sport qildim", "soat 8 da turdim"). Odat yaratma.',
+    '- {"type":"log_habit","name":"<odat nomi>"}  // FAQAT mavjud, kuzatilayotgan odat uchun. Shubha bo‘lsa add_log tanla.',
     '- {"type":"set_water","cups":<son>} yoki {"type":"add_water","cups":<son>}',
     '- {"type":"set_sleep","hours":<son>} | {"type":"set_weight","kg":<son>} | {"type":"set_mood","value":<1..5>}',
     '- {"type":"add_workout","title":"...","duration":<daqiqa>,"kind":"..."?}',

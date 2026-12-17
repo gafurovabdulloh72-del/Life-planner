@@ -1,8 +1,8 @@
 {
   "version": "1.0.35",
-  "release": "1.0.36",
-  "notes": "Telegram bot kuchaytirildi: ovozli xabar endi matnga aylantirilib bajariladi, xabarlarda ✅/😴 tugmalar, va bot endi xato o'rniga aytilgan ishni bajaradi.",
-  "releaseNotes": "1.0.36 — Telegram bot ancha aqlli bo'ldi:\n• Ovozli xabar: botga gapirib yuborsangiz, u avval eshitganini 🎤 matn qilib ko'rsatadi, so'ng vazifa/xarajat/odatni o'zi qo'shadi.\n• Tugmalar: ertalabki/kechki eslatma va vazifa xabarlarida \"✅ Bajardim\" va \"😴 Ertaga\" tugmalari — bir bosishda belgilanadi.\n• Endi bot xato bermaydi: \"Soat 8 da turdim\" desangiz \"odat topilmadi\" o'rniga odatni o'zi yaratib belgilaydi. Aytilgan ishni bajaradi, noaniq bo'lsa qisqa savol beradi.\n• Eslatma: tugmalar ishlashi uchun botga bir marta /start yozing (webhook yangilanadi).",
+  "release": "1.0.37",
+  "notes": "Yangi \"Kunlik yozuv\" bo'limi: kun davomida nima qilganingizni vaqt bilan yozib boring. Bot va AI endi bajarilgan ishlarni odat o'rniga shu yozuvga qo'shadi.",
+  "releaseNotes": "1.0.37 — Kunlik yozuv:\n• Yangi \"Kunlik yozuv\" bo'limi (yon menyuda): kun davomida qilgan ishlaringizni vaqt belgisi bilan ro'yxat qilib yozib boring. Kunlar bo'yicha guruhlanadi, \"Bugun\" sahifasida ham ko'rinadi.\n• Bot va AI tuzatildi: \"Soat 8 da turdim\", \"sport qildim\", \"kitob o'qidim\" kabi gaplarni endi ODAT yaratmaydi — Kunlik yozuvga qo'shadi. Odat faqat siz aniq kuzatayotgan odatni belgilaganda ishlaydi.",
   "url": "https://lifeplanneruz.vercel.app/downloads/Life-Planner-1.0.35-Apple-Silicon.pkg",
   "publishedAt": "2026-12-17",
   "size": 100854072,

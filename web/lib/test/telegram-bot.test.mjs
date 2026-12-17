@@ -292,21 +292,62 @@ test('/start: origin berilsa webhook qayta ro‘yxatdan o‘tadi (callback_query
   assert.equal(tg.calls.setWebhook[0].url, ORIGIN + '/api/telegram/webhook');
 });
 
-test('fix: mavjud bo‘lmagan odat avtomatik yaratiladi — xato bermaydi', async () => {
+test('fix: bajarilgan ish odat yaratmaydi — Kunlik yozuvga qo‘shiladi', async () => {
   const db = await freshDb();
   const token = await newUser(db);
   const bot = await connectAndGetBot(db, token);
   await telegramSetAi({ db, token, secret: SECRET, body: { apiKey: 'sk-ant-abc1234567' } });
   const freshBot = await db.getBotByUser(await uidOf(token));
+  // Model log_habit tanlasa ham, mavjud odat yo'q — Kunlik yozuvga tushadi, odat yaratilmaydi.
   const ai = fakeAi({ ok: true, text: JSON.stringify({ actions: [{ type: 'log_habit', name: 'erta turish' }], reply: 'Barakalla, erta turibsiz!' }) });
   const tg = fakeTg();
   await telegramBotWebhook({ db, headerSecret: freshBot.secret, tg, ai, body: { message: { chat: { id: 111 }, text: 'Soat 8 da turdim' } } });
   const data = JSON.parse((await db.getData(freshBot.user_id)).data);
-  assert.equal(data.habits.length, 1, 'yangi odat yaratildi');
-  const logged = Object.values(data.habits[0].logs || {}).reduce((a, v) => a + (v || 0), 0);
-  assert.ok(logged >= 1, 'odat belgilandi');
+  assert.equal(data.habits.length, 0, 'yangi odat YARATILMAYDI');
+  assert.equal(data.logs.length, 1, 'Kunlik yozuvga qo‘shildi');
+  assert.match(data.logs[0].title, /erta turish/);
+  assert.match(data.logs[0].time, /^([01]\d|2[0-3]):[0-5]\d$/, 'vaqt belgisi bor');
   const last = tg.calls.sendMessage.at(-1).text;
   assert.doesNotMatch(last, /topilmadi|⚠/, 'xato/ogohlantirish bo‘lmasligi kerak');
+  assert.doesNotThrow(() => Core.validate(data));
+});
+
+test('add_log: bajarilgan ishni vaqt bilan Kunlik yozuvga yozadi', async () => {
+  const db = await freshDb();
+  const token = await newUser(db);
+  const bot = await connectAndGetBot(db, token);
+  await telegramSetAi({ db, token, secret: SECRET, body: { apiKey: 'sk-ant-abc1234567' } });
+  const freshBot = await db.getBotByUser(await uidOf(token));
+  const ai = fakeAi({ ok: true, text: JSON.stringify({ actions: [{ type: 'add_log', text: 'Sport qildim', time: '07:30' }], reply: 'Zo‘r!' }) });
+  const tg = fakeTg();
+  await telegramBotWebhook({ db, headerSecret: freshBot.secret, tg, ai, body: { message: { chat: { id: 111 }, text: 'sport qildim' } } });
+  const data = JSON.parse((await db.getData(freshBot.user_id)).data);
+  assert.equal(data.logs.length, 1);
+  assert.equal(data.logs[0].title, 'Sport qildim');
+  assert.equal(data.logs[0].time, '07:30');
+  assert.equal(data.habits.length, 0, 'odat yaratilmaydi');
+  assert.doesNotThrow(() => Core.validate(data));
+});
+
+test('log_habit: MAVJUD odat bo‘lsa — o‘sha odat belgilanadi', async () => {
+  const db = await freshDb();
+  const token = await newUser(db);
+  const bot = await connectAndGetBot(db, token);
+  await telegramSetAi({ db, token, secret: SECRET, body: { apiKey: 'sk-ant-abc1234567' } });
+  const freshBot = await db.getBotByUser(await uidOf(token));
+  // Mavjud odat qo'shib qo'yamiz.
+  const uid = freshBot.user_id;
+  const base = Core.blank(); base.settings.onboarded = true;
+  base.habits.push({ id: 'h1', title: 'erta turish', category: 'personal', target: 1, unit: 'marta', start: '2026-01-01', weekdays: [0, 1, 2, 3, 4, 5, 6], logs: {} });
+  await db.saveData(uid, JSON.stringify(base));
+  const ai = fakeAi({ ok: true, text: JSON.stringify({ actions: [{ type: 'log_habit', name: 'erta turish' }], reply: 'Barakalla!' }) });
+  const tg = fakeTg();
+  await telegramBotWebhook({ db, headerSecret: freshBot.secret, tg, ai, body: { message: { chat: { id: 111 }, text: 'erta turish odatimni bajardim' } } });
+  const data = JSON.parse((await db.getData(uid)).data);
+  assert.equal(data.habits.length, 1, 'yangi odat yaratilmaydi');
+  const logged = Object.values(data.habits[0].logs || {}).reduce((a, v) => a + (v || 0), 0);
+  assert.ok(logged >= 1, 'mavjud odat belgilandi');
+  assert.equal(data.logs.length, 0, 'Kunlik yozuvga tushmaydi');
   assert.doesNotThrow(() => Core.validate(data));
 });
 

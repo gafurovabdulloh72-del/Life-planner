@@ -1,6 +1,6 @@
 (function(root,factory){const api=factory();if(typeof module==='object')module.exports=api;else root.Core=api})(typeof window!=='undefined'?window:globalThis,function(){
 'use strict';
-const collections=['tasks','projects','goals','habits','workouts','meals','books','transactions','journal','notes','contacts','focusSessions','savings','debts','recurring'];
+const collections=['tasks','projects','goals','habits','workouts','meals','books','transactions','journal','notes','contacts','focusSessions','savings','debts','recurring','logs'];
 const uid=()=>globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2);
 function day(d=new Date()){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
 function date(s){return new Date(s+'T12:00:00')}
@@ -72,7 +72,7 @@ for(const k of collections){
   if(r.bookId&&!safeId(r.bookId))fail('Kitob ID noto‘g‘ri.');
   if(r.recurringId&&!safeId(r.recurringId))fail('Takroriy to‘lov ID noto‘g‘ri.');
   if(r.perDay!==undefined&&(typeof r.perDay!=='number'||!(r.perDay>=0)||r.perDay>100000))fail('Kunlik bet noto‘g‘ri.');
-  if(['workouts','meals','transactions','journal','focusSessions'].includes(k)&&!validDate(r.date))fail(k+': sana kerak.');
+  if(['workouts','meals','transactions','journal','focusSessions','logs'].includes(k)&&!validDate(r.date))fail(k+': sana kerak.');
   if(k==='tasks'){
    if(r.repeat&&!['none','daily','weekdays','weekly'].includes(r.repeat))fail('Takrorlash noto‘g‘ri.');
    if(r.repeat&&r.repeat!=='none'&&!validDate(r.date))fail('Takrorlash uchun sana kerak.');

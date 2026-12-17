@@ -72,6 +72,24 @@ test('validate() eski fayldagi yetishmagan to‘plamlarni to‘ldiradi', () => {
   assert.ok(Array.isArray(out.recurring));
 });
 
+test('logs (Kunlik yozuv) validatsiyasi', () => {
+  const db = Core.blank();
+  assert.ok(Array.isArray(db.logs), 'blank() da logs bor');
+  db.logs.push({ id: 'l1', title: 'Soat 8 da turdim', time: '08:00', date: '2026-12-17' });
+  db.logs.push({ id: 'l2', title: 'Sport qildim', time: '07:30', date: '2026-12-17' });
+  assert.doesNotThrow(() => Core.validate(db));
+  // Sana shart
+  db.logs.push({ id: 'l3', title: 'Sanasiz', time: '09:00' });
+  assert.throws(() => Core.validate(db), /logs: sana/);
+});
+
+test('validate() eski fayldagi logs to‘plamini to‘ldiradi', () => {
+  const db = Core.blank();
+  delete db.logs; // logs'dan oldingi fayl
+  const out = Core.validate(db);
+  assert.ok(Array.isArray(out.logs) && out.logs.length === 0);
+});
+
 test('savings/debts/recurring validatsiyasi', () => {
   const db = Core.blank();
   db.savings.push({ id: 's1', title: 'Safar', target: 1000000, current: 250000 });
