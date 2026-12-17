@@ -691,15 +691,31 @@ export async function assistantChat({ db, token, secret, body, ai }) {
     return { status: 200, json: { ok: false,
       reply: 'Ovozli buyruq uchun Sozlamalar → Telegram bot → AI bo‘limidan provayderni Gemini yoki OpenAI qiling (Claude ovozni tushunmaydi).' } };
 
+  // 1-qadam: ovozni ISHONCHLI matnga aylantiramiz (o'zbek tili belgisi bilan),
+  // foydalanuvchiga nima eshitilganini qaytaramiz, so'ng matnni talqin qilamiz.
+  let transcript = '';
+  if (audio && typeof ai.transcribe === 'function') {
+    const tr = await ai.transcribe({ provider, apiKey: bot.ai_api_key, model, audio, lang: 'uz' });
+    transcript = tr && tr.ok ? String(tr.text || '').trim().slice(0, 4000) : '';
+    if (!transcript)
+      return { status: 200, json: { ok: false, transcript: '',
+        reply: (tr && tr.ok)
+          ? 'Ovozingizni oldim-u, so‘zlarni ajrata olmadim. Iltimos jim joyda, mikrofonga yaqinroq va biroz sekinroq gapiring — yoki matn yozib yuboring.'
+          : 'Ovozni matnga aylantirib bo‘lmadi (' + ((tr && tr.error) || 'xato') + '). Internet aloqasi va AI kalitini tekshiring, yoki matn yozib yuboring.' } };
+  }
+  // Transkripsiya bo'lsa — endi audio emas, matn yuboramiz (barqarorroq).
+  const effMessage = transcript || message;
+  const audioForAi = transcript ? null : audio;
+
   const convo = history.map((h) => (h.role === 'ai' ? 'Yordamchi' : 'Foydalanuvchi') + ': ' + h.text).join('\n');
-  const voiceHint = audio
+  const voiceHint = audioForAi
     ? 'Foydalanuvchi OVOZLI xabar yubordi. Uni diqqat bilan tingla (o‘zbekcha nutq), nima demoqchi bo‘lganini tushun va kerakli amalni bajar. Javob boshida nimani tushunganingni qisqa takrorla (tasdiq uchun).'
     : '';
   const userMsg = [
     context ? 'Joriy bo‘lim ma‘lumoti:\n' + context : '',
     convo ? 'Suhbat tarixi:\n' + convo : '',
     voiceHint,
-    message ? 'Foydalanuvchi: ' + message : (audio ? '' : 'Foydalanuvchi: ')
+    effMessage ? 'Foydalanuvchi: ' + effMessage : (audioForAi ? '' : 'Foydalanuvchi: ')
   ].filter(Boolean).join('\n\n');
 
   const system = mode === 'plan' ? dayPlanSystemPrompt(today)
@@ -710,7 +726,7 @@ export async function assistantChat({ db, token, secret, body, ai }) {
     : mode === 'journal' ? journalDraftSystemPrompt(today)
     : mode === 'advice' ? adviceSystemPrompt(section, sectionTitle, today)
     : assistantSystemPrompt(section, sectionTitle, today);
-  const res = await ai.interpret({ provider, apiKey: bot.ai_api_key, model, system, user: userMsg, audio });
+  const res = await ai.interpret({ provider, apiKey: bot.ai_api_key, model, system, user: userMsg, audio: audioForAi });
   if (!res || !res.ok)
     return { status: 200, json: { ok: false,
       reply: 'AI xatosi: ' + ((res && res.error) || 'noma’lum') + '. Sozlamalardan AI provayderi/kalitini tekshiring.' } };
@@ -761,11 +777,11 @@ export async function assistantChat({ db, token, secret, body, ai }) {
     // JSON butunlay parse bo'lmadi — foydalanuvchiga XOM JSON ko'rsatmaymiz.
     const loose = looseReplyFallback(res.text);
     const reply = String(loose != null ? loose : (res.text || 'Tushunmadim.')).trim().slice(0, 4000) || 'Tushunmadim.';
-    return { status: 200, json: { ok: true, reply, actions: [] } };
+    return { status: 200, json: { ok: true, reply, actions: [], transcript } };
   }
   const reply = String(parsed.reply || '').trim().slice(0, 4000) || 'Tayyor.';
   const actions = sanitizeAssistantActions(parsed.actions);
-  return { status: 200, json: { ok: true, reply, actions } };
+  return { status: 200, json: { ok: true, reply, actions, transcript } };
 }
 
 const DAY_PLAN_KINDS = ['task', 'habit', 'focus', 'meeting', 'break', 'meal', 'routine'];

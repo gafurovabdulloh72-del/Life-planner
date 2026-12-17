@@ -1,8 +1,8 @@
 {
   "version": "1.0.28",
-  "release": "1.0.28",
-  "notes": "Dastur to'liq yangilandi! Bu o'rnatishda kechagi barcha yangiliklar keladi: ovoz bilan boshqarish, maqsadni kunlik qadamga bo'lish, aqlli moliya ogohlantirishlari, AI haftalik/oylik tahlil, kitob o'qish rejasi va kunlik eslatma, har bo'limga AI maslahat paneli, AI kundalik qoralama va boshqa tuzatishlar. Dastur o'zi avtomatik yangilanadi.",
-  "releaseNotes": "1.0.28 — Katta yangilanish (dastur versiyasi). Kechagi barcha yangiliklar endi Mac dasturida ham: (1) Ovoz bilan boshqarish — mikrofon orqali vazifa/xarajat/eslatma qo'shish va savol berish. (2) Maqsadni AI yordamida kunlik va haftalik qadamlarga bo'lish. (3) Aqlli moliya ogohlantirishlari (byudjet, jamg'arma, takroriy to'lovlar). (4) AI haftalik va oylik tahlil. (5) Kitob o'qish rejasi + kunlik \"bugun ~N bet o'qidingizmi?\" eslatma, rag'bat va tabrik. (6) Loyihalarni AI bilan vazifalarga bo'lish. (7) Har bo'limga AI maslahat paneli. (8) AI bilan kundalik qoralama. Dastur o'zi avtomatik yangilanadi.",
+  "release": "1.0.29",
+  "notes": "1.0.29 — Ovozli buyruq yaxshilandi: endi o'zbekcha gapirganingiz avval aniq matnga aylanadi, nima tushunilgani ekranda ko'rinadi, so'ng bajariladi. Internetdan avtomatik yangilanadi.",
+  "releaseNotes": "1.0.29 — Ovozda o'zbekcha transkripsiya. Mikrofonga o'zbekcha gapirsangiz, ovoz avval ishonchli matnga aylantiriladi (o'zbek tili aniq belgilanadi), eshitilgan matn \"🎤 ...\" ko'rinishida chiqadi, keyin amal bajariladi. Ilgari ba'zan \"ovoz bo'sh keldi\" chiqardi — endi bu tuzatildi. Ovoz tushunarsiz bo'lsa, aniq maslahat beradi. Sayt va dastur darhol ishlaydi (dasturni qayta o'rnatish shart emas).",
   "url": "https://lifeplanneruz.vercel.app/downloads/Life-Planner-1.0.28-Apple-Silicon.pkg",
   "publishedAt": "2026-12-17",
   "size": 100857256,
