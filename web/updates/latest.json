@@ -1,8 +1,8 @@
 {
   "version": "1.0.34",
-  "release": "1.0.34",
-  "notes": "AI yordamchi endi qaysi bo'limda bo'lsangiz ham aytilgan har qanday ishni uzrsiz bajaradi. Yig'ib qo'yilganda ✦ tugmasi orqali doim qaytadan ochiladi.",
-  "releaseNotes": "1.0.34 — AI yordamchi yaxshilandi:\n• Endi qaysi bo'limda bo'lsangiz ham aytilgan har qanday ishni to'g'ridan-to'g'ri bajaradi — \"35000 taksi xarajat yoz\" desangiz darhol qo'shadi, \"boshqa bo'limga o'ting\" degan uzr yo'q.\n• Amaldan keyin qisqa, ijobiy javob beradi (masalan: ✅ 35 000 so'm taksi xarajati qo'shildi).\n• Yon panelni yig'ib qo'yganda ✦ tugmasi doim ko'rinib turadi va u bilan panelni qaytadan ochasiz (ilgari yig'ilgach qayta ochib bo'lmasdi — tuzatildi).",
+  "release": "1.0.35",
+  "notes": "Har bo'limdagi maslahat endi o'ng tomondagi AI yordamchi panelining ichida — asosiy ekran tepasi toza bo'ldi.",
+  "releaseNotes": "1.0.35 — Bo'lim maslahati AI panel ichiga ko'chdi:\n• Ilgari har bo'lim tepasida alohida \"maslahat\" qutisi bor edi — endi u o'ng tomondagi doimiy AI yordamchi panelining tepa qismida ko'rinadi.\n• Qaysi bo'limda bo'lsangiz, o'sha bo'limga mos maslahat panelda chiqadi: \"Boshqa\" bilan almashtirasiz, \"AI dan so'rash\" bilan shaxsiy tavsiya olasiz.\n• Asosiy ekran tepasi endi toza — ortiqcha quti yo'q. Chat, ovoz va amal bajarish o'zgarmadi.",
   "url": "https://lifeplanneruz.vercel.app/downloads/Life-Planner-1.0.34-Apple-Silicon.pkg",
   "publishedAt": "2026-12-17",
   "size": 100854525,
