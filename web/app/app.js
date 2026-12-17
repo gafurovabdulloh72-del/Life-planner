@@ -1,5 +1,5 @@
 'use strict';
-const APP_VER='1.0.31';
+const APP_VER='1.0.32';
 const TG_AI_DEFAULTS={claude:'claude-haiku-5-5',openai:'gpt-4o-mini',gemini:'gemini-2.5-flash'};
 const TG_AI_LABELS={claude:'Claude (Anthropic)',openai:'OpenAI (ChatGPT)',gemini:'Gemini (Google)'};
 const TG_AI_KEYHINT={claude:'sk-ant-… · console.anthropic.com',openai:'sk-… · platform.openai.com',gemini:'AIza… · aistudio.google.com'};
@@ -363,6 +363,10 @@ function paintUpdateBar(){
  }
  host.dataset.sig=sig;
  let right,line,prog='';
+ // Desktop ilovada avtomatik yuklash yonida "o'zim yuklab olaman" tugmasi:
+ // bosilganda .pkg havolasi brauzerda ochiladi (saytdagi yuklab-olish bilan bir xil),
+ // foydalanuvchi o'zi o'rnatadi. Avtomatik yuklash davom etayotgan bo'lsa to'xtaydi.
+ const manualBtn=self?' '+btn('O‘zim yuklab olaman','update-open','upload','small'):'';
  if(!self){
   stopUpdCountdown();
   right=btn('Yuklab olish','update-open','upload','primary small');
@@ -372,19 +376,19 @@ function paintUpdateBar(){
   updResetMeter(ph.received);
   const pct=Math.max(0,Math.min(100,Math.round((ph.progress||0)*100)));
   const meta=updMeta(ph.received,ph.total);
-  right=btn('Yuklab olinmoqda…','update-busy','','primary small','disabled');
+  right=btn('Yuklab olinmoqda…','update-busy','','primary small','disabled')+manualBtn;
   line='Yangilanish fon rejimida yuklab olinmoqda. <span class="update-pct">'+pct+'%</span> <span class="update-meta">'+(meta?'· '+meta:'')+'</span>';
   prog=`<div class="update-prog"><span style="width:${pct}%"></span></div>`;
  }else if(ph.phase==='ready'){
   if(ph.autoInstallAt){
    const secs=Math.max(0,Math.ceil((ph.autoInstallAt-Date.now())/1000));
-   right=btn('Hozir o‘rnatish','update-install','check','primary small')+' '+btn('Keyinroq','update-cancel-auto','','small');
+   right=btn('Hozir o‘rnatish','update-install','check','primary small')+' '+btn('Keyinroq','update-cancel-auto','','small')+manualBtn;
    line=`Yangilanish <span class="update-cd">${secs}</span> soniyadan so‘ng o‘zi o‘rnatiladi (Mac parolingiz bir marta so‘raladi). To‘xtatish uchun "Keyinroq".`;
    ensureUpdCountdown();
   }else{
    stopUpdCountdown();
-   right=btn('O‘rnatish va qayta ishga tushirish','update-install','check','primary small');
-   line='Tayyor. Bir bosishda o‘rnatiladi — bir marta Mac parolingiz so‘raladi, so‘ng ilova o‘zi qayta ochiladi.';
+   right=btn('O‘rnatish va qayta ishga tushirish','update-install','check','primary small')+manualBtn;
+   line='Tayyor. Bir bosishda o‘rnatiladi — bir marta Mac parolingiz so‘raladi, so‘ng ilova o‘zi qayta ochiladi. Yoki "O‘zim yuklab olaman" bilan brauzerdan oling.';
   }
  }else if(ph.phase==='installing'){
   stopUpdCountdown();
@@ -392,11 +396,11 @@ function paintUpdateBar(){
   line='Ilova yangilanmoqda va hozir qayta ishga tushadi…';
  }else if(ph.phase==='error'){
   stopUpdCountdown();
-  right=btn('Qayta urinish','update-retry','refresh','primary small')+' '+btn('Saytdan','update-open','upload','small');
+  right=btn('Qayta urinish','update-retry','refresh','primary small')+' '+btn('O‘zim yuklab olaman','update-open','upload','small');
   line=esc(ph.message||'Yuklab bo‘lmadi.');
  }else{
   stopUpdCountdown();
-  right=btn('Hozir yuklab olish','update-download','upload','primary small');
+  right=btn('Hozir yuklab olish','update-download','upload','primary small')+manualBtn;
   line=i.notes?esc(String(i.notes).slice(0,160)):'Yangi versiya tayyorlanmoqda…';
  }
  host.innerHTML=`<div class="update-bar${i.required?' required':''}" role="status">

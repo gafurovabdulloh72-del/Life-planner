@@ -562,6 +562,10 @@ app.whenReady().then(() => {
     if (!lastUpdate?.url) throw Error('Yangilanish havolasi yo\u2018q.');
     const u = new URL(lastUpdate.url);
     if (u.protocol !== 'https:') throw Error('Havola xavfsiz emas.');
+    // Foydalanuvchi "o'zim yuklab olaman" desa, fon rejimidagi avtomatik
+    // yuklashni to'xtatamiz — bir xil ~100MB ikki marta yuklanmasin.
+    if (phase.phase === 'downloading' && dlAbort) { try { dlAbort.abort(); } catch {} }
+    clearAutoInstall();
     return shell.openExternal(u.href);
   }));
 
