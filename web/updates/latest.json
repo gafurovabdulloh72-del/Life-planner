@@ -1,8 +1,8 @@
 {
   "version": "1.0.40",
-  "release": "1.0.40",
-  "notes": "Davriy “nima qildingiz?” eslatma: ilova ochiq bo'lsa vaqti-vaqti bilan so'raydi, Telegramda kunduzgi check-in. Ikkalasi sozlamadan boshqariladi.",
-  "releaseNotes": "1.0.40 — Davriy eslatma:\n• Ilova ochiq bo'lsa, har ~3 soatda bir marta kichik “nima ulgurdingiz?” so'rovi chiqadi — darhol Kunlik yozuvga qo'shasiz (yopib ham qo'yish mumkin).\n• Telegram: kunduzgi (14:00) check-in — “nima qildingiz?” deb so'raydi, javobingizni to'g'ri bo'limga joylaydi.\n• Ikkalasini ham Telegram bot sozlamasidan yoqib/o'chirasiz; vaqtlarni o'zgartirasiz.",
+  "release": "1.0.41",
+  "notes": "Telegram bot aqlli yo'naltirish: aytilgan ish endi to'g'ri bo'limga ketadi — \"8 da turdim\"→Uyqu, \"yugurdim\"→Sport, \"ovqat\"→Ovqatlanish; noto'g'ri odat yaratilmaydi.",
+  "releaseNotes": "1.0.41 — Botda aqlli yo'naltirish tuzatildi:\n• \"Soat 8 da turdim\" endi Uyqu (uyg'onish vaqti)ga yoziladi — odat yaratmaydi/belgilamaydi.\n• Barcha bo'limlar uchun: sport, ovqatlanish, moliya, vazn, kayfiyat — har biri o'z bo'limiga ketadi.\n• Faqat \"odatim\"ni aniq aytganingizda odat belgilanadi; bir ishni ikki marta yozib qo'ymaydi.\n• Shu qoida Telegram bot va ilova ichidagi AI yordamchida bir xil ishlaydi.",
   "url": "https://lifeplanneruz.vercel.app/downloads/Life-Planner-1.0.40-Apple-Silicon.pkg",
   "publishedAt": "2026-12-17",
   "size": 100849951,

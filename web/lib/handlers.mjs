@@ -428,13 +428,54 @@ function aiSystemPrompt(today) {
     '• MOLIYA: "... sotib oldim / pul berdim / xarajat / taksi / benzin" = add_expense; "maosh oldim / daromad / pul keldi" = add_income.',
     '• VAZN: "vaznim X kg" = set_weight. KAYFIYAT: "charchadim/zo‘r/yaxshiman/tushkun" = set_mood.',
     '• VAZIFA: "X qildim/bajardim" aniq bir vazifa bo‘lsa = complete_task; "X qilishim kerak/eslat/qo‘sh" (kelajak) = add_task.',
-    '• ODAT: log_habit ni FAQAT foydalanuvchi o‘zi kuzatayotgan mavjud odatini belgilaganda ishlat. Yangi odat yaratma.',
+    '• ODAT: log_habit ni FAQAT foydalanuvchi "odat"ini aniq nazarda tutganda ishlat (masalan "erta turish odatimni bajardim"). Bajarilgan ishni (turish/uxlash/sport/ovqat/xarajat/vazn/kayfiyat) HECH QACHON log_habit qilma va bo‘lim amali bilan birga log_habit QO‘SHMA — faqat o‘z bo‘lim amalini yoz. Yangi odat yaratma.',
     '• QAYD: saqlab qo‘yish kerak bo‘lgan g‘oya/fikr = add_note.',
     '• FAQAT yuqoridagilarning birortasiga ANIQ tushmaydigan umumiy ish ("uchrashuvga bordim", "uyni yig‘ishtirdim") = add_log (Kunlik yozuv), time bilan.',
     '• Bitta xabarda bir nechta narsa bo‘lsa (masalan "8 da turdim va yugurdim") — har biriga alohida amal qo‘sh.',
     '• Xabar umuman tushunarsiz bo‘lsagina actions bo‘sh qoldir va qisqa savol ber. Aks holda har doim foydali amal qil, "topilmadi" dema.',
     'MUHIM: reply har doim tirik, tabiiy, do‘stona o‘zbekcha gap bo‘lsin — shablon yoki buyruqlar ro‘yxati EMAS. Foydalanuvchining gapiga odamdek javob ber.'
   ].join('\n');
+}
+
+// Bajarilgan ishni ODATGA aylantirib yuboradigan noto'g'ri `log_habit`larni tutib qoladi.
+// "soat 8 da turdim" (Uyqu), "yugurdim" (Sport), "osh yedim" (Ovqat), "taksi 20 ming" (Moliya) va h.k.
+// — bular o'z bo'limiga ketishi kerak, odatга emas. Foydalanuvchi ANIQ "odat"ini nazarda tutsagina log_habit qoladi.
+const MISROUTE_HABIT_RE = /(erta\s*turish|ertalab(ki)?\s*(tur|uyg)|barvaqt\s*tur|sahar\s*tur|uyg[‘'`ʻ]?onish|erta\s*yotish|vaqtida\s*(uxla|yot)|uyqu\s*rejim|erta\s*uxla|\bsport\b|yugur|mashq|mashg[‘'`ʻ]?ulot|\bzal\b|fitnes|cho[‘'`ʻ]?zil|suzish|velosiped|ovqat|nonushta|tushlik|kechki\s*ovqat|taom|yeyish|suv\s*ich|xarajat|daromad|\bvazn\b|kayfiyat)/i;
+// Bir xabarda allaqachon aniq bo'lim amali bo'lsa, qo'shimcha log_habit — dublikat (bir ishni ikki marta yozmaslik).
+const CONCRETE_ACTION_TYPES = new Set([
+  'set_wake', 'set_sleep', 'add_workout', 'add_meal', 'add_expense', 'add_income',
+  'set_weight', 'set_mood', 'set_water', 'add_water'
+]);
+
+/**
+ * AI amallarini qo'llashdan OLDIN noto'g'ri yo'naltirilgan `log_habit`larni tuzatadi.
+ * Bot (applyAiActions) va ilova ichidagi yordamchi (assistantChat) BIR XIL manbadan foydalanadi.
+ * @param {any[]} actions AI qaytargan amallar
+ * @param {string} [text] foydalanuvchi xabari (odat niyatini aniqlash uchun)
+ * @returns {any[]} tuzatilgan amallar
+ */
+function rerouteHabitActions(actions, text) {
+  if (!Array.isArray(actions)) return actions;
+  const t = String(text || '').toLowerCase();
+  // Foydalanuvchi aniq "odat"ini aytsa (odatim/odatimni/odat belgila) — log_habit o'zгarmaydi.
+  const explicitHabit = /\bodat/.test(t);
+  const hasConcrete = actions.some((a) => a && CONCRETE_ACTION_TYPES.has(String(a.type || '')));
+  const out = [];
+  for (const a of actions) {
+    if (a && String(a.type) === 'log_habit' && !explicitHabit) {
+      const name = String(a.name || a.title || '');
+      const misrouted = hasConcrete || MISROUTE_HABIT_RE.test(name);
+      if (misrouted) {
+        // Allaqachon bo'lim amali bor bo'lsa — dublikatni tashlaymiz (ish o'z bo'limida yozilgan).
+        if (hasConcrete) continue;
+        // Aks holda odatga aylantirmay, Kunlik yozuvga yo'naltiramiz (fantom odat yaratilmaydi/belgilanmaydi).
+        out.push({ type: 'add_log', text: name, time: a.time });
+        continue;
+      }
+    }
+    out.push(a);
+  }
+  return out;
 }
 
 /** AI amallarini ma'lumotga qo'llaydi. @returns {{changed:boolean, done:string[]}} */
@@ -603,7 +644,8 @@ async function aiHandle({ data, text, today, bot, ai, tg, voice }) {
     // AI JSON bermasa ham — matnli javobини ko'rsatamiz.
     return { reply: (heardPrefix + (res.text || 'Tushunmadim. /yordam deb yozing.')).slice(0, 3500), changed: false };
   }
-  const { changed, done } = applyAiActions(data, parsed.actions, today);
+  const acts = rerouteHabitActions(parsed.actions, effText);
+  const { changed, done } = applyAiActions(data, acts, today);
   const aiReply = String(parsed.reply || '').trim();
   let body2;
   if (done.length) body2 = (aiReply ? aiReply + '\n\n' : '') + done.join('\n');
@@ -700,7 +742,7 @@ function assistantSystemPrompt(section, sectionTitle, today) {
     '- {"type":"start_focus","minutes":<son>?,"label":"..."?}',
     '',
     'Pul: "170.000 so‘m"=170000, "15 ming"=15000, "2 mln"=2000000. amount — butun son (so‘m).',
-    'BAJARILGAN ISHNI TO‘G‘RI BO‘LIMGA YOZ: "8 da turdim/uyg‘ondim"=set_wake; "7 soat uxladim"=set_sleep; "yugurdim/sport/zal"=add_workout; "ovqat yedim/nonushta"=add_meal; "xarajat/sotib oldim"=add_expense; "vaznim X"=set_weight; "kayfiyatim ..."=set_mood. log_habit faqat mavjud odat uchun. Hech qayerga aniq tushmasa — add_note yoki qisqa javob.',
+    'BAJARILGAN ISHNI TO‘G‘RI BO‘LIMGA YOZ: "8 da turdim/uyg‘ondim"=set_wake; "7 soat uxladim"=set_sleep; "yugurdim/sport/zal"=add_workout; "ovqat yedim/nonushta"=add_meal; "xarajat/sotib oldim"=add_expense; "vaznim X"=set_weight; "kayfiyatim ..."=set_mood. log_habit ni FAQAT foydalanuvchi "odat"ini aniq aytganda ishlat; bajarilgan ishni log_habit qilma va bo‘lim amali bilan birga log_habit QO‘SHMA. Hech qayerga aniq tushmasa — add_note yoki qisqa javob.',
     'Misol: Sport bo‘limida "yugurishni boshlamoqchiman" desa — qisqa reja ber va add_workout taklif qil; Moliya bo‘limida berilgan xarajatlarni tahlil qil.'
   ].join('\n');
 }
@@ -862,7 +904,8 @@ export async function assistantChat({ db, token, secret, body, ai }) {
     return { status: 200, json: { ok: true, reply, actions: [], transcript } };
   }
   const reply = String(parsed.reply || '').trim().slice(0, 4000) || 'Tayyor.';
-  const actions = sanitizeAssistantActions(parsed.actions);
+  // Bajarilgan ishni o'z bo'limiga yo'naltiramiz (bot bilan BIR XIL qoida) — odatga aylantirmaymiz.
+  const actions = sanitizeAssistantActions(rerouteHabitActions(parsed.actions, effMessage));
   return { status: 200, json: { ok: true, reply, actions, transcript } };
 }
 
