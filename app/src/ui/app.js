@@ -1,5 +1,5 @@
 'use strict';
-const APP_VER='1.0.32';
+const APP_VER='1.0.33';
 const TG_AI_DEFAULTS={claude:'claude-haiku-5-5',openai:'gpt-4o-mini',gemini:'gemini-2.5-flash'};
 const TG_AI_LABELS={claude:'Claude (Anthropic)',openai:'OpenAI (ChatGPT)',gemini:'Gemini (Google)'};
 const TG_AI_KEYHINT={claude:'sk-ant-… · console.anthropic.com',openai:'sk-… · platform.openai.com',gemini:'AIza… · aistudio.google.com'};
@@ -433,7 +433,7 @@ async function reloadFromDisk(){
  }catch(e){toast('Yangilab bo\u2018lmadi: '+e.message,false,true)}
 }
 /* ===================== Suzuvchi AI yordamchi (o'ng past) ===================== */
-let asstOpen=false,asstBusy=false,asstMounted=false,aiPlanBusy=false,goalBreakBusy='',weekReviewBusy=false;
+let asstCollapsed=false,asstNoPref=true,asstBusy=false,asstMounted=false,aiPlanBusy=false,goalBreakBusy='',weekReviewBusy=false;
 let asstMsgs=[]; /* {role:'ai'|'user', text, actions?} */
 let asstRec=null,asstRecChunks=[],asstRecTimer=null; /* ovoz yozish holati */
 const ASST_ICON='<svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="M10 3.5l1.7 4.3 4.3 1.7-4.3 1.7L10 15.5l-1.7-4.3L4 9.5l4.3-1.7z"/><path d="M17.5 13.5l.9 2.3 2.3.9-2.3.9-.9 2.3-.9-2.3-2.3-.9 2.3-.9z"/></svg>';
@@ -986,10 +986,15 @@ function asstBlobToB64(blob){
  });
 }
 
-function asstSync(){const sub=$('#asst-sub');if(sub)sub.textContent=asstOpen?(pageInfo[page]?.title||''):'';if(asstOpen)renderAsstMsgs();}
-function openAssistant(){asstOpen=true;const w=$('#asst-wrap');if(w){w.classList.add('open');$('#asst-fab')?.setAttribute('aria-expanded','true');asstSync();setTimeout(()=>$('#asst-input')?.focus(),60);}}
-function closeAssistant(){asstOpen=false;const w=$('#asst-wrap');if(w){w.classList.remove('open');$('#asst-fab')?.setAttribute('aria-expanded','false');}}
-function toggleAssistant(){asstOpen?closeAssistant():openAssistant();}
+function asstIsNarrow(){return window.matchMedia('(max-width:900px)').matches;}
+function asstSync(){const sub=$('#asst-sub');if(sub)sub.textContent=pageInfo[page]?.title||'';if(!asstCollapsed)renderAsstMsgs();}
+function applyAsstState(){document.body.classList.toggle('asst-collapsed',asstCollapsed);$('#asst-fab')?.setAttribute('aria-expanded',String(!asstCollapsed));const cb=$('#asst-collapse');if(cb)cb.setAttribute('aria-label',asstCollapsed?'Yordamchini ochish':'Yordamchini yig‘ish');if(!asstCollapsed)asstSync();}
+function expandAssistant(){asstCollapsed=false;asstNoPref=false;applyAsstState();try{localStorage.setItem('asstCollapsed','0');}catch{}setTimeout(()=>$('#asst-input')?.focus(),80);}
+function collapseAssistant(){asstCollapsed=true;asstNoPref=false;applyAsstState();try{localStorage.setItem('asstCollapsed','1');}catch{}}
+function toggleAssistant(){asstCollapsed?expandAssistant():collapseAssistant();}
+/* Orqaga moslik uchun eski nomlar saqlanadi. */
+function openAssistant(){expandAssistant();}
+function closeAssistant(){collapseAssistant();}
 
 function mountAssistant(){
  if(asstMounted||document.getElementById('asst-wrap'))return;asstMounted=true;
@@ -997,26 +1002,30 @@ function mountAssistant(){
  wrap.innerHTML=
   '<div class="asst-panel" role="dialog" aria-label="AI yordamchi">'
   +'<div class="asst-head"><div class="asst-head-l">'+ASST_ICON+'<div><strong>AI yordamchi</strong><small id="asst-sub" class="muted"></small></div></div>'
-  +'<button class="icon-btn" data-asst="close" aria-label="Yopish">'+icon('close')+'</button></div>'
+  +'<button class="icon-btn" id="asst-collapse" data-asst="collapse" aria-label="Yordamchini yig‘ish" title="Yig‘ish">'+icon('right')+'</button></div>'
   +'<div class="asst-list" id="asst-list"></div>'
   +'<div class="asst-chips" id="asst-chips"></div>'
   +'<form class="asst-input-row" id="asst-form"><textarea id="asst-input" rows="1" placeholder="Yozing yoki 🎤 bilan ayting…" aria-label="Xabar"></textarea>'
   +'<button class="asst-mic" id="asst-mic" type="button" data-asst="mic" aria-label="Ovoz bilan ayting" title="Ovoz bilan ayting">'+MIC_ICON+'</button>'
   +'<button class="asst-send" type="submit" aria-label="Yuborish">'+icon('send')+'</button></form>'
   +'</div>'
-  +'<button class="asst-fab" id="asst-fab" data-asst="toggle" aria-label="AI yordamchi" aria-expanded="false">'+ASST_ICON+'</button>';
+  +'<button class="asst-fab" id="asst-fab" data-asst="toggle" aria-label="AI yordamchini ochish" aria-expanded="true">'+ASST_ICON+'</button>';
  document.body.appendChild(wrap);
 
  wrap.addEventListener('click',e=>{
-  const b=e.target.closest('[data-asst]');if(b){const v=b.dataset.asst;if(v==='toggle')toggleAssistant();else if(v==='close')closeAssistant();else if(v==='mic')asstToggleMic();return;}
+  const b=e.target.closest('[data-asst]');if(b){const v=b.dataset.asst;if(v==='toggle')toggleAssistant();else if(v==='collapse'||v==='close')collapseAssistant();else if(v==='mic')asstToggleMic();return;}
   const chip=e.target.closest('[data-asst-chip]');if(chip){sendAssistant(chip.dataset.asstChip);}
  });
  $('#asst-form').addEventListener('submit',e=>{e.preventDefault();sendAssistant($('#asst-input').value);});
  const inp=$('#asst-input');
  inp.addEventListener('input',()=>{inp.style.height='auto';inp.style.height=Math.min(120,inp.scrollHeight)+'px';});
  inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendAssistant(inp.value);}});
- document.addEventListener('keydown',e=>{if(e.key==='Escape'&&asstOpen)closeAssistant();});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!asstCollapsed&&asstIsNarrow())collapseAssistant();});
+ /* Tor ekranda avtomatik yig'iladi; foydalanuvchi tanlovi saqlanadi. */
+ window.addEventListener('resize',()=>{if(asstNoPref){const n=asstIsNarrow();if(n!==asstCollapsed){asstCollapsed=n;applyAsstState();}}});
  const sub=$('#asst-sub');if(sub)sub.textContent='';
+ try{const saved=localStorage.getItem('asstCollapsed');if(saved===null){asstCollapsed=asstIsNarrow();asstNoPref=true;}else{asstCollapsed=saved==='1';asstNoPref=false;}}catch{asstCollapsed=asstIsNarrow();}
+ applyAsstState();
 }
 
 init();
