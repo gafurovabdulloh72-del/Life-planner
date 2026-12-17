@@ -27,6 +27,14 @@ function fakeTg() {
 function fakeAi(reply) {
   return { calls: [], async interpret(o) { this.calls.push(o); return typeof reply === 'function' ? reply(o) : reply; } };
 }
+// transcribe metodli AI (ovoz → matn → talqin yo'lini sinash uchun).
+function fakeAiT(reply, transcribeResult) {
+  return {
+    calls: [], tCalls: [],
+    async interpret(o) { this.calls.push(o); return typeof reply === 'function' ? reply(o) : reply; },
+    async transcribe(o) { this.tCalls.push(o); return typeof transcribeResult === 'function' ? transcribeResult(o) : transcribeResult; }
+  };
+}
 async function withKey(db, provider = 'claude', model = '') {
   const token = await newUser(db);
   await telegramConnectBot({ db, token, secret: SECRET, body: { botToken: GOOD_TOKEN }, tg: fakeTg(), origin: ORIGIN });
@@ -469,4 +477,40 @@ test('yordamchi: yaroqsiz audio (juda katta) e\'tiborsiz qoldiriladi — bo‘sh
   const big = 'A'.repeat(6_000_001);
   const r = await assistantChat({ db, token, secret: SECRET, body: { audio: { data: big, mime: 'audio/webm' } }, ai: fakeAi({ ok: true, text: '{}' }) });
   assert.equal(r.status, 400, 'katta audio tashlab yuboriladi, matn ham yo‘q → bo‘sh');
+});
+
+test('yordamchi: ovoz avval matnga aylanadi, interpret\'ga MATN uzatiladi, transcript qaytadi', async () => {
+  const db = await freshDb();
+  const token = await withKey(db, 'gemini', 'gemini-2.5-flash');
+  const ai = fakeAiT(
+    { ok: true, text: '{"reply":"Non olishni qo‘shdim.","actions":[{"type":"add_task","title":"Non olish"}]}' },
+    { ok: true, text: 'ertaga non olishni vazifaga qo‘sh' }
+  );
+  const r = await assistantChat({ db, token, secret: SECRET, body: { section: 'tasks', audio: { data: B64, mime: 'audio/webm' } }, ai });
+  assert.equal(r.json.ok, true);
+  assert.equal(r.json.actions.length, 1);
+  assert.equal(r.json.transcript, 'ertaga non olishni vazifaga qo‘sh', 'eshitilgan matn qaytadi');
+  assert.equal(ai.tCalls.length, 1, 'transcribe chaqirildi');
+  assert.equal(ai.tCalls[0].lang, 'uz', 'o‘zbek tili belgisi uzatildi');
+  assert.ok(!ai.calls[0].audio, 'interpret\'ga audio EMAS, matn uzatildi');
+  assert.match(ai.calls[0].user, /ertaga non olishni/, 'transkripsiya matn sifatida uzatildi');
+});
+
+test('yordamchi: ovozdan matn chiqmasa — foydali ogohlantirish (xom JSON emas)', async () => {
+  const db = await freshDb();
+  const token = await withKey(db, 'gemini');
+  const ai = fakeAiT({ ok: true, text: '{}' }, { ok: true, text: '   ' });
+  const r = await assistantChat({ db, token, secret: SECRET, body: { audio: { data: B64, mime: 'audio/webm' } }, ai });
+  assert.equal(r.json.ok, false);
+  assert.equal(ai.calls.length, 0, 'bo‘sh transkripsiyada interpret chaqirilmaydi');
+  assert.match(r.json.reply, /mikrofon|sekinroq|yozib/i);
+});
+
+test('yordamchi: transkripsiya xatosida foydalanuvchiga tushunarli xabar', async () => {
+  const db = await freshDb();
+  const token = await withKey(db, 'openai', 'gpt-4o-mini');
+  const ai = fakeAiT({ ok: true, text: '{}' }, { ok: false, error: 'HTTP 401' });
+  const r = await assistantChat({ db, token, secret: SECRET, body: { audio: { data: B64, mime: 'audio/webm' } }, ai });
+  assert.equal(r.json.ok, false);
+  assert.match(r.json.reply, /aylantirib bo‘lmadi|kalit/i);
 });

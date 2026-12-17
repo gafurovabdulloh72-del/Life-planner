@@ -1,8 +1,8 @@
 {
   "version": "1.0.28",
-  "release": "1.0.29",
+  "release": "1.0.30",
   "notes": "Yangilanishni yuklash ko'rsatkichi yaxshilandi: endi foiz bilan birga qancha yuklangani (MB), tezlik va taxminiy qolgan vaqt ko'rsatiladi — yuklash qotib qolgandek emas, aniq jarayon ko'rinadi.",
-  "releaseNotes": "1.0.29 — Yangilanish yuklash jarayoni aniqroq ko'rsatiladi. Ilgari faqat foiz ko'rinardi va sekin internetda qotib qolgandek tuyulardi; endi \"94% · 95 / 101 MB · 0.3 MB/s · ~3 daqiqa qoldi\" kabi yuklangan hajm, tezlik va qolgan vaqt ham chiqadi. Progress chizig'i avvalgidek silliq siljiydi (miltillamaydi). Bu yaxshilanish dasturning keyingi o'rnatishida ko'rinadi.",
+  "releaseNotes": "1.0.30 — Yangilanish yuklash jarayoni aniqroq ko'rsatiladi. Ilgari faqat foiz ko'rinardi va sekin internetda qotib qolgandek tuyulardi; endi \"94% · 95 / 101 MB · 0.3 MB/s · ~3 daqiqa qoldi\" kabi yuklangan hajm, tezlik va qolgan vaqt ham chiqadi. Progress chizig'i avvalgidek silliq siljiydi (miltillamaydi). Bu yaxshilanish dasturning keyingi o'rnatishida ko'rinadi.",
   "url": "https://lifeplanneruz.vercel.app/downloads/Life-Planner-1.0.28-Apple-Silicon.pkg",
   "publishedAt": "2026-12-17",
   "size": 100857256,
