@@ -1,11 +1,11 @@
 {
-  "version": "1.0.40",
+  "version": "1.0.41",
   "release": "1.0.41",
   "notes": "Telegram bot aqlli yo'naltirish: aytilgan ish endi to'g'ri bo'limga ketadi — \"8 da turdim\"→Uyqu, \"yugurdim\"→Sport, \"ovqat\"→Ovqatlanish; noto'g'ri odat yaratilmaydi.",
   "releaseNotes": "1.0.41 — Botda aqlli yo'naltirish tuzatildi:\n• \"Soat 8 da turdim\" endi Uyqu (uyg'onish vaqti)ga yoziladi — odat yaratmaydi/belgilamaydi.\n• Barcha bo'limlar uchun: sport, ovqatlanish, moliya, vazn, kayfiyat — har biri o'z bo'limiga ketadi.\n• Faqat \"odatim\"ni aniq aytganingizda odat belgilanadi; bir ishni ikki marta yozib qo'ymaydi.\n• Shu qoida Telegram bot va ilova ichidagi AI yordamchida bir xil ishlaydi.",
-  "url": "https://lifeplanneruz.vercel.app/downloads/Life-Planner-1.0.40-Apple-Silicon.pkg",
+  "url": "https://lifeplanneruz.vercel.app/downloads/Life-Planner-1.0.41-Apple-Silicon.pkg",
   "publishedAt": "2026-12-17",
-  "size": 100849951,
-  "sha256": "ead6ed082c3812257a7dc7fccfca1405b6cc58ee6f15902a567ee10ff7f9d7af",
+  "size": 100849976,
+  "sha256": "5fcf4ba973ebdfa198e4185533556518a1779007867d47a8563f11696d28ab62",
   "required": false
 }
