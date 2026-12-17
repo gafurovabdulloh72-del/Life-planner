@@ -1,5 +1,5 @@
 'use strict';
-const APP_VER='1.0.33';
+const APP_VER='1.0.34';
 const TG_AI_DEFAULTS={claude:'claude-haiku-5-5',openai:'gpt-4o-mini',gemini:'gemini-2.5-flash'};
 const TG_AI_LABELS={claude:'Claude (Anthropic)',openai:'OpenAI (ChatGPT)',gemini:'Gemini (Google)'};
 const TG_AI_KEYHINT={claude:'sk-ant-… · console.anthropic.com',openai:'sk-… · platform.openai.com',gemini:'AIza… · aistudio.google.com'};
@@ -1008,9 +1008,16 @@ function mountAssistant(){
   +'<form class="asst-input-row" id="asst-form"><textarea id="asst-input" rows="1" placeholder="Yozing yoki 🎤 bilan ayting…" aria-label="Xabar"></textarea>'
   +'<button class="asst-mic" id="asst-mic" type="button" data-asst="mic" aria-label="Ovoz bilan ayting" title="Ovoz bilan ayting">'+MIC_ICON+'</button>'
   +'<button class="asst-send" type="submit" aria-label="Yuborish">'+icon('send')+'</button></form>'
-  +'</div>'
-  +'<button class="asst-fab" id="asst-fab" data-asst="toggle" aria-label="AI yordamchini ochish" aria-expanded="true">'+ASST_ICON+'</button>';
+  +'</div>';
  document.body.appendChild(wrap);
+ /* FAB wrap'dan TASHQARIDA — panel yig'ilganda ham ko'rinib tursin (qayta ochish). */
+ const fab=document.createElement('button');
+ fab.className='asst-fab';fab.id='asst-fab';fab.type='button';fab.dataset.asst='toggle';
+ fab.setAttribute('aria-label','AI yordamchini ochish');fab.setAttribute('aria-expanded','true');
+ fab.setAttribute('title','AI yordamchi');
+ fab.innerHTML=ASST_ICON;
+ fab.addEventListener('click',()=>toggleAssistant());
+ document.body.appendChild(fab);
 
  wrap.addEventListener('click',e=>{
   const b=e.target.closest('[data-asst]');if(b){const v=b.dataset.asst;if(v==='toggle')toggleAssistant();else if(v==='collapse'||v==='close')collapseAssistant();else if(v==='mic')asstToggleMic();return;}

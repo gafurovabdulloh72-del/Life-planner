@@ -589,12 +589,15 @@ const SECTION_HINTS = {
 function assistantSystemPrompt(section, sectionTitle, today) {
   const hint = SECTION_HINTS[section] || 'Umumiy yordam ber.';
   return [
-    'Sen Life Planner ilovasi ichidagi suzuvchi AI yordamchisan. Foydalanuvchi o‘zbekcha yozadi.',
-    `Hozir foydalanuvchi "${sectionTitle}" bo‘limida. ${hint}`,
+    'Sen Life Planner ilovasi ichidagi AI yordamchisan. Foydalanuvchi o‘zbekcha yozadi.',
+    `Kontekst: foydalanuvchi hozir "${sectionTitle}" bo‘limida (faqat ma’lumot uchun). ${hint}`,
     `Bugungi sana: ${today} (Asia/Tashkent).`,
     '',
-    'Vazifang: shu bo‘lim bo‘yicha aniq, foydali maslahat yoki tahlil ber VA kerak bo‘lsa ilovada amal bajar.',
-    'Javob iliq, qisqa va aniq o‘zbekcha bo‘lsin — uzundan-uzoq emas.',
+    'ENG MUHIM QOIDA: foydalanuvchi so‘ragan HAR QANDAY amalni DARHOL bajar — u qaysi bo‘limda turganidan QAT’I NAZAR.',
+    'Masalan Maqsadlar bo‘limida turib "35000 taksi xarajat yoz" desa — to‘g‘ridan-to‘g‘ri add_expense qil. Vazifa, daromad, eslatma, kundalik, odat va h.k. uchun ham shunday: istalgan bo‘limdan istalgan amalni bajar.',
+    'HECH QACHON uzr so‘rama va "siz hozir ... bo‘limidasiz", "... bo‘limiga o‘ting", "... bo‘limida emassiz" kabi gaplarni AYTMA. Amalni cheklama yoki rad etma. Joriy bo‘lim faqat kontekst — amalni cheklamaydi.',
+    'Amalni bajargach javob qisqa va ijobiy bo‘lsin, masalan: "✅ 35 000 so‘m taksi xarajati qo‘shildi". Uzr yoki ogohlantirish yo‘q.',
+    'Agar foydalanuvchi savol bersa yoki maslahat so‘rasa — iliq, qisqa, aniq o‘zbekcha javob ber.',
     '',
     'FAQAT JSON qaytar, boshqa hech narsa yozma. Format:',
     '{"reply":"<o‘zbekcha javob>","actions":[...]}',
