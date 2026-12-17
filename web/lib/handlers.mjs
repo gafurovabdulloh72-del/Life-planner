@@ -403,7 +403,7 @@ function aiSystemPrompt(today) {
     '- {"type":"complete_task","title":"<vazifa nomi>"}  // bugungi ochiq vazifani nomi bo‘yicha bajarildi deb belgilaydi',
     '- {"type":"set_water","cups":<son>}  // bugungi suvni aniq shu songa qo‘yadi (stakan)',
     '- {"type":"add_water","cups":<son>}  // bugungi suvga qo‘shadi',
-    '- {"type":"log_habit","name":"<odat nomi>"}  // odatni bugun bajarildi deb belgilaydi (masalan: erta turish, suv, kitob, sport)',
+    '- {"type":"log_habit","name":"<odat nomi>"}  // odatni bugun bajarildi deb belgilaydi. Odat mavjud bo‘lmasa avtomatik yaratiladi — bemalol ishlat (masalan: "erta turdim"→name:"erta turish", "sport qildim"→name:"sport", "kitob o‘qidim"→name:"kitob o‘qish")',
     '- {"type":"set_sleep","hours":<son>}  // bugungi uyqu soati',
     '- {"type":"set_weight","kg":<son>}  // bugungi vazn',
     '- {"type":"set_mood","value":<1..5>}  // bugungi kayfiyat',
@@ -414,8 +414,13 @@ function aiSystemPrompt(today) {
     'Pul: "170.000 so‘m" = 170000, "15 ming" = 15000, "2 mln" = 2000000. amount — faqat butun son (so‘mda).',
     'Xarajat turkumlari: Oziq-ovqat, Transport, Uy, Sog‘liq, Kiyim, Ko‘ngilochar, Ta’lim, Boshqa. Daromad: Maosh, Biznes, Boshqa.',
     '',
-    'Qoidalar: faqat foydalanuvchi aniq aytgan amalni yoz. Hech narsa talab qilinmasa actions bo‘sh bo‘lsin.',
+    'Qoidalar: foydalanuvchi aytgan ishni BAJAR — hech qachon "topilmadi" yoki xato berma.',
     '"ertaga" = bugundan keyingi kun. "ovqat/mahsulot/taksi/benzin sotib oldim, pul berdim, xarajat" = add_expense; "maosh oldim, daromad, pul keldi" = add_income.',
+    'MUHIM — har doim foydali harakat qil, xato tashlama:',
+    '• "soat 8 da turdim / erta turdim / uyg‘ondim" = log_habit (name:"erta turish"). "sport/mashq qildim" = log_habit (name:"sport"). "kitob o‘qidim" = log_habit (name:"kitob o‘qish"). Odat bo‘lmasa o‘zi yaratiladi.',
+    '• "X ni qildim / bajardim" va bu odatga o‘xshamasa = complete_task (title:"X"). Ochiq vazifa bo‘lmasa ham bajarilgan deb yoziladi — bemalol ishlat.',
+    '• "X qo‘sh / eslat / qilishim kerak" = add_task.',
+    '• Agar xabar juda noaniq bo‘lsa (nima demoqchiligi umuman tushunarsiz) — actions bo‘sh qoldir va reply da bitta qisqa savol ber (masalan: "Nimani qo‘shay?"). Lekin ozgina ma‘no bo‘lsa ham amal qilishga harakat qil.',
     'MUHIM: reply har doim tirik, tabiiy, do‘stona o‘zbekcha gap bo‘lsin — shablon yoki buyruqlar ro‘yxati EMAS. Foydalanuvchining gapiga odamdek javob ber.'
   ].join('\n');
 }
@@ -439,7 +444,12 @@ function applyAiActions(data, actions, today) {
       const open = data.tasks.filter((t) => occursOn(t, today) && !doneOn(t, today));
       const t = open.find((x) => String(x.title || '').toLowerCase().includes(q)) || (q ? null : open[0]);
       if (t) { markDone(t, today); changed = true; done.push('✅ Bajarildi: ' + t.title); }
-      else done.push('⚠️ Bunday ochiq vazifa topilmadi: ' + (a.title || ''));
+      else if (q) {
+        // Mavjud vazifa yo'q — ogohlantirish o'rniga bajarilgan vazifa sifatida yozib qo'yamiz.
+        const title = String(a.title || '').trim().slice(0, 500);
+        data.tasks.push({ id: crypto.randomUUID(), title, date: today, done: true, category: 'personal' });
+        changed = true; done.push('✅ Bajarildi deb yozildi: ' + title);
+      }
     } else if (type === 'set_water' || type === 'add_water') {
       const d = ensureDaily(data, today);
       const cups = clampNum(a.cups, 0, 100);
@@ -447,11 +457,22 @@ function applyAiActions(data, actions, today) {
       d.water = type === 'add_water' ? clampNum((d.water || 0) + cups, 0, 100) : cups;
       changed = true; done.push('💧 Suv: ' + d.water + ' stakan');
     } else if (type === 'log_habit') {
-      const h = findHabit(data, a.name);
-      if (!h) { done.push('⚠️ Bunday odat topilmadi: ' + (a.name || '')); continue; }
+      const name = String(a.name || '').trim();
+      if (!name) continue;
+      let h = findHabit(data, name);
+      let created = false;
+      if (!h) {
+        // Mavjud odat yo'q — ogohlantirish o'rniga yangi odat yaratib belgilaymiz.
+        h = { id: crypto.randomUUID(), title: name.slice(0, 80), category: 'personal',
+          target: 1, unit: 'marta', start: today, weekdays: [0, 1, 2, 3, 4, 5, 6], logs: {} };
+        if (!Array.isArray(data.habits)) data.habits = [];
+        data.habits.push(h);
+        created = true;
+      }
       if (!h.logs || typeof h.logs !== 'object') h.logs = {};
       h.logs[today] = clampNum((h.logs[today] || 0) + 1, 0, 100);
-      changed = true; done.push('🔥 Odat belgilandi: ' + h.title);
+      changed = true;
+      done.push((created ? '🔥 Yangi odat yaratilib belgilandi: ' : '🔥 Odat belgilandi: ') + h.title);
     } else if (type === 'set_sleep') {
       const d = ensureDaily(data, today);
       const v = clampNum(a.hours, 0, 24);
@@ -475,7 +496,7 @@ function applyAiActions(data, actions, today) {
       changed = true; done.push('📝 Qayd qo‘shildi');
     } else if (type === 'add_expense' || type === 'add_income') {
       const amount = parseMoney(a.amount != null ? a.amount : a.title);
-      if (!amount) { done.push('⚠️ Summani aniqlab bo‘lmadi'); continue; }
+      if (!amount) { done.push('💬 Qancha miqdor edi? Masalan: "25 ming so‘m".'); continue; }
       const isIncome = type === 'add_income';
       const title = String(a.title || (isIncome ? 'Daromad' : 'Xarajat')).trim().slice(0, 500) || (isIncome ? 'Daromad' : 'Xarajat');
       const category = String(a.category || 'Boshqa').trim().slice(0, 50) || 'Boshqa';
@@ -497,20 +518,35 @@ async function aiHandle({ data, text, today, bot, ai, tg, voice }) {
   if (!bot.ai_api_key || !ai) return null;
   const { provider, model } = botAi(bot);
 
-  // Ovozli xabar — audio faylni yuklab olamiz.
+  // Ovozli xabar — audio faylni yuklab olamiz, so'ng ISHONCHLI matnga aylantiramiz.
   let audio = null;
+  let heard = '';
   if (voice && voice.file_id && tg) {
+    if (provider === 'claude')
+      return { reply: 'Ovozli buyruq uchun ilovada Telegram bot → AI bo‘limidan provayderni Gemini yoki OpenAI qiling (Claude ovozni tushunmaydi).', changed: false };
     const f = await tg.downloadFile(bot.bot_token, voice.file_id);
     if (!f || !f.ok) return { reply: 'Ovozli xabarni yuklab bo‘lmadi. Qayta urinib ko‘ring yoki matn yozing.', changed: false };
     audio = { data: f.data, mime: f.mime };
+    // 1-qadam: ovozni matnga aylantiramiz (o'zbekcha), foydalanuvchiga nima eshitilganini ko'rsatamiz.
+    if (typeof ai.transcribe === 'function') {
+      const tr = await ai.transcribe({ provider, apiKey: bot.ai_api_key, model, audio, lang: 'uz' });
+      heard = tr && tr.ok ? String(tr.text || '').trim().slice(0, 2000) : '';
+      if (!heard)
+        return { reply: (tr && tr.ok)
+          ? '🎤 Ovozingizni oldim-u, so‘zlarni ajrata olmadim. Jim joyda, mikrofonga yaqinroq va biroz sekinroq gapiring — yoki matn yozing.'
+          : 'Ovozni matnga aylantirib bo‘lmadi (' + ((tr && tr.error) || 'xato') + '). Internet va AI kalitini tekshiring, yoki matn yozing.', changed: false };
+    }
   }
+  // Transkripsiya bo'lsa — endi matn sifatida talqin qilamiz (barqarorroq), audio yubormaymiz.
+  const effText = heard || text;
+  const audioForAi = heard ? null : audio;
 
   // AI'ga qisqa kontekst beramiz (butun bazani emas — maxfiylik va token uchun).
   const habitNames = (data.habits || []).map((h) => h.title).filter(Boolean).slice(0, 30);
   const openTasks = data.tasks.filter((t) => occursOn(t, today) && !doneOn(t, today)).map((t) => t.title).slice(0, 30);
   const d = (data.daily && data.daily[today]) || {};
   const ctx = [
-    audio ? 'Foydalanuvchi ovozli xabar yubordi. Audioni tinglab, o‘zbekcha tushuning.' : ('Foydalanuvchi xabari: ' + text),
+    audioForAi ? 'Foydalanuvchi ovozli xabar yubordi. Audioni tinglab, o‘zbekcha tushuning.' : ('Foydalanuvchi xabari: ' + effText),
     '',
     'Kontekst:',
     '- Odatlar: ' + (habitNames.length ? habitNames.join(', ') : 'yo‘q'),
@@ -518,21 +554,22 @@ async function aiHandle({ data, text, today, bot, ai, tg, voice }) {
     '- Bugungi suv: ' + (d.water || 0) + '/' + (data.settings?.waterGoal || 8) + ' stakan'
   ].join('\n');
 
-  const res = await ai.interpret({ provider, apiKey: bot.ai_api_key, model, system: aiSystemPrompt(today), user: ctx, audio });
+  const res = await ai.interpret({ provider, apiKey: bot.ai_api_key, model, system: aiSystemPrompt(today), user: ctx, audio: audioForAi });
+  const heardPrefix = heard ? '🎤 ' + heard + '\n\n' : '';
   if (!res || !res.ok) {
-    return { reply: 'AI xatosi: ' + ((res && res.error) || 'noma’lum') + '\nSozlamalardan AI provayderi/kalitini tekshiring.', changed: false };
+    return { reply: heardPrefix + 'AI xatosi: ' + ((res && res.error) || 'noma’lum') + '\nSozlamalardan AI provayderi/kalitini tekshiring.', changed: false };
   }
   const parsed = parseAiJson(res.text);
   if (!parsed) {
     // AI JSON bermasa ham — matnli javobини ko'rsatamiz.
-    return { reply: (res.text || 'Tushunmadim. /yordam deb yozing.').slice(0, 3500), changed: false };
+    return { reply: (heardPrefix + (res.text || 'Tushunmadim. /yordam deb yozing.')).slice(0, 3500), changed: false };
   }
   const { changed, done } = applyAiActions(data, parsed.actions, today);
   const aiReply = String(parsed.reply || '').trim();
-  let reply;
-  if (done.length) reply = (aiReply ? aiReply + '\n\n' : '') + done.join('\n');
-  else reply = aiReply || 'Tushunmadim. /yordam deb yozing.';
-  return { reply: reply.slice(0, 3500), changed };
+  let body2;
+  if (done.length) body2 = (aiReply ? aiReply + '\n\n' : '') + done.join('\n');
+  else body2 = aiReply || 'Tushunmadim. /yordam deb yozing.';
+  return { reply: (heardPrefix + body2).slice(0, 3500), changed };
 }
 
 /** Dastur: foydalanuvchining AI kalitini saqlaydi/o'chiradi. */
@@ -1010,10 +1047,100 @@ export async function telegramDisconnectBot({ db, token, secret, tg }) {
  * x-telegram-bot-api-secret-token (headerSecret) orqali botni aniqlaydi.
  * Har doim 200 qaytaradi (Telegram qayta yubormasligi uchun).
  */
-export async function telegramBotWebhook({ db, body, headerSecret, tg, ai }) {
+/* ---------------------- Inline tugmalar (Telegram) ---------------------- */
+const btnLabel = (s) => { const v = String(s || '').trim(); return v.length > 26 ? v.slice(0, 25) + '…' : v; };
+/** Ochiq vazifalar uchun tugma qatorlari: ✅ Bajardim + (takrorlanmasa) 😴 Ertaga. */
+function taskButtonRows(tasks, limit = 6) {
+  const rows = [];
+  for (const t of tasks.slice(0, limit)) {
+    if (!t || !t.id) continue;
+    const row = [{ text: '✅ ' + btnLabel(t.title), callback_data: 't:done:' + t.id }];
+    if (!t.repeat || t.repeat === 'none') row.push({ text: '😴 Ertaga', callback_data: 't:snz:' + t.id });
+    rows.push(row);
+  }
+  return rows;
+}
+/** Bajarilmagan odatlar uchun tugma qatorlari: ✅ Bajardim. */
+function habitButtonRows(habits, limit = 6) {
+  const rows = [];
+  for (const h of habits.slice(0, limit)) {
+    if (!h || !h.id) continue;
+    rows.push([{ text: '✅ ' + btnLabel(h.title), callback_data: 'h:done:' + h.id }]);
+  }
+  return rows;
+}
+/** Tugma qatorlaridan markup yasaydi (bo'sh bo'lsa undefined). */
+const kb = (rows) => (rows && rows.length) ? { inline_keyboard: rows } : undefined;
+/** Bosilgan tugma joylashgan qatorni markupdan olib tashlaydi. */
+function stripRow(markup, dataValue) {
+  const grid = (markup && Array.isArray(markup.inline_keyboard)) ? markup.inline_keyboard : [];
+  const rows = grid.filter((row) => !(Array.isArray(row) && row.some((b) => b && b.callback_data === dataValue)));
+  return { inline_keyboard: rows };
+}
+
+/** Tugma bosilishini (callback_query) ishlaydi. */
+async function handleCallback({ db, bot, cq, tg }) {
+  const cqChat = cq.message && cq.message.chat ? cq.message.chat.id : null;
+  const boundChat = bot.chat_id || (cqChat != null ? String(cqChat) : '');
+  if (cqChat == null || String(cqChat) !== String(boundChat)) {
+    try { await tg.answerCallbackQuery(bot.bot_token, cq.id, ''); } catch {}
+    return { status: 200, json: { ok: true } };
+  }
+  const row = await db.getData(bot.user_id);
+  let data; try { data = row ? JSON.parse(row.data) : blankData(); } catch { data = blankData(); }
+  if (!data || typeof data !== 'object') data = blankData();
+  if (!Array.isArray(data.tasks)) data.tasks = [];
+  if (!Array.isArray(data.habits)) data.habits = [];
+  const today = todayIn('Asia/Tashkent');
+
+  const dataStr = String(cq.data || '');
+  const parts = dataStr.split(':');
+  const kind = parts[0], action = parts[1], id = parts.slice(2).join(':');
+  let toast = 'OK', changed = false;
+
+  if (kind === 't' && action === 'done') {
+    const t = data.tasks.find((x) => x.id === id);
+    if (!t) toast = 'Vazifa topilmadi.';
+    else if (doneOn(t, today)) toast = 'Allaqachon bajarilgan.';
+    else { markDone(t, today); changed = true; toast = '✅ Bajarildi: ' + btnLabel(t.title); }
+  } else if (kind === 't' && action === 'snz') {
+    const t = data.tasks.find((x) => x.id === id);
+    if (!t) toast = 'Vazifa topilmadi.';
+    else if (t.repeat && t.repeat !== 'none') toast = 'Takroriy vazifani ko‘chirib bo‘lmaydi.';
+    else { t.date = tgAdd(today, 1); changed = true; toast = '😴 Ertaga ko‘chirildi: ' + btnLabel(t.title); }
+  } else if (kind === 'h' && action === 'done') {
+    const h = data.habits.find((x) => x.id === id);
+    if (!h) toast = 'Odat topilmadi.';
+    else { if (!h.logs || typeof h.logs !== 'object') h.logs = {}; h.logs[today] = clampNum((h.logs[today] || 0) + 1, 0, 100); changed = true; toast = '✅ Odat belgilandi: ' + btnLabel(h.title); }
+  } else if (kind === 'b' && action === 'done') {
+    const plan = (data.daily && data.daily[today] && Array.isArray(data.daily[today].plan)) ? data.daily[today].plan : [];
+    const b = plan.find((x) => x && x.id === id);
+    if (!b) toast = 'Blok topilmadi.';
+    else if (b.done) toast = 'Allaqachon bajarilgan.';
+    else { b.done = true; changed = true; toast = '✅ Bajarildi: ' + btnLabel(b.title); }
+  } else {
+    toast = '';
+  }
+
+  if (changed) { try { await db.saveData(bot.user_id, JSON.stringify(data)); } catch {} }
+  try { await tg.answerCallbackQuery(bot.bot_token, cq.id, toast); } catch {}
+  // Xabarni yangilaymiz: bosilgan tugma qatorini olib tashlab, tasdiqni matnga qo'shamiz.
+  if (cq.message && cq.message.message_id != null && typeof tg.editMessageText === 'function') {
+    const origText = String(cq.message.text || '');
+    const newKb = stripRow(cq.message.reply_markup, dataStr);
+    const confirmation = (changed && toast) ? '\n\n' + toast : '';
+    try { await tg.editMessageText(bot.bot_token, boundChat, cq.message.message_id, (origText + confirmation).slice(0, 4000), newKb); } catch {}
+  }
+  return { status: 200, json: { ok: true } };
+}
+
+export async function telegramBotWebhook({ db, body, headerSecret, tg, ai, origin }) {
   try {
     const bot = await db.getBotBySecret(String(headerSecret || ''));
     if (!bot) return { status: 200, json: { ok: true } }; // noma'lum — jimgina e'tiborsiz
+
+    // Tugma bosilishi (inline keyboard) — alohida ishlanadi.
+    if (body && body.callback_query) return await handleCallback({ db, bot, cq: body.callback_query, tg });
 
     const msg = body && body.message;
     if (!msg || !msg.chat) return { status: 200, json: { ok: true } };
@@ -1049,6 +1176,7 @@ export async function telegramBotWebhook({ db, body, headerSecret, tg, ai }) {
     const isQuickAdd = text.startsWith('+') || firstWord === '/qosh' || (!aiOn && firstWord === 'qosh');
     let reply;
     let changed = false;
+    let markup;
 
     if (voice && !text) {
       // Ovozli xabar — AI (Gemini/OpenAI) orqali.
@@ -1061,6 +1189,10 @@ export async function telegramBotWebhook({ db, body, headerSecret, tg, ai }) {
       }
     } else if (isHelp) {
       const greet = ['/start', 'start'].includes(firstWord) ? 'Salom! Men sizning shaxsiy Life Planner botingizman.\n\n' : '';
+      // /start — webhookни yangi allowed_updates (callback_query = tugmalar) bilan qayta ro'yxatdan o'tkazamiz.
+      if (['/start', 'start'].includes(firstWord) && origin && bot.secret) {
+        try { await tg.setWebhook(bot.bot_token, origin.replace(/\/+$/, '') + '/api/telegram/webhook', bot.secret); } catch {}
+      }
       reply = greet + (aiOn ? TG_HELP_AI : TG_HELP);
     } else if (isQuickAdd) {
       const rest = text.startsWith('+')
@@ -1092,6 +1224,8 @@ export async function telegramBotWebhook({ db, body, headerSecret, tg, ai }) {
       } else {
         const lines = list.map((t, i) => `${i + 1}. ${doneOn(t, today) ? '✅' : '⬜'} ${t.title}`);
         reply = `Bugun (${today}):\n` + lines.join('\n');
+        const openList = list.filter((t) => !doneOn(t, today));
+        markup = kb(taskButtonRows(openList));
       }
       reply += `\n\nOdatlar: ${habitsDone}/${habitsToday.length}`;
     } else if (firstWord === 'bajar') {
@@ -1120,7 +1254,7 @@ export async function telegramBotWebhook({ db, body, headerSecret, tg, ai }) {
     }
 
     if (changed) await db.saveData(bot.user_id, JSON.stringify(data));
-    if (reply) await tg.sendMessage(bot.bot_token, chatId, reply);
+    if (reply) await tg.sendMessage(bot.bot_token, chatId, reply, markup);
     return { status: 200, json: { ok: true } };
   } catch {
     return { status: 200, json: { ok: true } };
@@ -1332,7 +1466,10 @@ export async function runReminders({ db, tg, ai, at = new Date(), tz = 'Asia/Tas
       if (cfg.morning && !did('morning') && t.min >= hmToMin(cfg.morningTime)) {
         const msg = buildMorning(data, t.date, t.dom, cfg);
         mark('morning'); dirty = true;
-        if (msg) { await tg.sendMessage(bot.bot_token, bot.chat_id, msg); sent++; }
+        if (msg) {
+          const openT = (Array.isArray(data.tasks) ? data.tasks : []).filter((x) => occursOn(x, t.date) && !doneOn(x, t.date));
+          await tg.sendMessage(bot.bot_token, bot.chat_id, msg, kb(taskButtonRows(openT))); sent++;
+        }
       }
       if (cfg.evening && !did('evening') && t.min >= hmToMin(cfg.eveningTime)) {
         let msg = buildEvening(data, t.date, cfg) || '';
@@ -1341,7 +1478,11 @@ export async function runReminders({ db, tg, ai, at = new Date(), tz = 'Asia/Tas
           if (rep) msg = (msg ? msg + '\n\n' : `🌙 Kun yakuni — ${t.date}\n\n`) + '📝 ' + rep;
         }
         mark('evening'); dirty = true;
-        if (msg) { await tg.sendMessage(bot.bot_token, bot.chat_id, msg); sent++; }
+        if (msg) {
+          const undoneH = (Array.isArray(data.habits) ? data.habits : [])
+            .filter((h) => habitScheduledOn(h, t.date) && !habitDoneOn(h, t.date));
+          await tg.sendMessage(bot.bot_token, bot.chat_id, msg, kb(habitButtonRows(undoneH))); sent++;
+        }
       }
       if (cfg.blocks) {
         const plan = (data.daily && data.daily[t.date] && Array.isArray(data.daily[t.date].plan)) ? data.daily[t.date].plan : [];
@@ -1352,7 +1493,8 @@ export async function runReminders({ db, tg, ai, at = new Date(), tz = 'Asia/Tas
           if (!did(key) && t.min >= bmin && t.min - bmin <= 20) {
             mark(key); dirty = true;
             const label = BLOCK_LABEL[b.kind] || '⏰';
-            await tg.sendMessage(bot.bot_token, bot.chat_id, `${label} vaqti keldi: ${b.title}${b.end ? ` (${b.start}–${b.end})` : ''}`);
+            await tg.sendMessage(bot.bot_token, bot.chat_id, `${label} vaqti keldi: ${b.title}${b.end ? ` (${b.start}–${b.end})` : ''}`,
+              kb([[{ text: '✅ Bajardim', callback_data: 'b:done:' + b.id }]]));
             sent++;
           }
         }

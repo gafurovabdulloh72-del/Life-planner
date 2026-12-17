@@ -12,6 +12,8 @@ export default async function handler(req, res) {
   if (req.method !== 'POST') return send(res, { status: 405, json: { error: 'POST kerak.' } });
   const headerSecret = req.headers['x-telegram-bot-api-secret-token'] || '';
   const body = await readBody(req);
-  const out = await withDb(db => telegramBotWebhook({ db, body, headerSecret, tg: makeTg(), ai: makeAi() }));
+  const origin = process.env.SITE_ORIGIN
+    || (req.headers.host ? `https://${req.headers.host}` : 'https://lifeplanneruz.vercel.app');
+  const out = await withDb(db => telegramBotWebhook({ db, body, headerSecret, tg: makeTg(), ai: makeAi(), origin }));
   send(res, out);
 }
