@@ -1,11 +1,11 @@
 {
-  "version": "1.0.35",
+  "version": "1.0.38",
   "release": "1.0.38",
   "notes": "Bot va AI endi aytilgan narsani TO'G'RI bo'limga joylaydi: \"8 da turdim\"→Uyqu, \"yugurdim\"→Sport, ovqat→Ovqatlanish, xarajat→Moliya. Faqat aniq bo'lmagani Kunlik yozuvga tushadi.",
   "releaseNotes": "1.0.38 — Aqlli yo'naltirish:\n• Botga yoki AI yordamchiga gapirsangiz, u endi aytilgan ishni to'g'ri bo'limga yozadi: \"soat 8 da turdim\"→Uyqu va holat (uyg'onish vaqti), \"30 minut yugurdim/sport qildim\"→Sport, \"tushlik qildim\"→Ovqatlanish, \"taksi 20 ming\"→Moliya, vazn/kayfiyat→Uyqu va holat.\n• Faqat hech bir bo'limga aniq tushmaydigan ish \"Kunlik yozuv\"ga qo'shiladi.\n• Uyqu va holat bo'limiga \"Uyg'onish vaqti\" maydoni qo'shildi.",
-  "url": "https://lifeplanneruz.vercel.app/downloads/Life-Planner-1.0.35-Apple-Silicon.pkg",
+  "url": "https://lifeplanneruz.vercel.app/downloads/Life-Planner-1.0.38-Apple-Silicon.pkg",
   "publishedAt": "2026-12-17",
-  "size": 100854072,
-  "sha256": "d49c5236852fc9376f125f3f80f39113ee70bb7803f95aa0f6e7718c553596fa",
+  "size": 100851381,
+  "sha256": "d1cf2a71af5bd2b663b6313de4b9f5c5a1484ee455945eb0422b4288b738e54b",
   "required": false
 }
