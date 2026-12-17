@@ -1,8 +1,8 @@
 {
   "version": "1.0.28",
-  "release": "1.0.31",
-  "notes": "Har bo'limda AI maslahat paneli endi doimiy turadi (yopilmaydi) va har 16 bo'lim uchun professional, aniqroq tavsiyalar beradi. AI kalit ulansa — cheksiz, shaxsiy professional maslahat.",
-  "releaseNotes": "1.0.31 — AI maslahat har bo'limda doimiy. Ilgari panel yopib yuborilsa yo'qolardi; endi har bo'lim (Bugun, Vazifalar, Moliya, Maqsadlar, Odatlar, Sport, Ovqat, Salomatlik, Kitoblar, Loyihalar, Kundalik va h.k.) tepasida doimiy turadi. Statik tavsiyalar har bo'lim uchun professional darajada boyitildi. AI provayder + kalit ulansa (Profil → Telegram bot) «AI dan so'rash» cheksiz, aynan sizning ma'lumotingizga moslangan professional maslahat beradi. Bu yaxshilanish saytda (/app/) darhol, dasturda esa keyingi o'rnatishda ko'rinadi.",
+  "release": "1.0.32",
+  "notes": "Yangilanishni endi o'zingiz ham yuklab olasiz: avtomatik yuklash yonida «O'zim yuklab olaman» tugmasi qo'shildi — bosilsa .pkg brauzerda ochiladi va o'zingiz o'rnatasiz.",
+  "releaseNotes": "1.0.32 — Qo'lda yuklab olish tugmasi. Yangilanish chiqqanda ilova avvalgidek fon rejimida avtomatik yuklab oladi, lekin endi yoniga «O'zim yuklab olaman» tugmasi qo'shildi: bosganingizda yangi .pkg brauzerda ochiladi (saytdagi yuklab-olish bilan bir xil) va siz o'zingiz o'rnatasiz. Bosilганda davom etayotgan avtomatik yuklash to'xtaydi — bir xil fayl ikki marta yuklanmaydi. Bu yaxshilanish dastur UI'si bo'lgani uchun keyingi o'rnatishda ko'rinadi.",
   "url": "https://lifeplanneruz.vercel.app/downloads/Life-Planner-1.0.28-Apple-Silicon.pkg",
   "publishedAt": "2026-12-17",
   "size": 100857256,
